@@ -1,11 +1,21 @@
 {
   "schema_version": "2.0",
   "fixture": "benchmarks/fixtures/still.png",
-  "point": [640.0, 360.0],
-  "native": {"pipeline": "MobileSAM ONNX encoder+decoder", "area": 915075},
-  "reference": {"pipeline": "Ultralytics MobileSAM (mobile_sam.pt)", "area": 625984},
-  "intersection": 625879,
-  "union": 915180,
-  "iou": 0.6839,
-  "note": "Reference pixels are 99.98% covered by the native mask; the native mask is larger (over-segmentation). Preprocessing, multimask selection and resize differ between the two pipelines."
+  "point": [
+    640.0,
+    360.0
+  ],
+  "native": {
+    "pipeline": "MobileSAM ONNX encoder+decoder",
+    "area": 586548,
+    "selection": "stability-weighted multimask"
+  },
+  "reference": {
+    "pipeline": "Ultralytics MobileSAM (mobile_sam.pt)",
+    "area": 625984
+  },
+  "intersection": 586288,
+  "union": 626244,
+  "iou": 0.9362,
+  "note": "Previous predicted-IoU-only selection scored IoU 0.6839 (over-segmented); stability weighting matches the reference far better. Preprocessing, multimask selection and resize still differ between the pipelines."
 }

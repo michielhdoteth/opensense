@@ -74,6 +74,14 @@ fn bilinear(src: &[f32], sw: usize, sh: usize, dw: usize, dh: usize) -> Vec<f32>
     out
 }
 
+/// SAM's stability score: high-confidence area over the permissive area.
+/// Predicted IoU alone ranked an over-segmented mask first in parity tests.
+fn stability(logits: &[f32]) -> f32 {
+    let high = logits.iter().filter(|v| **v > 1.0).count() as f32;
+    let low = logits.iter().filter(|v| **v > -1.0).count().max(1) as f32;
+    high / low
+}
+
 fn bbox_from_mask(mask: &[u8], width: u32, height: u32) -> Option<[f32; 4]> {
     let mut min_x = width;
     let mut min_y = height;
@@ -171,6 +179,17 @@ impl SamModel {
         embedding: &SamEmbedding,
         points: &[(f32, f32, bool)],
     ) -> OvResult<SamMask> {
+        self.segment_with_index(embedding, points, None).await
+    }
+
+    /// Like [`SamModel::segment`], but `mask_index` forces one of the four
+    /// decoder masks (0 = single-mask output, 1-3 = multimask outputs).
+    pub async fn segment_with_index(
+        &self,
+        embedding: &SamEmbedding,
+        points: &[(f32, f32, bool)],
+        mask_index: Option<usize>,
+    ) -> OvResult<SamMask> {
         if points.is_empty() {
             return Err(OvError::config(
                 "SAM requires at least one point prompt (x, y, positive)",
@@ -214,12 +233,24 @@ impl SamModel {
         let ious = &data[4 * per_mask..4 * per_mask + 4];
         // One point -> choose the best of the three multimask outputs; several
         // points -> the decoder's single-mask output.
-        let chosen = if n == 1 {
-            (1..4)
-                .max_by(|a, b| ious[*a].partial_cmp(&ious[*b]).unwrap_or(std::cmp::Ordering::Equal))
-                .unwrap_or(1)
-        } else {
-            0
+        let chosen = match mask_index {
+            Some(index) if index < 4 => index,
+            Some(index) => {
+                return Err(OvError::config(format!(
+                    "SAM mask index must be 0..3, got {index}"
+                )))
+            }
+            None if n == 1 => (1..4)
+                .max_by(|a, b| {
+                    let score = |i: usize| {
+                        ious[i] * stability(&data[i * per_mask..(i + 1) * per_mask])
+                    };
+                    score(*a)
+                        .partial_cmp(&score(*b))
+                        .unwrap_or(std::cmp::Ordering::Equal)
+                })
+                .unwrap_or(1),
+            None => 0,
         };
         let logits = &data[chosen * per_mask..(chosen + 1) * per_mask];
 

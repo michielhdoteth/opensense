@@ -497,6 +497,9 @@ struct SegmentArgs {
     /// Video only: maximum sampled frames
     #[arg(long, default_value_t = 6)]
     max_frames: usize,
+    /// Force one decoder mask (0-3) instead of the default selection rule
+    #[arg(long, value_name = "INDEX")]
+    mask_index: Option<usize>,
     #[arg(long)]
     json: bool,
 }
@@ -1337,7 +1340,10 @@ async fn cmd_segment(args: SegmentArgs, globals: GlobalOpts) -> OvResult<i32> {
             Ok(e) => e,
             Err(e) => return Ok(print_error(&e, args.json)),
         };
-        let mask = match model.segment(&embedding, &points).await {
+        let mask = match model
+            .segment_with_index(&embedding, &points, args.mask_index)
+            .await
+        {
             Ok(m) => m,
             Err(e) => return Ok(print_error(&e, args.json)),
         };
@@ -1448,7 +1454,10 @@ async fn segment_video(
             Ok(e) => e,
             Err(e) => return Ok(print_error(&e, args.json)),
         };
-        let mask = match model.segment(&embedding, points).await {
+        let mask = match model
+            .segment_with_index(&embedding, points, args.mask_index)
+            .await
+        {
             Ok(m) => m,
             Err(e) => return Ok(print_error(&e, args.json)),
         };
