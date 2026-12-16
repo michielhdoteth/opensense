@@ -14,6 +14,7 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use serde_json::{json, Value};
 use tempfile::TempDir;
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
 
 const BIN: &str = env!("CARGO_BIN_EXE_openvision");
 
@@ -255,8 +256,16 @@ async fn ask_with_mock_vlm_returns_answer_and_evidence() {
     server.abort();
 }
 
-async fn stt_whisper(State(calls): State<Arc<AtomicUsize>>) -> Json<Value> {
+async fn stt_whisper(
+    State(calls): State<Arc<AtomicUsize>>,
+    body: axum::body::Bytes,
+) -> Json<Value> {
     calls.fetch_add(1, Ordering::SeqCst);
+    // Drain the multipart upload before responding so the server never closes
+    // the connection while the client is still writing a large WAV body.
+    let body = String::from_utf8_lossy(&body);
+    assert_eq!(body.matches("name=\"file\"").count(), 1, "expected one file field");
+    assert!(body.contains("name=\"response_format\""), "missing response_format field");
     Json(json!({
         "text": " Hello world from the local model.",
         "language": "en",
@@ -571,6 +580,198 @@ async fn observe_runs_overlapping_stt_and_reports_audio_segments() {
     assert_eq!(segments.len(), 2);
     assert_eq!(segments[0]["text"], "Hello world");
     assert_eq!(calls.load(Ordering::SeqCst), 1);
+    server.abort();
+}
+
+async fn mcp_next(reader: &mut Lines<BufReader<tokio::process::ChildStdout>>) -> Value {
+    let line = tokio::time::timeout(std::time::Duration::from_secs(90), reader.next_line())
+        .await
+        .expect("timed out waiting for MCP response")
+        .expect("failed to read MCP stdout")
+        .expect("MCP server closed stdout");
+    serde_json::from_str(&line).unwrap_or_else(|e| panic!("invalid MCP JSON ({e}): {line}"))
+}
+
+async fn mcp_send(
+    stdin: &mut tokio::process::ChildStdin,
+    value: &Value,
+) {
+    stdin
+        .write_all(format!("{}\n", value).as_bytes())
+        .await
+        .expect("write to MCP stdin");
+    stdin.flush().await.expect("flush MCP stdin");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn mcp_stdio_lists_tools_runs_probe_and_job_tools() {
+    async fn job_get() -> Json<Value> {
+        Json(json!({"job_id": "abc", "state": "running", "events": []}))
+    }
+    async fn job_cancel() -> Json<Value> {
+        Json(json!({"job_id": "abc", "state": "cancelled"}))
+    }
+    let app = Router::new()
+        .route("/v1/jobs/abc", get(job_get))
+        .route("/v1/jobs/abc/cancel", post(job_cancel));
+    let (server_url, server) = spawn_router(app).await;
+
+    let home = TempDir::new().unwrap();
+    let mut cmd = tokio::process::Command::new(BIN);
+    cmd.arg("mcp").env("OPENVISION_HOME", home.path());
+    for key in [
+        "OPENVISION_VLM_BASE_URL",
+        "OPENVISION_VLM_MODEL",
+        "OPENVISION_VLM_API_KEY",
+        "OPENVISION_STT_URL",
+        "OPENVISION_STT_MODEL",
+        "OPENVISION_SERVER_TOKEN",
+    ] {
+        cmd.env_remove(key);
+    }
+    cmd.stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .kill_on_drop(true);
+    let mut child = cmd.spawn().expect("spawn openvision mcp");
+    let mut stdin = child.stdin.take().unwrap();
+    let mut reader = BufReader::new(child.stdout.take().unwrap()).lines();
+
+    mcp_send(
+        &mut stdin,
+        &json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "method": "initialize",
+            "params": {
+                "protocolVersion": "2024-11-05",
+                "capabilities": {},
+                "clientInfo": {"name": "test-client", "version": "0.1"}
+            }
+        }),
+    )
+    .await;
+    let init = mcp_next(&mut reader).await;
+    assert_eq!(init["id"], json!(1));
+    assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
+    assert_eq!(init["result"]["serverInfo"]["name"], "openvision");
+    assert!(init["result"]["capabilities"]["tools"].is_object());
+
+    // Notification: no response should be emitted.
+    mcp_send(
+        &mut stdin,
+        &json!({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+    )
+    .await;
+
+    mcp_send(&mut stdin, &json!({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})).await;
+    let list = mcp_next(&mut reader).await;
+    assert_eq!(list["id"], json!(2));
+    let tools = list["result"]["tools"].as_array().expect("tools array");
+    let names: Vec<&str> = tools.iter().filter_map(|t| t["name"].as_str()).collect();
+    for required in [
+        "probe",
+        "observe",
+        "transcribe",
+        "ask",
+        "memory_search",
+        "memory_ask",
+        "inspect_interval",
+        "job_status",
+        "job_cancel",
+    ] {
+        assert!(names.contains(&required), "missing MCP tool {required}: {names:?}");
+    }
+    assert!(tools.iter().all(|t| t["inputSchema"]["type"] == "object"));
+
+    mcp_send(
+        &mut stdin,
+        &json!({
+            "jsonrpc": "2.0",
+            "id": 3,
+            "method": "tools/call",
+            "params": {"name": "probe", "arguments": {"path": fixture("still.png")}}
+        }),
+    )
+    .await;
+    let probe = mcp_next(&mut reader).await;
+    assert_eq!(probe["id"], json!(3));
+    assert_eq!(probe["result"]["isError"], json!(false), "probe failed: {probe}");
+    let text = probe["result"]["content"][0]["text"].as_str().expect("probe text");
+    let parsed: Value = serde_json::from_str(text).expect("probe output JSON");
+    assert_eq!(parsed["width"], json!(1280));
+    assert_eq!(parsed["height"], json!(720));
+    assert_eq!(parsed["codec"], json!("png"));
+
+    // Tool errors are reported as isError content, not transport failures.
+    mcp_send(
+        &mut stdin,
+        &json!({
+            "jsonrpc": "2.0",
+            "id": 4,
+            "method": "tools/call",
+            "params": {"name": "probe", "arguments": {}}
+        }),
+    )
+    .await;
+    let bad = mcp_next(&mut reader).await;
+    assert_eq!(bad["id"], json!(4));
+    assert_eq!(bad["result"]["isError"], json!(true));
+
+    // Job status and cancellation talk to the localhost service HTTP API.
+    mcp_send(
+        &mut stdin,
+        &json!({
+            "jsonrpc": "2.0",
+            "id": 5,
+            "method": "tools/call",
+            "params": {
+                "name": "job_status",
+                "arguments": {"server_url": server_url, "job_id": "abc"}
+            }
+        }),
+    )
+    .await;
+    let status = mcp_next(&mut reader).await;
+    assert_eq!(status["id"], json!(5));
+    assert_eq!(status["result"]["isError"], json!(false), "job_status failed: {status}");
+    let status_json: Value = serde_json::from_str(status["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(status_json["state"], json!("running"));
+
+    mcp_send(
+        &mut stdin,
+        &json!({
+            "jsonrpc": "2.0",
+            "id": 6,
+            "method": "tools/call",
+            "params": {
+                "name": "job_cancel",
+                "arguments": {"server_url": server_url, "job_id": "abc"}
+            }
+        }),
+    )
+    .await;
+    let cancel = mcp_next(&mut reader).await;
+    assert_eq!(cancel["id"], json!(6));
+    assert_eq!(cancel["result"]["isError"], json!(false), "job_cancel failed: {cancel}");
+    let cancel_json: Value = serde_json::from_str(cancel["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(cancel_json["state"], json!("cancelled"));
+
+    mcp_send(
+        &mut stdin,
+        &json!({"jsonrpc": "2.0", "id": 7, "method": "does/not/exist"}),
+    )
+    .await;
+    let unknown = mcp_next(&mut reader).await;
+    assert_eq!(unknown["id"], json!(7));
+    assert_eq!(unknown["error"]["code"], json!(-32601));
+
+    drop(stdin);
+    let exit = tokio::time::timeout(std::time::Duration::from_secs(20), child.wait())
+        .await
+        .expect("mcp server did not exit after stdin closed")
+        .expect("wait for mcp server");
+    assert!(exit.success(), "mcp server exited with {exit}");
     server.abort();
 }
 

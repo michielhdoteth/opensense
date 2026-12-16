@@ -231,11 +231,12 @@ $env:OPENVISION_STT_MODEL = "ggml-base.en-q5_1.bin"
 # OpenAI-style speech servers use a /v1 base URL (mock-tested only so far)
 $env:OPENVISION_STT_URL = "http://127.0.0.1:8081/v1"
 
-# Localhost service and offline benchmark
+# Localhost service, stdio MCP agent adapter, and offline benchmark
 .\target\release\openvision.exe serve --host 127.0.0.1 --port 8765
+.\target\release\openvision.exe mcp
 .\target\release\openvision.exe benchmark --scenario screen-recording --repeats 5 --json --output benchmarks\reports
 
-# Tests (58 total: 50 unit + 8 integration using local mock servers and synthetic fixtures)
+# Tests (59 total: 50 unit + 9 integration using local mock servers and synthetic fixtures)
 cargo test --locked
 ```
 
@@ -265,7 +266,7 @@ Sample (abridged) `observe --raw-frames --no-transcribe --json` result fields on
 
 Measured on Windows x86_64 (FFmpeg 9.0.1 CPU decode, no VLM/STT calls), release build, 5 repeats, `balanced` mode: median total time was 504.0 ms for the 20 s screen-recording fixture (probe 50.1 ms + decode/select 452.3 ms), selecting 5 frames from 40 observed with 97.5% coverage. Full tables, methodology and caveats are in `docs/benchmark-methodology.md` and `benchmarks/reports/`.
 
-Hardware support is deliberately narrow in the beta: Windows x86_64 with CPU FFmpeg decode was built and validated locally; Linux/macOS builds are defined in the CI/release workflows but were not executed here, and GPU media decoding was not validated. Vision and speech run through HTTP-compatible backends validated by automated tests against in-process mock servers and by recorded local runs against a real SmolVLM-500M-Instruct `llama-server` (CUDA offload on RTX 4050), a real Parakeet TDT 0.6B v3 local HTTP STT harness, and a real whisper.cpp `whisper-server.exe` b5907 + `ggml-base.en-q5_1.bin` CPU server. On the synthetic `spoken_slides.mp4` fixture the native full `observe` run selected all 3 critical events (3/3 recall) and transcribed with WER 0.0; see `docs/benchmark-methodology.md`, `benchmarks/reports/legacy-baseline.json`, and `benchmarks/reports/real/whisper-server-validation.json`. There is no in-process model runtime and no real-model validation on other platforms. `segment`, `track`, `ground`, remote URL ingestion and the Python/MCP adapters are not ported to Rust; use the Python CLI for those. See `docs/compatibility-matrix.md`, `docs/migration.md`, and `docs/architecture/overview.md`.
+Hardware support is deliberately narrow in the beta: Windows x86_64 with CPU FFmpeg decode was built and validated locally; Linux/macOS builds are defined in the CI/release workflows but were not executed here, and GPU media decoding was not validated. Vision and speech run through HTTP-compatible backends validated by automated tests against in-process mock servers and by recorded local runs against a real SmolVLM-500M-Instruct `llama-server` (CUDA offload on RTX 4050), a real Parakeet TDT 0.6B v3 local HTTP STT harness, and a real whisper.cpp `whisper-server.exe` b5907 + `ggml-base.en-q5_1.bin` CPU server. On the synthetic `spoken_slides.mp4` fixture the native full `observe` run selected all 3 critical events (3/3 recall) and transcribed with WER 0.0; see `docs/benchmark-methodology.md`, `benchmarks/reports/legacy-baseline.json`, and `benchmarks/reports/real/whisper-server-validation.json`. There is no in-process model runtime and no real-model validation on other platforms. `segment`, `track`, `ground`, remote URL ingestion and Python bindings are not ported to Rust; use the Python CLI for those. `openvision mcp` is a stdio MCP adapter exposing probe, observe, transcribe, ask, memory, interval-inspection, and localhost job status/cancellation tools; see `docs/agent-quickstart.md`. See `docs/compatibility-matrix.md`, `docs/migration.md`, and `docs/architecture/overview.md`.
 
 `cargo install --path .` works for local installation once FFmpeg is present. Release-tag CI packages `openvision-<version>-<target>` archives (binary, README, LICENSE, `SHA256SUMS.txt`) for linux-x64, windows-x64 and macos-arm64; see `docs/compatibility-matrix.md`.
 

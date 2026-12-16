@@ -26,17 +26,17 @@ env/
 *~
 .opencode/
 
-# Open Vision runtime
-runs/
-memory/
+# Open Vision runtime (root-level data only; keep src/media and src/memory tracked)
+/runs/
+/memory/
 openvision_test_output.json
 .firecrawl/
 
 # Model files (downloaded on first use)
-models/
+/models/
 
 # Manim render output
-media/
+/media/
 *.log
 
 # YouTube production outputs

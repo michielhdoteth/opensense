@@ -61,6 +61,8 @@ enum Command {
     Memory(MemoryArgs),
     /// Run the optional localhost inference service
     Serve(ServeArgs),
+    /// Run a stdio Model Context Protocol (MCP) server exposing OpenVision tools
+    Mcp,
     /// Measure the native pipeline on a reproducible fixture
     Benchmark(BenchmarkArgs),
     /// Show system status and data paths
@@ -481,6 +483,7 @@ async fn dispatch(command: Command, globals: GlobalOpts) -> OvResult<i32> {
         Command::Transcribe(a) => cmd_transcribe(a, globals).await,
         Command::Memory(a) => cmd_memory(a, globals).await,
         Command::Serve(a) => cmd_serve(a, globals).await,
+        Command::Mcp => cmd_mcp(globals).await,
         Command::Benchmark(a) => cmd_benchmark(a, globals).await,
         Command::Status(a) => cmd_status(a, globals).await,
         Command::Observations(a) => cmd_observations(a, globals).await,
@@ -1527,6 +1530,21 @@ async fn cmd_serve(args: ServeArgs, globals: GlobalOpts) -> OvResult<i32> {
     match result {
         Ok(()) => Ok(0),
         Err(e) => Ok(print_error(&e, false)),
+    }
+}
+
+async fn cmd_mcp(globals: GlobalOpts) -> OvResult<i32> {
+    let opts = crate::mcp::McpOptions {
+        ffmpeg: globals.ffmpeg.clone(),
+        ffprobe: globals.ffprobe.clone(),
+    };
+    match crate::mcp::serve_stdio(opts).await {
+        Ok(()) => Ok(0),
+        Err(e) => {
+            // Keep stdout clean for MCP protocol messages.
+            eprintln!("Error: [{}] {}", e.code, e.message);
+            Ok(1)
+        }
     }
 }
 

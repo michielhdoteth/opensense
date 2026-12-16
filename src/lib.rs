@@ -10,6 +10,7 @@
 //! - [`memory`]: content-addressed cache and SQLite/FTS5 audiovisual memory
 //! - [`runtime`]: pipeline orchestration, streaming events, ask/transcribe/benchmark
 //! - [`server`]: optional localhost HTTP service
+//! - [`mcp`]: stdio Model Context Protocol adapter over the public CLI/service
 //! - [`cli`]: native command-line interface
 
 pub mod backends;
@@ -20,6 +21,7 @@ pub mod memory;
 pub mod perception;
 pub mod runtime;
 pub mod server;
+pub mod mcp;
 pub mod cli;
 
 /// Crate version reported by `doctor` and `--version`.

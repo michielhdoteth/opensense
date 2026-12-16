@@ -19,7 +19,7 @@ for the legacy baseline. Linux and macOS builds were not run here.
 
 | Target | Build | Test suite | Notes |
 |--------|-------|------------|-------|
-| Windows x86_64 (MSVC) | Validated (`cargo build --release`) | Validated (58 tests total: 50 unit + 8 integration) | Only platform built and executed locally for this report; CI/release workflow includes it |
+| Windows x86_64 (MSVC) | Validated (`cargo build --release`) | Validated (59 tests total: 50 unit + 9 integration) | Only platform built and executed locally for this report; CI/release workflow includes it |
 | Linux x86_64 | CI workflow defined, not run here | CI workflow defined, not run here | `.github/workflows/test.yml` and `release.yml` build/test/smoke/package on `ubuntu-latest`; no local run recorded |
 | macOS ARM64 | CI workflow defined, not run here | CI workflow defined, not run here | CI matrix uses `macos-latest` (ARM64 runner); no local run recorded |
 | Other targets | Not run | Not run | Unsupported claims withheld |
@@ -57,6 +57,7 @@ layout were executed locally.
 | `transcribe` (`--json`, `--jsonl`, `--from/--to`, whisper.cpp and OpenAI-style endpoints) | Validated with mock servers and real local Parakeet via whisper.cpp-compatible `/inference` | Returns `BACKEND_UNAVAILABLE` exit 1 when no STT endpoint is configured; real OpenAI-style endpoint not run |
 | `memory` (`search`, `outline`, `ask`, `import`, `note`, `notes`, `status`, `sources`) | Validated (mock VLM for `ask`) | SQLite + FTS5; `memory ask` verifies against saved frames via configured VLM |
 | `serve` (`--host`, `--port`, `--token`) | Validated (integration test) | Loopback default; refuses non-loopback without token |
+| `mcp` (stdio MCP: `initialize`, `tools/list`, `tools/call`) | Validated (integration test) | Tools: `probe`, `observe`, `transcribe`, `ask`, `memory_search`, `memory_ask`, `inspect_interval`, `job_status`, `job_cancel`; see `docs/agent-quickstart.md`. Model-backed tools inherit CLI integration tests; real-model MCP calls were not separately recorded |
 | `benchmark` (`--scenario`, `--fixture`, `--mode`, `--repeats`, `--output`, `--json`, `--compare legacy`) | Validated | Reports in `benchmarks/reports/` |
 | `status` (`--json`, `--doctor`, `--timeout`) | Validated (`--json`) | |
 | `observations` (`list`, `view`) | Implemented | Basic legacy JSON-shape compatibility; not exhaustively tested |
