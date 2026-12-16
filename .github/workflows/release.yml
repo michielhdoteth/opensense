@@ -30,6 +30,14 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e ".[test]"
 
+      - name: Install FFmpeg on Ubuntu
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg
+
+      - name: Verify FFmpeg
+        run: ffmpeg -version
+
       - name: Run tests
         run: pytest tests/ -m "not slow" -q --timeout=30
 
