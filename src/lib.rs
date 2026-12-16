@@ -25,6 +25,7 @@ pub mod media;
 pub mod memory;
 pub mod models;
 pub mod perception;
+pub mod grounding;
 pub mod install;
 pub mod runtime;
 pub mod sbom;

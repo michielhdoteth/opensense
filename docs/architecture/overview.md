@@ -32,6 +32,7 @@ src/
   sidecar.rs   managed local llama-server / whisper-server lifecycle + serve pool
   sbom.rs      deterministic CycloneDX SBOM + license inventory generator
   diarization.rs  native speaker diarization via sherpa-onnx (--features diarize)
+  grounding.rs    LocateAnything-compatible grounding worker client
   runtime/     observe, ask, transcribe, benchmark pipelines
   server/      axum localhost HTTP API
   cli/         clap command tree matching the legacy CLI contracts

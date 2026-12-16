@@ -86,8 +86,8 @@ enum Command {
     Segment(SegmentArgs),
     /// Track a prompted object across sampled video frames (SAM masks + IoU association)
     Track(SegmentArgs),
-    #[command(hide = true)]
-    Ground(UnsupportedArgs),
+    /// Locate objects in frames by text query using a grounding worker API
+    Ground(GroundArgs),
 }
 
 #[derive(Debug, Args)]
@@ -527,6 +527,31 @@ struct SegmentArgs {
 }
 
 #[derive(Debug, Args)]
+struct GroundArgs {
+    /// Media file (image or video)
+    path: String,
+    /// Text query, e.g. "person holding a cup"
+    query: String,
+    /// Grounding worker base URL (default http://localhost:8000)
+    #[arg(long)]
+    base_url: Option<String>,
+    /// Worker model name
+    #[arg(long)]
+    model: Option<String>,
+    /// Video only: maximum sampled frames
+    #[arg(long, default_value_t = 6)]
+    max_frames: usize,
+    /// Video only: start time
+    #[arg(long)]
+    start: Option<String>,
+    /// Video only: end time
+    #[arg(long)]
+    end: Option<String>,
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
 struct UnsupportedArgs {
     #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
     rest: Vec<String>,
@@ -611,13 +636,7 @@ async fn dispatch(command: Command, globals: GlobalOpts) -> OvResult<i32> {
         Command::Observations(a) => cmd_observations(a, globals).await,
         Command::Segment(a) => cmd_segment(a, globals).await,
         Command::Track(a) => cmd_segment(a, globals).await,
-        Command::Ground(_) => {
-            let err = OvError::not_supported(
-                "ground is not ported to the native runtime yet; the legacy Python CLI remains available",
-            );
-            eprintln!("Error: [{}] {}", err.code, err.message);
-            Ok(1)
-        }
+        Command::Ground(a) => cmd_ground(a, globals).await,
     }
 }
 
@@ -1534,6 +1553,120 @@ async fn segment_video(
                 entry["area"].as_u64().unwrap_or(0),
                 entry["bbox"]
             );
+        }
+    }
+    Ok(0)
+}
+
+async fn cmd_ground(args: GroundArgs, globals: GlobalOpts) -> OvResult<i32> {
+    if !Path::new(&args.path).exists() {
+        return Ok(print_error(&OvError::video_not_found(&args.path), args.json));
+    }
+    let mut options = crate::grounding::GroundingOptions::default();
+    if let Some(value) = &args.base_url {
+        options.base_url = value.clone();
+    }
+    if let Some(value) = &args.model {
+        options.model = value.clone();
+    }
+
+    // (timestamp, frame path, JPEG bytes)
+    let mut frames: Vec<(f64, String, Vec<u8>)> = Vec::new();
+    if crate::runtime::is_image_source(Path::new(&args.path)) {
+        let image = match image::open(&args.path) {
+            Ok(image) => image.to_rgb8(),
+            Err(e) => {
+                return Ok(print_error(
+                    &OvError::media_error(format!("Could not decode {}: {e}", args.path)),
+                    args.json,
+                ))
+            }
+        };
+        let (width, height) = image.dimensions();
+        let jpeg = crate::grounding::encode_jpeg(&image.into_raw(), width, height)?;
+        frames.push((0.0, args.path.clone(), jpeg));
+    } else {
+        let mut cfg = globals.config().with_env();
+        cfg.raw_frames = true;
+        cfg.transcribe = false;
+        cfg.cache = false;
+        cfg.force = true;
+        cfg.save_frames = true;
+        cfg.sampling.max_frames = args.max_frames.clamp(1, 60);
+        if let Some(start) = &args.start {
+            cfg.start_seconds = parse_time(start);
+        }
+        if let Some(end) = &args.end {
+            cfg.end_seconds = parse_time(end);
+        }
+        cfg.validate()?;
+        cfg.ensure_dirs().ok();
+        let sink: Arc<dyn EventSink> = Arc::new(NullSink::new(uuid::Uuid::new_v4().to_string()));
+        let observed = match observe(cfg, &args.path, sink, CancellationToken::new()).await {
+            Ok(result) => result,
+            Err(e) => return Ok(print_error(&e, args.json)),
+        };
+        for frame in observed.raw_frames.unwrap_or_default() {
+            let image = match image::open(&frame.path) {
+                Ok(image) => image.to_rgb8(),
+                Err(e) => {
+                    eprintln!("Warning: could not read frame {}: {e}", frame.path);
+                    continue;
+                }
+            };
+            let (width, height) = image.dimensions();
+            let jpeg = crate::grounding::encode_jpeg(&image.into_raw(), width, height)?;
+            frames.push((frame.timestamp, frame.path, jpeg));
+        }
+    }
+    if frames.is_empty() {
+        return Ok(print_error(
+            &OvError::media_error("No frames were available for grounding"),
+            args.json,
+        ));
+    }
+
+    let mut results: Vec<Value> = Vec::new();
+    for (timestamp, frame_path, jpeg) in &frames {
+        match crate::grounding::locate_jpeg(jpeg, &args.query, &options).await {
+            Ok(boxes) => results.push(json!({
+                "timestamp": timestamp,
+                "timestamp_str": format_timestamp(*timestamp),
+                "frame_path": frame_path,
+                "boxes": boxes,
+                "query": args.query,
+            })),
+            Err(e) => return Ok(print_error(&e, args.json)),
+        }
+    }
+    let payload = json!({
+        "query": args.query,
+        "video_path": args.path,
+        "frames": results,
+        "summary": "",
+        "confidence": "high",
+    });
+    if args.json {
+        print_json(&payload);
+    } else {
+        println!("Query: {}", args.query);
+        for frame in &results {
+            println!(
+                "[{}] {} box(es)",
+                frame["timestamp_str"].as_str().unwrap_or("00:00"),
+                frame["boxes"].as_array().map(Vec::len).unwrap_or(0)
+            );
+            for bx in frame["boxes"].as_array().cloned().unwrap_or_default() {
+                println!(
+                    "  {} {:.2} [{:.3}, {:.3}, {:.3}, {:.3}]",
+                    bx["label"].as_str().unwrap_or("object"),
+                    bx["score"].as_f64().unwrap_or(0.0),
+                    bx["x1"].as_f64().unwrap_or(0.0),
+                    bx["y1"].as_f64().unwrap_or(0.0),
+                    bx["x2"].as_f64().unwrap_or(0.0),
+                    bx["y2"].as_f64().unwrap_or(0.0)
+                );
+            }
         }
     }
     Ok(0)

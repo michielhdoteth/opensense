@@ -571,6 +571,7 @@ async fn observe_core(
     let (vlm_results, scheduler_stats) = vlm_handle
         .await
         .map_err(|e| OvError::new("BACKEND_ERROR", format!("Inference task failed: {e}")))?;
+    #[allow(unused_mut)]
     let mut stt = stt_handle
         .await
         .map_err(|e| OvError::new("BACKEND_ERROR", format!("Transcription task failed: {e}")))?;
