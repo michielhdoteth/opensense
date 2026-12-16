@@ -22,7 +22,7 @@ for the legacy baseline. Linux and macOS builds were not run here.
 
 | Target | Build | Test suite | Notes |
 |--------|-------|------------|-------|
-| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (94 tests total: 78 unit + 16 integration) locally and in CI | Local smoke/package checks also executed on Windows; release packaging verified in run 49683486720 |
+| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (98 tests total: 82 unit + 16 integration) locally and in CI | Local smoke/package checks also executed on Windows; release packaging verified in run 49683486720 |
 | Linux x86_64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (ubuntu-latest, linux-x64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
 | macOS ARM64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (macos-latest, macos-arm64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
 | Other targets | Not run | Not run | Unsupported claims withheld |

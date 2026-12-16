@@ -5,6 +5,7 @@
 //! limits, cancellation and per-request statistics (FR-05).
 
 pub mod backend;
+pub mod preprocess;
 pub mod scheduler;
 
 pub use backend::{
