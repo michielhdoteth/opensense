@@ -845,6 +845,7 @@ fn build_observe_config(args: &ObserveArgs, globals: &GlobalOpts) -> OvResult<Ru
     cfg.grid = args.grid;
     cfg.grid_size = args.grid_size;
     cfg.keep_audio = args.keep_audio;
+    cfg.viewer = args.viewer;
     cfg.save_frames = true;
     if args.read_text {
         cfg.extra_prompt_text = Some(crate::runtime::READ_TEXT_PROMPT_SUFFIX.to_string());
@@ -968,9 +969,7 @@ async fn cmd_observe(mut args: ObserveArgs, globals: GlobalOpts) -> OvResult<i32
     if args.dnn_model.is_some() {
         unsupported_notes.push("--dnn-model is not available in the native runtime".into());
     }
-    if args.viewer {
-        unsupported_notes.push("--viewer is not available in the native runtime".into());
-    }
+
     if !unsupported_notes.is_empty() && !args.json && !args.jsonl {
         for note in &unsupported_notes {
             eprintln!("Note: {note}");

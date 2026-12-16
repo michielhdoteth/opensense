@@ -200,6 +200,8 @@ pub struct RuntimeConfig {
     pub grid_size: usize,
     /// Save the full soundtrack as `audio.m4a` in the run artifacts directory.
     pub keep_audio: bool,
+    /// Write a self-contained HTML viewer of keyframes, summary and transcript.
+    pub viewer: bool,
     /// Fail instead of falling back when a requested accelerator is unavailable.
     pub strict_acceleration: bool,
     pub request_timeout_ms: u64,
@@ -245,6 +247,7 @@ impl Default for RuntimeConfig {
             grid: false,
             grid_size: 3,
             keep_audio: false,
+            viewer: false,
             strict_acceleration: false,
             request_timeout_ms: 120_000,
             retries: 1,

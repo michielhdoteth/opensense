@@ -12,6 +12,7 @@ pub mod decode;
 pub mod download;
 pub mod probe;
 pub mod tool;
+pub mod viewer;
 
 pub use decode::{decode_sequential, extract_frame_at, target_dimensions, DecodeOptions, DecodedFrame};
 pub use probe::{deep_probe, probe, DeepProbe, ProbeOptions};

@@ -170,6 +170,7 @@ async fn observe_core(
         && !cfg.grid
         && !cfg.keep_audio
         && !cfg.report
+        && !cfg.viewer
     {
         let backend_name = if crate::sidecar::is_managed_provider(&cfg.provider) {
             "openai-compatible".to_string()
@@ -735,6 +736,64 @@ async fn observe_core(
             mode
         )
     };
+
+    if cfg.viewer {
+        let viewer_started = Instant::now();
+        let saved: Vec<(&RetainedFrame, Vec<u8>)> = retained
+            .iter()
+            .filter_map(|frame| {
+                frame
+                    .path
+                    .as_ref()
+                    .map(|path| (frame, std::fs::read(path).unwrap_or_default()))
+            })
+            .collect();
+        let viewer_frames: Vec<crate::media::viewer::ViewerFrame<'_>> = saved
+            .iter()
+            .enumerate()
+            .map(|(index, (frame, jpeg))| crate::media::viewer::ViewerFrame {
+                index,
+                timestamp: frame.timestamp,
+                jpeg,
+            })
+            .collect();
+        let transcript: Vec<crate::media::viewer::ViewerTranscript<'_>> = stt
+            .segments
+            .iter()
+            .filter_map(|segment| {
+                Some(crate::media::viewer::ViewerTranscript {
+                    start: segment.start?,
+                    text: segment.text.as_deref()?,
+                })
+            })
+            .collect();
+        let html = crate::media::viewer::render_viewer(
+            "OpenVision Viewer",
+            &summary,
+            &viewer_frames,
+            &transcript,
+        );
+        let path = run_dir.join("viewer.html");
+        let mut stage = match std::fs::write(&path, html) {
+            Ok(()) => {
+                sink.emit(
+                    "stage",
+                    json!({"name": "viewer", "status": "completed", "path": path.to_string_lossy()}),
+                );
+                StageReport::completed()
+            }
+            Err(err) => {
+                let message = format!("Could not write {}: {err}", path.display());
+                sink.emit(
+                    "stage",
+                    json!({"name": "viewer", "status": "failed", "reason": message}),
+                );
+                StageReport::failed(message)
+            }
+        };
+        stage.duration_ms = Some(round1(viewer_started.elapsed().as_secs_f64() * 1000.0));
+        side_stages.insert("viewer".into(), stage);
+    }
 
     if cfg.report {
         let report_started = Instant::now();
