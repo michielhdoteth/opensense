@@ -22,7 +22,7 @@ for the legacy baseline. Linux and macOS builds were not run here.
 
 | Target | Build | Test suite | Notes |
 |--------|-------|------------|-------|
-| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (89 tests total: 73 unit + 16 integration) locally and in CI | Local smoke/package checks also executed on Windows; release packaging verified in run 49683486720 |
+| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (94 tests total: 78 unit + 16 integration) locally and in CI | Local smoke/package checks also executed on Windows; release packaging verified in run 49683486720 |
 | Linux x86_64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (ubuntu-latest, linux-x64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
 | macOS ARM64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (macos-latest, macos-arm64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
 | Other targets | Not run | Not run | Unsupported claims withheld |
@@ -70,7 +70,7 @@ and package layout were executed locally before that run.
 | `observations` (`list`, `view`) | Implemented | Basic legacy JSON-shape compatibility; not exhaustively tested |
 | `segment`, `track`, `ground` | Not supported natively | CLI returns `NOT_SUPPORTED`; legacy Python CLI available |
 | `skill` | Validated (integration test) | Prints the embedded agent guide (`SKILL.md`) from the binary, no Python needed |
-| `install` | Not supported natively | Legacy Python CLI available; the native runtime discovers already-installed models with `openvision models` |
+| `install` (`SIZE`, `--list`, `--json`) | Validated with mock HTTP server; real download blocked by network | Installs whisper.cpp `ggml-*.bin` presets into `$OPENVISION_HOME/models` (or `OPENVISION_MODELS_DIR`/`--model-dir`), streaming to a `.part` file with a size cap and atomic rename. Attempted real `install tiny` on 2026-12-16 failed with `BACKEND_UNAVAILABLE` because huggingface.co was unreachable from this environment (no partial file left); the HTTP path is covered by local mock-server tests |
 | `--dnn-model`, `--cookies`, `--diarize`, `--read-text` | Accepted as legacy flags; some note-only | `--read-text` rejected with `--raw-frames` (exit 2); unimplemented legacy side outputs are surfaced as notes rather than silently claimed. `--grid`/`--grid-size`/`--keep-audio`/`--report`/`--viewer` are now implemented natively |
 
 ## Backends and model configurations

@@ -68,6 +68,8 @@ enum Command {
     Mcp,
     /// Print the embedded agent skill guide
     Skill,
+    /// Install or list native model files (whisper.cpp / GGUF cache)
+    Install(InstallArgs),
     /// Discover local model files in OpenVision, LM Studio, llama.cpp and whisper.cpp caches
     Models(ModelsArgs),
     /// Print the embedded CycloneDX SBOM or third-party license inventory
@@ -403,6 +405,18 @@ struct ModelsArgs {
 }
 
 #[derive(Debug, Args)]
+struct InstallArgs {
+    /// Whisper model size to install (tiny, base, small, medium, large-v3)
+    size: Option<String>,
+    /// List available presets and install state
+    #[arg(long)]
+    list: bool,
+    /// Print machine-readable JSON
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
 struct SbomArgs {
     /// Print the embedded CycloneDX 1.5 JSON SBOM
     #[arg(long, conflicts_with = "licenses")]
@@ -532,6 +546,7 @@ async fn dispatch(command: Command, globals: GlobalOpts) -> OvResult<i32> {
         Command::Serve(a) => cmd_serve(a, globals).await,
         Command::Mcp => cmd_mcp(globals).await,
         Command::Skill => cmd_skill(),
+        Command::Install(a) => cmd_install(a, globals).await,
         Command::Models(a) => cmd_models(a).await,
         Command::Sbom(a) => cmd_sbom(a),
         Command::Benchmark(a) => cmd_benchmark(a, globals).await,
@@ -1735,6 +1750,62 @@ const EMBEDDED_SKILL: &str = include_str!("../../SKILL.md");
 fn cmd_skill() -> OvResult<i32> {
     print!("{EMBEDDED_SKILL}");
     Ok(0)
+}
+
+async fn cmd_install(args: InstallArgs, globals: GlobalOpts) -> OvResult<i32> {
+    let root = crate::install::models_root(globals.model_dirs.first().map(PathBuf::as_path));
+    if args.list || args.size.is_none() {
+        let entries: Vec<Value> = crate::install::WHISPER_PRESETS
+            .iter()
+            .map(|preset| {
+                json!({
+                    "id": preset.id,
+                    "provider": preset.provider,
+                    "file": preset.file_name,
+                    "url": preset.url,
+                    "approx_bytes": preset.approx_bytes,
+                    "installed": crate::install::is_installed(preset, &root),
+                    "path": crate::install::destination(preset, &root),
+                })
+            })
+            .collect();
+        if args.json {
+            print_json(&json!({"models_root": root, "presets": entries}));
+        } else {
+            println!("Models root: {}", root.display());
+            for preset in crate::install::WHISPER_PRESETS {
+                let state = if crate::install::is_installed(preset, &root) {
+                    "installed"
+                } else {
+                    "not installed"
+                };
+                println!(
+                    "  whisper/{:<9} {:>7.1} MB  {}",
+                    preset.id,
+                    preset.approx_bytes as f64 / 1_000_000.0,
+                    state
+                );
+            }
+            println!("Install with: openvision install <size>");
+        }
+        return Ok(0);
+    }
+    let size = args.size.unwrap_or_default();
+    let preset = match crate::install::whisper_preset(&size) {
+        Ok(p) => p,
+        Err(e) => return Ok(print_error(&e, args.json)),
+    };
+    match crate::install::download_model(preset, &root, 4 * 1024 * 1024 * 1024).await {
+        Ok(path) => {
+            if args.json {
+                print_json(&json!({"installed": true, "id": preset.id, "path": path}));
+            } else {
+                println!("Installed whisper/{} -> {}", preset.id, path.display());
+            }
+            Ok(0)
+        }
+        Err(e) => Ok(print_error(&e, args.json)),
+    }
 }
 
 async fn cmd_mcp(globals: GlobalOpts) -> OvResult<i32> {
