@@ -172,6 +172,7 @@ async fn observe_core(
         && !cfg.report
         && !cfg.viewer
         && !cfg.diarize
+        && cfg.dnn_model.is_none()
     {
         let backend_name = if crate::sidecar::is_managed_provider(&cfg.provider) {
             "openai-compatible".to_string()
@@ -473,6 +474,138 @@ async fn observe_core(
         };
         stage.duration_ms = Some(round1(grid_started.elapsed().as_secs_f64() * 1000.0));
         side_stages.insert("contact_sheet".into(), stage);
+    }
+
+    if let Some(model_path) = cfg.dnn_model.clone() {
+        #[cfg(feature = "onnx")]
+        {
+            let dnn_started = Instant::now();
+            let backend = crate::inference::onnx::OnnxBackend::new(1);
+            let mut frames: Vec<Value> = Vec::new();
+            let mut failure: Option<String> = None;
+            let (source_w, source_h) = match (probe_result.display_width, probe_result.display_height) {
+                (Some(w), Some(h)) if w > 0 && h > 0 => (w, h),
+                _ => (probe_result.width.max(1), probe_result.height.max(1)),
+            };
+            let still_image = if is_image {
+                match image::open(&source_path) {
+                    Ok(image) => Some(image.to_rgb8()),
+                    Err(e) => {
+                        failure = Some(format!("Could not decode {}: {e}", source_path.display()));
+                        None
+                    }
+                }
+            } else {
+                None
+            };
+            for (index, frame) in retained.iter().enumerate() {
+                if failure.is_some() {
+                    break;
+                }
+                // Detect on the source-resolution frame, not the downscaled
+                // observation artifact, so boxes match the source coordinates.
+                let image = if let Some(image) = &still_image {
+                    image.clone()
+                } else {
+                    match extract_frame_at(
+                        &source_path,
+                        cfg.media.ffmpeg.as_deref(),
+                        frame.timestamp,
+                        source_w,
+                        source_h,
+                        30_000,
+                    )
+                    .await
+                    {
+                        Ok(Some(decoded)) => {
+                            match image::RgbImage::from_raw(decoded.width, decoded.height, decoded.rgb) {
+                                Some(image) => image,
+                                None => {
+                                    failure = Some(format!("frame {index} could not be converted to RGB"));
+                                    break;
+                                }
+                            }
+                        }
+                        Ok(None) => {
+                            failure = Some(format!("no source frame at {:.2}s", frame.timestamp));
+                            break;
+                        }
+                        Err(err) => {
+                            failure = Some(err.message);
+                            break;
+                        }
+                    }
+                };
+                match crate::inference::detection::detect_image(
+                    &backend,
+                    &model_path,
+                    &image,
+                    0.25,
+                )
+                .await
+                {
+                    Ok(detections) => {
+                        let items: Vec<Value> = detections
+                            .iter()
+                            .map(|d| {
+                                json!({
+                                    "class_id": d.class_id,
+                                    "label": d.label,
+                                    "score": d.score,
+                                    "bbox": d.bbox,
+                                })
+                            })
+                            .collect();
+                        frames.push(json!({
+                            "index": index,
+                            "timestamp": round3(frame.timestamp),
+                            "detections": items,
+                        }));
+                    }
+                    Err(err) => {
+                        failure = Some(err.message);
+                        break;
+                    }
+                }
+            }
+            let path = run_dir.join("detections.json");
+            if failure.is_none() {
+                let document = json!({
+                    "model": model_path.to_string_lossy(),
+                    "threshold": 0.25,
+                    "frames": frames,
+                });
+                if let Ok(bytes) = serde_json::to_vec_pretty(&document) {
+                    if let Err(err) = std::fs::write(&path, bytes) {
+                        failure = Some(format!("Could not write {}: {err}", path.display()));
+                    }
+                }
+            }
+            let mut stage = match failure {
+                Some(message) => {
+                    sink.emit(
+                        "stage",
+                        json!({"name": "dnn", "status": "failed", "reason": message}),
+                    );
+                    StageReport::failed(message)
+                }
+                None => {
+                    sink.emit("stage", json!({"name": "dnn", "status": "completed", "path": path.to_string_lossy(), "frames": frames.len()}));
+                    StageReport::completed()
+                }
+            };
+            stage.calls = Some(frames.len() as u64);
+            stage.duration_ms = Some(round1(dnn_started.elapsed().as_secs_f64() * 1000.0));
+            side_stages.insert("dnn".into(), stage);
+        }
+        #[cfg(not(feature = "onnx"))]
+        {
+            let _ = &model_path;
+            side_stages.insert(
+                "dnn".into(),
+                StageReport::skipped("--dnn-model requires a build with --features onnx"),
+            );
+        }
     }
 
     let decode_ms = decode_started.elapsed().as_secs_f64() * 1000.0;

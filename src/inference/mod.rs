@@ -6,6 +6,8 @@
 
 pub mod backend;
 #[cfg(feature = "onnx")]
+pub mod detection;
+#[cfg(feature = "onnx")]
 pub mod onnx;
 pub mod preprocess;
 #[cfg(feature = "onnx")]

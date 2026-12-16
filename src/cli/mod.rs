@@ -940,6 +940,7 @@ fn build_observe_config(args: &ObserveArgs, globals: &GlobalOpts) -> OvResult<Ru
     cfg.keep_audio = args.keep_audio;
     cfg.viewer = args.viewer;
     cfg.diarize = args.diarize && !args.no_diarize;
+    cfg.dnn_model = args.dnn_model.clone().map(PathBuf::from);
     cfg.save_frames = true;
     if args.read_text {
         cfg.extra_prompt_text = Some(crate::runtime::READ_TEXT_PROMPT_SUFFIX.to_string());
@@ -1060,9 +1061,7 @@ async fn cmd_observe(mut args: ObserveArgs, globals: GlobalOpts) -> OvResult<i32
     if args.segment.is_some() {
         unsupported_notes.push("--segment is not available in the native runtime; stage marked skipped".into());
     }
-    if args.dnn_model.is_some() {
-        unsupported_notes.push("--dnn-model is not available in the native runtime".into());
-    }
+
 
     if !unsupported_notes.is_empty() && !args.json && !args.jsonl {
         for note in &unsupported_notes {

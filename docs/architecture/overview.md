@@ -25,7 +25,8 @@ src/
   media/       ffprobe wrapper, ffmpeg decode, audio/soundtrack, contact sheet, viewer, yt-dlp download
   perception/  cheap frame features, deterministic novelty, temporal coverage
   inference/   Backend trait, resource-aware scheduler, shared preprocessing,
-               keyed session pool, optional ONNX Runtime backend (--features onnx)
+               keyed session pool, optional ONNX Runtime backend and
+               YOLOv8-style detector (--features onnx)
   backends/    raw, openai-compatible VLM, whisper.cpp / OpenAI STT adapters
   memory/      fingerprinting, artifact cache, SQLite + FTS5 video memory
   models.rs    read-only local model cache discovery (GGUF + whisper.cpp)

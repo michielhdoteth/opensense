@@ -204,6 +204,8 @@ pub struct RuntimeConfig {
     pub viewer: bool,
     /// Label transcript segments with speakers using native diarization.
     pub diarize: bool,
+    /// Optional ONNX detector applied to selected frames.
+    pub dnn_model: Option<PathBuf>,
     /// Fail instead of falling back when a requested accelerator is unavailable.
     pub strict_acceleration: bool,
     pub request_timeout_ms: u64,
@@ -251,6 +253,7 @@ impl Default for RuntimeConfig {
             keep_audio: false,
             viewer: false,
             diarize: false,
+            dnn_model: None,
             strict_acceleration: false,
             request_timeout_ms: 120_000,
             retries: 1,
