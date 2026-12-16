@@ -60,6 +60,8 @@ enum Command {
     Ask(AskArgs),
     /// Transcribe audio from a media file
     Transcribe(TranscribeArgs),
+    /// Label speakers in a media file with the native sherpa-onnx diarizer
+    Diarize(DiarizeArgs),
     /// Search local, time-grounded video memories
     Memory(MemoryArgs),
     /// Run the optional localhost inference service
@@ -404,6 +406,26 @@ struct ModelsArgs {
 }
 
 #[derive(Debug, Args)]
+struct DiarizeArgs {
+    /// Media file (video or audio)
+    path: String,
+    /// Pyannote segmentation ONNX model
+    #[arg(long)]
+    segmentation_model: Option<String>,
+    /// Speaker embedding ONNX model
+    #[arg(long)]
+    embedding_model: Option<String>,
+    /// Number of speakers (-1 estimates automatically)
+    #[arg(long, default_value_t = -1)]
+    num_speakers: i32,
+    /// Clustering threshold when the speaker count is automatic
+    #[arg(long, default_value_t = 0.5)]
+    threshold: f32,
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
 struct InstallArgs {
     /// Whisper model size to install (tiny, base, small, medium, large-v3)
     size: Option<String>,
@@ -575,6 +597,7 @@ async fn dispatch(command: Command, globals: GlobalOpts) -> OvResult<i32> {
         Command::Observe(a) => cmd_observe(a, globals).await,
         Command::Ask(a) => cmd_ask(a, globals).await,
         Command::Transcribe(a) => cmd_transcribe(a, globals).await,
+        Command::Diarize(a) => cmd_diarize(a, globals).await,
         Command::Memory(a) => cmd_memory(a, globals).await,
         Command::Serve(a) => cmd_serve(a, globals).await,
         Command::Mcp => cmd_mcp(globals).await,
@@ -1512,6 +1535,70 @@ async fn segment_video(
         }
     }
     Ok(0)
+}
+
+async fn cmd_diarize(args: DiarizeArgs, globals: GlobalOpts) -> OvResult<i32> {
+    #[cfg(feature = "diarize")]
+    {
+        let cfg = globals.config().with_env();
+        let default_dir = crate::diarization::default_models_dir();
+        let segmentation_model = args
+            .segmentation_model
+            .clone()
+            .map(PathBuf::from)
+            .unwrap_or_else(|| {
+                default_dir
+                    .join("sherpa-onnx-pyannote-segmentation-3-0")
+                    .join("model.onnx")
+            });
+        let embedding_model = args
+            .embedding_model
+            .clone()
+            .map(PathBuf::from)
+            .unwrap_or_else(|| default_dir.join("nemo_en_titanet_small.onnx"));
+        let options = crate::diarization::DiarizationOptions {
+            segmentation_model,
+            embedding_model,
+            num_threads: cfg.budgets.cpu_threads.max(1) as i32,
+            num_speakers: args.num_speakers,
+            threshold: args.threshold,
+        };
+        match crate::diarization::diarize_media(
+            Path::new(&args.path),
+            &options,
+            cfg.media.ffmpeg.as_deref(),
+        )
+        .await
+        {
+            Ok(result) => {
+                if args.json {
+                    print_json(&result);
+                } else {
+                    println!("Speakers: {}", result.num_speakers);
+                    for segment in &result.segments {
+                        println!(
+                            "[{:7.2}-{:7.2}] speaker {}{}",
+                            segment.start,
+                            segment.end,
+                            segment.speaker,
+                            segment
+                                .confidence
+                                .map(|c| format!(" (confidence {c:.2})"))
+                                .unwrap_or_default()
+                        );
+                    }
+                }
+                Ok(0)
+            }
+            Err(e) => Ok(print_error(&e, args.json)),
+        }
+    }
+    #[cfg(not(feature = "diarize"))]
+    {
+        let _ = (&args, &globals);
+        let err = OvError::not_supported("native diarization requires a build with --features diarize");
+        Ok(print_error(&err, args.json))
+    }
 }
 
 async fn cmd_transcribe(mut args: TranscribeArgs, globals: GlobalOpts) -> OvResult<i32> {

@@ -18,6 +18,8 @@
 
 pub mod backends;
 pub mod core;
+#[cfg(feature = "diarize")]
+pub mod diarization;
 pub mod inference;
 pub mod media;
 pub mod memory;

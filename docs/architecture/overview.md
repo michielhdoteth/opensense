@@ -31,6 +31,7 @@ src/
   models.rs    read-only local model cache discovery (GGUF + whisper.cpp)
   sidecar.rs   managed local llama-server / whisper-server lifecycle + serve pool
   sbom.rs      deterministic CycloneDX SBOM + license inventory generator
+  diarization.rs  native speaker diarization via sherpa-onnx (--features diarize)
   runtime/     observe, ask, transcribe, benchmark pipelines
   server/      axum localhost HTTP API
   cli/         clap command tree matching the legacy CLI contracts

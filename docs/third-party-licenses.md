@@ -5,7 +5,7 @@ Generated from `cargo metadata --format-version 1 --locked` and `Cargo.lock` by
 regenerate it when dependencies change. Machine-readable SBOM:
 [`docs/sbom.cdx.json`](sbom.cdx.json).
 
-Scope: 262 third-party Rust crates resolved in the locked dependency graph
+Scope: 309 third-party Rust crates resolved in the locked dependency graph
 (including target-specific dependencies across supported platforms), plus the
 first-party `openvision` crate (MIT). External tools such as FFmpeg/ffprobe
 and whisper.cpp/llama.cpp server binaries, and local model weights, are not
@@ -19,34 +19,39 @@ redistributed by this repository and are not covered by this inventory. The
 | (Apache-2.0 OR MIT) AND BSD-3-Clause | 1 |
 | (MIT OR Apache-2.0) AND Unicode-3.0 | 1 |
 | 0BSD OR MIT OR Apache-2.0 | 1 |
-| Apache-2.0 | 3 |
+| Apache-2.0 | 7 |
 | Apache-2.0 / MIT | 1 |
 | Apache-2.0 AND ISC | 1 |
 | Apache-2.0 OR BSL-1.0 | 1 |
 | Apache-2.0 OR ISC OR MIT | 2 |
-| Apache-2.0 OR MIT | 18 |
+| Apache-2.0 OR MIT | 22 |
 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | 3 |
-| BSD-3-Clause | 1 |
+| BSD-3-Clause | 3 |
+| BSD-3-Clause AND BSD-2-Clause | 1 |
 | BSD-3-Clause OR Apache-2.0 | 2 |
-| CDLA-Permissive-2.0 | 1 |
+| CC0-1.0 OR MIT-0 | 1 |
+| CC0-1.0 OR MIT-0 OR Apache-2.0 | 1 |
+| CDLA-Permissive-2.0 | 3 |
 | ISC | 4 |
-| MIT | 35 |
+| MIT | 39 |
 | MIT AND BSD-3-Clause | 1 |
-| MIT OR Apache-2.0 | 147 |
+| MIT OR Apache-2.0 | 171 |
 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | 1 |
 | MIT OR Apache-2.0 OR Zlib | 2 |
 | MIT OR Zlib OR Apache-2.0 | 2 |
-| MIT/Apache-2.0 | 11 |
+| MIT/Apache-2.0 | 14 |
 | Unicode-3.0 | 18 |
 | Unlicense OR MIT | 2 |
 | Zlib | 2 |
 | Zlib OR Apache-2.0 OR MIT | 1 |
+| bzip2-1.0.6 | 1 |
 
 ## Crates
 
 | Crate | Version | License |
 | --- | --- | --- |
 | adler2 | 2.0.1 | 0BSD OR MIT OR Apache-2.0 |
+| aes | 0.9.4 | MIT OR Apache-2.0 |
 | android_system_properties | 0.1.7 | MIT OR Apache-2.0 |
 | anstream | 1.0.1 | MIT OR Apache-2.0 |
 | anstyle | 1.0.15 | MIT OR Apache-2.0 |
@@ -63,26 +68,42 @@ redistributed by this repository and are not covered by this inventory. The
 | base64ct | 1.8.3 | Apache-2.0 OR MIT |
 | bitflags | 2.13.2 | MIT OR Apache-2.0 |
 | block-buffer | 0.10.4 | MIT OR Apache-2.0 |
+| block-buffer | 0.12.2 | MIT OR Apache-2.0 |
 | bumpalo | 3.20.4 | MIT OR Apache-2.0 |
 | bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT |
 | byteorder-lite | 0.1.0 | Unlicense OR MIT |
 | bytes | 1.12.2 | MIT |
+| bzip2 | 0.4.4 | MIT/Apache-2.0 |
+| bzip2 | 0.6.1 | MIT OR Apache-2.0 |
+| bzip2-sys | 0.1.13+1.0.8 | MIT/Apache-2.0 |
 | cc | 1.14.0 | MIT OR Apache-2.0 |
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 |
+| cfg_aliases | 0.2.2 | MIT |
 | chrono | 0.4.46 | MIT OR Apache-2.0 |
+| cipher | 0.5.2 | MIT OR Apache-2.0 |
 | clap | 4.6.10 | MIT OR Apache-2.0 |
 | clap_builder | 4.6.10 | MIT OR Apache-2.0 |
 | clap_derive | 4.6.9 | MIT OR Apache-2.0 |
 | clap_lex | 1.1.2 | MIT OR Apache-2.0 |
+| cmov | 0.5.4 | Apache-2.0 OR MIT |
 | colorchoice | 1.0.6 | MIT OR Apache-2.0 |
+| const-oid | 0.10.3 | Apache-2.0 OR MIT |
+| constant_time_eq | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
 | core-foundation | 0.10.1 | MIT OR Apache-2.0 |
 | core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 |
 | core_detect | 1.0.0 | MIT/Apache-2.0 |
+| cpubits | 0.1.1 | MIT OR Apache-2.0 |
 | cpufeatures | 0.2.17 | MIT OR Apache-2.0 |
+| cpufeatures | 0.3.2 | MIT OR Apache-2.0 |
 | crc32fast | 1.5.6 | MIT OR Apache-2.0 |
 | crypto-common | 0.1.7 | MIT OR Apache-2.0 |
+| crypto-common | 0.2.2 | MIT OR Apache-2.0 |
+| ctutils | 0.4.9 | Apache-2.0 OR MIT |
+| deflate64 | 0.1.12 | MIT |
 | der | 0.8.3 | Apache-2.0 OR MIT |
+| deranged | 0.5.9 | MIT OR Apache-2.0 |
 | digest | 0.10.7 | MIT OR Apache-2.0 |
+| digest | 0.11.3 | MIT OR Apache-2.0 |
 | displaydoc | 0.2.7 | MIT OR Apache-2.0 |
 | encoding_rs | 0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause |
 | equivalent | 1.0.3 | Apache-2.0 OR MIT |
@@ -91,6 +112,7 @@ redistributed by this repository and are not covered by this inventory. The
 | fallible-streaming-iterator | 0.1.9 | MIT/Apache-2.0 |
 | fastrand | 2.5.0 | Apache-2.0 OR MIT |
 | fdeflate | 0.3.7 | MIT OR Apache-2.0 |
+| filetime | 0.2.30 | MIT/Apache-2.0 |
 | find-msvc-tools | 0.1.18 | MIT OR Apache-2.0 |
 | flate2 | 1.1.11 | MIT OR Apache-2.0 |
 | fnv | 1.0.7 | Apache-2.0 / MIT |
@@ -114,12 +136,14 @@ redistributed by this repository and are not covered by this inventory. The
 | hashlink | 0.11.1 | MIT OR Apache-2.0 |
 | heck | 0.5.0 | MIT OR Apache-2.0 |
 | hex | 0.4.3 | MIT OR Apache-2.0 |
+| hmac | 0.13.0 | MIT OR Apache-2.0 |
 | hmac-sha256 | 1.1.16 | ISC |
 | http | 1.6.0 | MIT OR Apache-2.0 |
 | http-body | 1.1.0 | MIT |
 | http-body-util | 0.1.5 | MIT |
 | httparse | 1.10.1 | MIT OR Apache-2.0 |
 | httpdate | 1.0.4 | MIT OR Apache-2.0 |
+| hybrid-array | 0.4.16 | MIT OR Apache-2.0 |
 | hyper | 1.13.1 | MIT |
 | hyper-rustls | 0.27.11 | Apache-2.0 OR ISC OR MIT |
 | hyper-tls | 0.6.0 | MIT/Apache-2.0 |
@@ -137,10 +161,13 @@ redistributed by this repository and are not covered by this inventory. The
 | idna_adapter | 1.2.2 | Apache-2.0 OR MIT |
 | image | 0.25.10 | MIT OR Apache-2.0 |
 | indexmap | 2.15.0 | Apache-2.0 OR MIT |
+| inout | 0.2.6 | MIT OR Apache-2.0 |
 | ipnet | 2.12.3 | MIT OR Apache-2.0 |
 | is_terminal_polyfill | 1.70.2 | MIT OR Apache-2.0 |
 | itoa | 1.0.19 | MIT OR Apache-2.0 |
+| jobserver | 0.1.36 | MIT OR Apache-2.0 |
 | js-sys | 0.3.107 | MIT OR Apache-2.0 |
+| libbz2-rs-sys | 0.2.8 | bzip2-1.0.6 |
 | libc | 0.2.191 | MIT OR Apache-2.0 |
 | libloading | 0.9.1 | ISC |
 | libsqlite3-sys | 0.36.0 | MIT |
@@ -148,6 +175,7 @@ redistributed by this repository and are not covered by this inventory. The
 | litemap | 0.8.3 | Unicode-3.0 |
 | log | 0.4.35 | MIT OR Apache-2.0 |
 | lzma-rust2 | 0.15.8 | Apache-2.0 |
+| lzma-rust2 | 0.25.0 | Apache-2.0 |
 | matchit | 0.8.4 | MIT AND BSD-3-Clause |
 | matrixmultiply | 0.3.11 | MIT/Apache-2.0 |
 | memchr | 2.8.4 | Unlicense OR MIT |
@@ -160,7 +188,9 @@ redistributed by this repository and are not covered by this inventory. The
 | multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT |
 | native-tls | 0.2.18 | MIT OR Apache-2.0 |
 | ndarray | 0.17.2 | MIT OR Apache-2.0 |
+| nix | 0.32.0 | MIT |
 | num-complex | 0.4.6 | MIT OR Apache-2.0 |
+| num-conv | 0.2.2 | MIT OR Apache-2.0 |
 | num-integer | 0.1.47 | MIT OR Apache-2.0 |
 | num-traits | 0.2.19 | MIT OR Apache-2.0 |
 | once_cell | 1.21.4 | MIT OR Apache-2.0 |
@@ -171,6 +201,7 @@ redistributed by this repository and are not covered by this inventory. The
 | openssl-sys | 0.9.118 | MIT |
 | ort | 2.0.0-rc.15 | MIT OR Apache-2.0 |
 | ort-sys | 2.0.0-rc.15 | MIT OR Apache-2.0 |
+| pbkdf2 | 0.13.0 | MIT OR Apache-2.0 |
 | pem-rfc7468 | 1.0.0 | Apache-2.0 OR MIT |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 |
 | pin-project-lite | 0.2.19 | Apache-2.0 OR MIT |
@@ -179,6 +210,8 @@ redistributed by this repository and are not covered by this inventory. The
 | portable-atomic | 1.15.0 | Apache-2.0 OR MIT |
 | portable-atomic-util | 0.2.8 | Apache-2.0 OR MIT |
 | potential_utf | 0.1.6 | Unicode-3.0 |
+| powerfmt | 0.2.1 | MIT OR Apache-2.0 |
+| ppmd-rust | 1.6.0 | CC0-1.0 OR MIT-0 |
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 |
 | pxfm | 0.2.2 | BSD-3-Clause OR Apache-2.0 |
 | quote | 1.0.47 | MIT OR Apache-2.0 |
@@ -204,7 +237,11 @@ redistributed by this repository and are not covered by this inventory. The
 | serde_json | 1.0.157 | MIT OR Apache-2.0 |
 | serde_path_to_error | 0.1.20 | MIT OR Apache-2.0 |
 | serde_urlencoded | 0.7.1 | MIT/Apache-2.0 |
+| sha1 | 0.11.0 | MIT OR Apache-2.0 |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 |
+| sha2 | 0.11.3 | MIT OR Apache-2.0 |
+| sherpa-onnx | 2.0.4 | Apache-2.0 |
+| sherpa-onnx-sys | 2.0.4 | Apache-2.0 |
 | shlex | 2.0.1 | MIT OR Apache-2.0 |
 | signal-hook-registry | 1.4.9 | MIT OR Apache-2.0 |
 | simd-adler32 | 0.3.10 | MIT |
@@ -222,9 +259,12 @@ redistributed by this repository and are not covered by this inventory. The
 | synstructure | 0.14.0 | MIT |
 | system-configuration | 0.8.0 | MIT OR Apache-2.0 |
 | system-configuration-sys | 0.6.0 | MIT OR Apache-2.0 |
+| tar | 0.4.47 | MIT OR Apache-2.0 |
 | tempfile | 3.27.0 | MIT OR Apache-2.0 |
 | thiserror | 2.0.21 | MIT OR Apache-2.0 |
 | thiserror-impl | 2.0.21 | MIT OR Apache-2.0 |
+| time | 0.3.55 | MIT OR Apache-2.0 |
+| time-core | 0.1.9 | MIT OR Apache-2.0 |
 | tinystr | 0.8.5 | Unicode-3.0 |
 | tokio | 1.54.2 | MIT |
 | tokio-macros | 2.7.2 | MIT |
@@ -238,10 +278,12 @@ redistributed by this repository and are not covered by this inventory. The
 | tracing | 0.1.45 | MIT |
 | tracing-core | 0.1.37 | MIT |
 | try-lock | 0.2.5 | MIT |
+| typed-path | 0.13.0 | MIT OR Apache-2.0 |
 | typenum | 1.20.1 | MIT OR Apache-2.0 |
 | unicase | 2.10.0 | MIT OR Apache-2.0 |
 | unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
 | untrusted | 0.9.0 | ISC |
+| ureq | 2.12.1 | MIT OR Apache-2.0 |
 | ureq | 3.6.0 | MIT OR Apache-2.0 |
 | ureq-proto | 0.7.2 | MIT OR Apache-2.0 |
 | url | 2.5.9 | MIT OR Apache-2.0 |
@@ -262,6 +304,8 @@ redistributed by this repository and are not covered by this inventory. The
 | wasm-streams | 0.4.2 | MIT OR Apache-2.0 |
 | web-sys | 0.3.107 | MIT OR Apache-2.0 |
 | webpki-root-certs | 1.0.12 | CDLA-Permissive-2.0 |
+| webpki-roots | 0.26.11 | CDLA-Permissive-2.0 |
+| webpki-roots | 1.0.12 | CDLA-Permissive-2.0 |
 | which | 8.0.7 | MIT |
 | windows-core | 0.62.2 | MIT OR Apache-2.0 |
 | windows-implement | 0.60.2 | MIT OR Apache-2.0 |
@@ -296,15 +340,22 @@ redistributed by this repository and are not covered by this inventory. The
 | windows_x86_64_msvc | 0.52.6 | MIT OR Apache-2.0 |
 | windows_x86_64_msvc | 0.53.1 | MIT OR Apache-2.0 |
 | writeable | 0.6.4 | Unicode-3.0 |
+| xattr | 1.7.0 | MIT OR Apache-2.0 |
 | yoke | 0.8.4 | Unicode-3.0 |
 | yoke-derive | 0.8.4 | Unicode-3.0 |
 | zerofrom | 0.1.8 | Unicode-3.0 |
 | zerofrom-derive | 0.1.8 | Unicode-3.0 |
 | zeroize | 1.9.2 | Apache-2.0 OR MIT |
+| zeroize_derive | 1.5.0 | Apache-2.0 OR MIT |
 | zerotrie | 0.2.5 | Unicode-3.0 |
 | zerovec | 0.11.9 | Unicode-3.0 |
 | zerovec-derive | 0.11.7 | Unicode-3.0 |
+| zip | 9.9.0 | MIT |
 | zlib-rs | 0.6.10 | Zlib |
 | zmij | 1.0.23 | MIT |
+| zopfli | 0.8.4 | Apache-2.0 |
+| zstd | 0.14.5 | BSD-3-Clause |
+| zstd-safe | 8.4.0 | BSD-3-Clause |
+| zstd-sys | 2.2.0+zstd.1.6.0 | BSD-3-Clause AND BSD-2-Clause |
 | zune-core | 0.5.5 | MIT OR Apache-2.0 OR Zlib |
 | zune-jpeg | 0.5.15 | MIT OR Apache-2.0 OR Zlib |
