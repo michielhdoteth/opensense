@@ -58,7 +58,9 @@ fn main() -> ExitCode {
         let mut drifted = false;
         for (path, expected) in files {
             match std::fs::read_to_string(path) {
-                Ok(actual) if actual == expected => {
+                // Git may check the committed files out with CRLF on Windows;
+                // the generated content is always LF.
+                Ok(actual) if actual.replace("\r\n", "\n") == expected => {
                     println!("ok: {} matches generated output", path.display());
                 }
                 Ok(_) => {

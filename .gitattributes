@@ -1,0 +1,4 @@
+# Keep generated SBOM artifacts byte-identical across platforms so the
+# `generate_sbom --check` drift gate is meaningful on every OS.
+docs/sbom.cdx.json text eol=lf
+docs/third-party-licenses.md text eol=lf
