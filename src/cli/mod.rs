@@ -494,9 +494,9 @@ struct ObservationsArgs {
 
 #[derive(Debug, Args)]
 struct SegmentArgs {
-    /// Image to segment (video segmentation is not ported yet)
+    /// Image or video to segment
     path: String,
-    /// Object description; text-prompted segmentation still needs the legacy SAM 3 path
+    /// Object description; text prompts run through native SAM 3 ONNX models
     prompt: Option<String>,
     /// Positive point prompt x,y (repeatable, source pixels)
     #[arg(long = "point", value_name = "X,Y")]
