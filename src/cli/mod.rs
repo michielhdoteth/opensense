@@ -66,6 +66,8 @@ enum Command {
     Serve(ServeArgs),
     /// Run a stdio Model Context Protocol (MCP) server exposing OpenVision tools
     Mcp,
+    /// Print the embedded agent skill guide
+    Skill,
     /// Discover local model files in OpenVision, LM Studio, llama.cpp and whisper.cpp caches
     Models(ModelsArgs),
     /// Print the embedded CycloneDX SBOM or third-party license inventory
@@ -529,6 +531,7 @@ async fn dispatch(command: Command, globals: GlobalOpts) -> OvResult<i32> {
         Command::Memory(a) => cmd_memory(a, globals).await,
         Command::Serve(a) => cmd_serve(a, globals).await,
         Command::Mcp => cmd_mcp(globals).await,
+        Command::Skill => cmd_skill(),
         Command::Models(a) => cmd_models(a).await,
         Command::Sbom(a) => cmd_sbom(a),
         Command::Benchmark(a) => cmd_benchmark(a, globals).await,
@@ -1726,6 +1729,13 @@ async fn cmd_serve(args: ServeArgs, globals: GlobalOpts) -> OvResult<i32> {
         Ok(()) => Ok(0),
         Err(e) => Ok(print_error(&e, false)),
     }
+}
+
+const EMBEDDED_SKILL: &str = include_str!("../../SKILL.md");
+
+fn cmd_skill() -> OvResult<i32> {
+    print!("{EMBEDDED_SKILL}");
+    Ok(0)
 }
 
 async fn cmd_mcp(globals: GlobalOpts) -> OvResult<i32> {

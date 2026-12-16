@@ -102,7 +102,8 @@ locally. Tag-gated `release-assets` and `publish` jobs were skipped; see
 | Managed local model run | `--provider local-managed` (VLM), `--stt-provider local-managed` or `transcribe --provider local-managed` | Launches a loopback `llama-server`/`whisper-server` from a discovered model for the run and shuts it down on exit; existing HTTP providers and explicit endpoints are unchanged |
 | Observe side outputs | `observe ... --grid [--grid-size N] --keep-audio --report` | Native Rust equivalents of the legacy contact sheet, soundtrack copy and keep/drop report, written into the run artifacts directory and reported in `stages` |
 | `openvision segment/track/ground` | Not ported | Native command returns `NOT_SUPPORTED` exit 1; keep using legacy Python |
-| `openvision skill/install` | Not ported | Use legacy Python |
+| `openvision skill` | `openvision skill` | Prints the same `SKILL.md` guide embedded in the native binary |
+| `openvision install` | Not ported | Use legacy Python; the native runtime discovers installed models with `openvision models` |
 | Remote URLs / yt-dlp / cookies | URL input on `probe`/`observe`/`ask`/`transcribe` | Native CLI validates http/https against the configured scheme allowlist, downloads through the external `yt-dlp` binary (`OPENVISION_YTDLP` or PATH; optional `--cookies`/`--cookies-from-browser` on observe, `OPENVISION_COOKIES`/`OPENVISION_COOKIES_FROM_BROWSER` env) into `$OPENVISION_HOME/downloads`, then processes the local file. The localhost server still rejects URL sources; no Python is invoked by the runtime |
 
 ## Output contract compatibility
@@ -161,8 +162,7 @@ legacy Python API.
   Parakeet TDT 0.6B v3 HTTP harness (whisper.cpp `/inference` shape); other
   servers/models are untested. Use a compatible local HTTP server or stay on
   the legacy Python path.
-- No native remote URL ingestion, `segment`, `track`, `ground`, `skill` or
-  `install`.
+- No native `segment`, `track`, `ground` or `install`.
 - Python bindings (`ov-python`) are not implemented. The stdio MCP adapter
   (`openvision mcp`) is implemented and covered by a stdio integration test;
   see `docs/agent-quickstart.md` for tools and configuration.

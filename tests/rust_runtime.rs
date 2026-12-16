@@ -1111,6 +1111,16 @@ async fn sbom_command_emits_embedded_cyclonedx_and_licenses() {
     assert_eq!(out.status.code(), Some(2));
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn skill_prints_embedded_agent_guide() {
+    let out = run_cli(&["skill"], &[]).await;
+    assert!(out.status.success(), "skill failed: {}", String::from_utf8_lossy(&out.stderr));
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("# openvision -- Video Perception CLI for AI Agents"));
+    assert!(text.contains("## Quick Reference"));
+    assert!(text.contains("openvision observe"));
+}
+
 #[tokio::test]
 async fn url_download_invokes_external_ytdlp_and_returns_local_path() {
     use openvision::media::download::{download_url, DownloadOptions};
