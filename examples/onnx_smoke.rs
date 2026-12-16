@@ -21,10 +21,10 @@ async fn main() -> OvResult<()> {
     let session = backend.session(&PathBuf::from(path), "cpu", 2).await?;
     let mut session = session.lock().await;
     for input in session.inputs() {
-        println!("input:  {}", input.name());
+        println!("input:  {} {:?}", input.name(), input.dtype());
     }
     for output in session.outputs() {
-        println!("output: {}", output.name());
+        println!("output: {} {:?}", output.name(), output.dtype());
     }
 
     // MobileSAM encoder: 1x3x1024x1024 RGB float input.
