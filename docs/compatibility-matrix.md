@@ -101,7 +101,7 @@ Environment variables: `OPENVISION_HOME`, `OPENVISION_VLM_BASE_URL`,
 | Remote URL ingestion in server | Rejected (`NOT_SUPPORTED`) |
 | Secrets in logs/output | Not printed; API keys read from env or config, never echoed in JSON output |
 | Dependency licenses | MIT/Apache-2.0 style crates plus `rusqlite` bundled SQLite (public domain); FFmpeg is external under its own build license; no third-party media fixtures redistributed |
-| Release key scan | `.github/workflows/release.yml` runs `gitleaks/gitleaks-action@v3` over full history; root `gitleaks.toml` extends the default rules and allowlists three known pre-existing false positives (`TRACES.md` prose, fixture string `testkey1234567890` in two legacy cache tests) |
+| Release key scan | `.github/workflows/release.yml` runs `gitleaks/gitleaks-action@v3` over full history; root `.gitleaks.toml` extends the default rules and allowlists three known pre-existing false positives (`TRACES.md` prose, fixture string `testkey1234567890` in two legacy cache tests) |
 
 ## Real-model validation run (2026-12-15)
 
