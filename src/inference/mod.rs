@@ -5,6 +5,8 @@
 //! limits, cancellation and per-request statistics (FR-05).
 
 pub mod backend;
+#[cfg(feature = "onnx")]
+pub mod onnx;
 pub mod preprocess;
 pub mod scheduler;
 pub mod session_pool;

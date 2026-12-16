@@ -420,6 +420,9 @@ pub fn cargo_metadata(manifest_dir: &Path) -> OvResult<Value> {
         .arg("--format-version")
         .arg("1")
         .arg("--locked")
+        // Include optional dependencies (e.g. the `onnx` feature's `ort`) so
+        // the license inventory covers every build configuration.
+        .arg("--all-features")
         .arg("--manifest-path")
         .arg(&manifest)
         .output()

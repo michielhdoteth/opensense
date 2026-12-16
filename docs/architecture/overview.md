@@ -24,7 +24,8 @@ src/
   core/        contracts: types, errors, events, config, capability probe
   media/       ffprobe wrapper, ffmpeg decode, audio/soundtrack, contact sheet, viewer, yt-dlp download
   perception/  cheap frame features, deterministic novelty, temporal coverage
-  inference/   Backend trait and resource-aware scheduler
+  inference/   Backend trait, resource-aware scheduler, shared preprocessing,
+               keyed session pool, optional ONNX Runtime backend (--features onnx)
   backends/    raw, openai-compatible VLM, whisper.cpp / OpenAI STT adapters
   memory/      fingerprinting, artifact cache, SQLite + FTS5 video memory
   models.rs    read-only local model cache discovery (GGUF + whisper.cpp)
