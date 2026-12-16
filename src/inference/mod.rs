@@ -7,6 +7,7 @@
 pub mod backend;
 pub mod preprocess;
 pub mod scheduler;
+pub mod session_pool;
 
 pub use backend::{
     BackendCapabilities, HealthStatus, InferenceBackend, InferenceInput, InferenceRequest,

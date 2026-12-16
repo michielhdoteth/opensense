@@ -253,7 +253,7 @@ $env:OPENVISION_STT_URL = "http://127.0.0.1:8081/v1"
 .\target\release\openvision.exe sbom --json
 .\target\release\openvision.exe sbom --licenses
 
-# Tests (98 total: 82 unit + 16 integration using local mock servers and synthetic fixtures)
+# Tests (102 total: 86 unit + 16 integration using local mock servers and synthetic fixtures)
 cargo test --locked
 ```
 
