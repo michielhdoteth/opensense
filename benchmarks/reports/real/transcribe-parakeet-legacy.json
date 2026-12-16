@@ -1,0 +1,35 @@
+{
+  "language": "",
+  "duration_seconds": 16.8918125,
+  "segments": [
+    {
+      "start": 0.0,
+      "end": 4.223,
+      "text": "Open Vision Local Speech Test The red box appears at 2 seconds.",
+      "confidence": 1.0,
+      "speaker": ""
+    },
+    {
+      "start": 4.223,
+      "end": 8.446,
+      "text": "The green box appears at 6 seconds.",
+      "confidence": 1.0,
+      "speaker": ""
+    },
+    {
+      "start": 8.446,
+      "end": 12.669,
+      "text": "A blue box appears at 11 seconds.",
+      "confidence": 1.0,
+      "speaker": ""
+    },
+    {
+      "start": 12.669,
+      "end": 16.892,
+      "text": "This recording verifies the transcription pipeline.",
+      "confidence": 1.0,
+      "speaker": ""
+    }
+  ],
+  "full_text": "Open Vision Local Speech Test The red box appears at 2 seconds. The green box appears at 6 seconds. A blue box appears at 11 seconds. This recording verifies the transcription pipeline."
+}

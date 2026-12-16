@@ -1,0 +1,110 @@
+{
+  "summary": "00:00: The image is a dark, monochromatic background with a single, central, dark-colored object. The object is centrally located and appears to be a solid, three-dimensional object. The object is not detailed, and its form is somewhat abstract. The background is dark, with a gradient that transitions from a deep, dark blue at the top to a lighter, almost black at the bottom. The gradient is uniform and does not have any discernible patterns or textures.",
+  "timeline": [
+    {
+      "time_seconds": 0.0,
+      "timestamp": "00:00",
+      "observation": "The image is a dark, monochromatic background with a single, central, dark-colored object. The object is centrally located and appears to be a solid, dark-colored, possibly black or dark grey, shape. This shape is elongated and appears to be a solid, three-dimensional object. The object is not detailed, and its form is somewhat abstract.\n\nThe background is dark, with a gradient that transitions from a deep, dark blue at the top to a lighter, almost black at the bottom. The gradient is uniform and does not have any discernible patterns or textures. The dark background helps to make the central object stand out more prominently.\n\nThere are no other objects, people, or text present in the image. The image is purely focused on the central object and the dark background. The overall composition of the image is simple and minimalistic, with the focus on the central object.\n\nGiven the description, a pure text model can answer questions related to the image, such as identifying the object, describing the background, and noting the color scheme. For example, if the question is \"What is the central object in the image?\" the model can answer, \"The central object in the image is a solid, dark-colored, possibly black or dark grey shape.\"",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\legacy-baseline-home\\runs\\20261215_173452_49fa27753b3981a5\\frames\\frame_0000.jpg",
+      "speaker": null,
+      "modality": "visual",
+      "boxes": []
+    },
+    {
+      "time_seconds": 2.0,
+      "timestamp": "00:02",
+      "observation": "The image contains a single red rectangle.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\legacy-baseline-home\\runs\\20261215_173452_49fa27753b3981a5\\frames\\frame_0001.jpg",
+      "speaker": null,
+      "modality": "visual",
+      "boxes": []
+    },
+    {
+      "time_seconds": 6.0,
+      "timestamp": "00:06",
+      "observation": "The image contains two rectangles of different colors. The first rectangle is red, while the second rectangle is green.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\legacy-baseline-home\\runs\\20261215_173452_49fa27753b3981a5\\frames\\frame_0002.jpg",
+      "speaker": null,
+      "modality": "visual",
+      "boxes": []
+    },
+    {
+      "time_seconds": 11.0,
+      "timestamp": "00:11",
+      "observation": "The image shows three rectangles of different colors on a dark background. The first rectangle on the left is red, the second rectangle in the middle is green, and the third rectangle on the right is blue. The colors of the rectangles are as follows: red on the left, green in the middle, and blue on the right.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\legacy-baseline-home\\runs\\20261215_173452_49fa27753b3981a5\\frames\\frame_0003.jpg",
+      "speaker": null,
+      "modality": "visual",
+      "boxes": []
+    }
+  ],
+  "entities": [
+    "00:00: the image is a dark",
+    "monochromatic background with a single",
+    "central",
+    "dark-colored object. the object is centrally located and appears to be a solid",
+    "dark-colored",
+    "possibly black or dark grey",
+    "shape. this shape is elongated and appears to be a solid",
+    "three-dimensional object. the object is not detailed",
+    "and its form is somewhat abstract."
+  ],
+  "artifacts_dir": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\legacy-baseline-home\\runs\\20261215_173452_49fa27753b3981a5",
+  "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\spoken_slides.mp4",
+  "confidence": "medium",
+  "tokens": {
+    "prompt_tokens": 1151,
+    "completion_tokens": 548,
+    "reasoning_tokens": 0,
+    "total_tokens": 1699
+  },
+  "raw_frames": null,
+  "audio_segments": [],
+  "segmentation": {
+    "status": "skipped",
+    "reason": "disabled by mode/options",
+    "frames_processed": 0,
+    "objects": []
+  },
+  "stages": {
+    "visual": {
+      "status": "completed",
+      "frames": 4
+    },
+    "transcription": {
+      "status": "skipped",
+      "reason": "no audio stream or disabled"
+    },
+    "diarization": {
+      "status": "skipped",
+      "reason": "disabled or no transcript segments"
+    },
+    "segmentation": {
+      "status": "skipped",
+      "reason": "disabled by mode/options",
+      "frames_processed": 0
+    },
+    "grounding": {
+      "status": "skipped",
+      "reason": "not requested"
+    },
+    "memory": {
+      "status": "completed",
+      "source": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\spoken_slides.mp4",
+      "fingerprint": "aec9b804bfe5b92f3f82efa69a2d4e77bdcbb6f4cb6fe068db31dfca4ab7975b",
+      "chunks": 1,
+      "sections": 1,
+      "speakers": [],
+      "database": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\legacy-baseline-home\\runs\\runs.db"
+    }
+  },
+  "duration_seconds": 16.866666666666667,
+  "sampling": {
+    "frames": 4,
+    "duration_seconds": 16.866666666666667,
+    "sampled_start_seconds": 0.0,
+    "sampled_end_seconds": 11.0,
+    "sampled_span_seconds": 11.0,
+    "coverage_percent": 65.2
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "summary": "Analyzed 4 of 34 observed frames from spoken_slides.mp4 (balanced mode).",
+  "timeline": [
+    {
+      "time_seconds": 0.0,
+      "timestamp": "00:00",
+      "observation": "The video frame shows a dark background with a white text. The text is in a sans-serif font and is centered in the frame. The text reads \"The text is not visible in the image.\"",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-a535ab4a\\frames\\frame_0000.jpg",
+      "modality": "visual",
+      "seq": 0,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 2.0,
+      "timestamp": "00:02",
+      "observation": "The image shows a dark background with a red rectangle in the center. The rectangle is positioned centrally within the frame and appears to be a solid color, likely red, with no gradients or patterns. The color is vivid and stands out against the dark background, making it easily visible.\n\nThe image does not contain any other objects, text, or UI elements. There are no people, animals, or additional graphical elements present. The focus remains solely on the red rectangle, which serves as the primary visual element.\n\n### Analysis and Description:\n\nThe image is a simple, minimalistic design with a focus on a single red rectangle. The use of a solid color and a dark background creates a stark contrast, making the red rectangle stand out clearly. The rectangle is likely used to represent a specific element, such as a logo, a button, or a placeholder.\n\n### Relevant Knowledge:\n\nIn design, rectangles are often used to represent various elements such as buttons, icons, or placeholders. They can be used to indicate different types of content, such as text, images, or other graphical elements. The use of a solid red rectangle in this image suggests that the content is likely to be a solid, non-changing element, such as",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-a535ab4a\\frames\\frame_0001.jpg",
+      "modality": "visual",
+      "seq": 1,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 6.0,
+      "timestamp": "00:06",
+      "observation": "The image shows two rectangles of different colors. The left rectangle is red, while the right rectangle is green. The colors are distinct and visually contrasting, making the image visually appealing. The background of the image is dark, which helps to make the colors stand out more prominently.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-a535ab4a\\frames\\frame_0002.jpg",
+      "modality": "visual",
+      "seq": 2,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 11.0,
+      "timestamp": "00:11",
+      "observation": "The first rectangle is red, the second rectangle is green and the third rectangle is blue.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-a535ab4a\\frames\\frame_0003.jpg",
+      "modality": "visual",
+      "seq": 3,
+      "evidence_kind": "evidence"
+    }
+  ],
+  "entities": [],
+  "artifacts_dir": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-a535ab4a",
+  "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\spoken_slides.mp4",
+  "confidence": "medium",
+  "tokens": {
+    "prompt_tokens": 809,
+    "completion_tokens": 375,
+    "reasoning_tokens": 0,
+    "total_tokens": 1184
+  },
+  "audio_segments": [],
+  "stages": {
+    "diarization": {
+      "status": "skipped",
+      "reason": "diarization is not configured"
+    },
+    "grounding": {
+      "status": "skipped",
+      "reason": "not requested"
+    },
+    "segmentation": {
+      "status": "skipped",
+      "reason": "not requested"
+    },
+    "transcription": {
+      "status": "skipped",
+      "reason": "disabled (--no-transcribe)"
+    },
+    "visual": {
+      "status": "completed",
+      "duration_ms": 1241.5,
+      "calls": 4,
+      "model": "smolvlm",
+      "backend": "openai-compatible"
+    }
+  },
+  "duration_seconds": 16.891813,
+  "sampling": {
+    "frames": 4,
+    "duration_seconds": 16.891813,
+    "sampled_start_seconds": 0.0,
+    "sampled_end_seconds": 11.0,
+    "sampled_span_seconds": 11.0,
+    "coverage_percent": 65.1,
+    "frames_decoded": 34,
+    "frames_dropped": 30,
+    "max_gap_seconds": 5.0,
+    "achievements": [
+      "34 observed frames, 4 selected"
+    ]
+  },
+  "schema_version": "2.0",
+  "job_id": "a535ab4a-4138-4dcb-ac29-0e56914611b7",
+  "timings": {
+    "decode_select_ms": 529.3,
+    "inference_ms": 1241.5,
+    "probe_ms": 110.4,
+    "total_ms": 1885.1
+  },
+  "cached": false
+}

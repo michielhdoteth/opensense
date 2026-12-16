@@ -1,0 +1,31 @@
+{
+  "name": "static-slide",
+  "fixture": "benchmarks/fixtures/static_slide.mp4",
+  "generator": "examples/generate_fixtures.rs",
+  "synthetic": true,
+  "description": "Synthetic 15s static slide with no motion after the first frame. No audio track.",
+  "expected_probe": {
+    "duration_seconds": 15.0,
+    "width": 1280,
+    "height": 720,
+    "codec": "h264",
+    "fps": 30.0,
+    "frame_count": 450,
+    "vfr_mode": "cfr",
+    "has_audio": false,
+    "has_video": true,
+    "estimated_processing_cost": "low"
+  },
+  "commands": [
+    "openvision probe benchmarks/fixtures/static_slide.mp4 --json",
+    "openvision observe benchmarks/fixtures/static_slide.mp4 --raw-frames --no-transcribe --json",
+    "openvision benchmark --scenario static-slide --mode balanced --repeats 5 --json"
+  ],
+  "annotations": {
+    "events": [],
+    "speech": "none"
+  },
+  "quality_gate": {
+    "note": "Only coverage anchors should be selected; no novelty selections. Measure VLM call reduction against dense frame capture."
+  }
+}

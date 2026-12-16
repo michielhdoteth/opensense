@@ -1,0 +1,100 @@
+{
+  "schema_version": "2.0",
+  "generated_at": "2026-12-15T23:18:51.536089800+00:00",
+  "pipeline": "observe (raw-frames evidence; FFmpeg CPU decode; no VLM/STT calls)",
+  "mode": "balanced",
+  "fixture": {
+    "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\rotated_phone.mp4",
+    "size_bytes": 13007,
+    "duration_seconds": 10.0,
+    "width": 640,
+    "height": 360,
+    "fps": 30.0,
+    "codec": "h264"
+  },
+  "environment": {
+    "openvision_version": "2.0.0-beta.1",
+    "os": "windows",
+    "arch": "x86_64",
+    "logical_cores": 22,
+    "available_ram_mb": 3021,
+    "tools": [
+      {
+        "name": "ffmpeg",
+        "found": true,
+        "path": "C:\\Users\\michi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg.Essentials_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0.1-essentials_build\\bin\\ffmpeg.exe",
+        "version": "ffmpeg version 9.0.1-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
+      },
+      {
+        "name": "ffprobe",
+        "found": true,
+        "path": "C:\\Users\\michi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg.Essentials_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0.1-essentials_build\\bin\\ffprobe.exe",
+        "version": "ffprobe version 9.0.1-essentials_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers"
+      }
+    ],
+    "gpus": [
+      {
+        "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "backend": "cuda",
+        "state": "detected (execution not validated by doctor)",
+        "memory_mb": 6141
+      }
+    ],
+    "python_required": false
+  },
+  "metrics": {
+    "repeats": 5,
+    "probe_ms": [
+      82.2,
+      97.9,
+      104.5,
+      114.5,
+      105.9
+    ],
+    "decode_select_ms": [
+      328.2,
+      314.3,
+      388.7,
+      412.0,
+      395.0
+    ],
+    "total_ms": [
+      414.4,
+      416.0,
+      496.2,
+      529.9,
+      505.5
+    ],
+    "median_probe_ms": 104.5,
+    "median_decode_select_ms": 388.7,
+    "median_total_ms": 496.2,
+    "p95_total_ms": 529.9,
+    "frames_observed": [
+      20,
+      20,
+      20,
+      20,
+      20
+    ],
+    "frames_selected": [
+      3,
+      3,
+      3,
+      3,
+      3
+    ],
+    "coverage_percent": [
+      95.0,
+      95.0,
+      95.0,
+      95.0,
+      95.0
+    ],
+    "selected_frames_per_second": 6.35
+  },
+  "notes": [
+    "All timings are wall-clock milliseconds measured in this process on the named fixture.",
+    "The benchmark path uses the raw-evidence backend, so model inference and transcription latency are not measured here.",
+    "GPU acceleration was not validated; decode ran on CPU via FFmpeg."
+  ]
+}

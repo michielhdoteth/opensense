@@ -1,0 +1,135 @@
+{
+  "summary": "Analyzed 6 of 34 observed frames from spoken_slides.mp4 (balanced mode).",
+  "timeline": [
+    {
+      "time_seconds": 0.0,
+      "timestamp": "00:00",
+      "observation": "The video frame shows a dark background with a white text in the center. The text reads \"The text is not visible in the image.\"",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-0bcc577b\\frames\\frame_0000.jpg",
+      "modality": "visual",
+      "seq": 0,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 0.0,
+      "timestamp": "00:00",
+      "observation": "[SPEECH] Open Vision Local Speech Test The red box appears at 2 seconds. The green box appears at 6 seconds. A blue box appears at 11 seconds. This recording verifies the transcription pipeline.",
+      "modality": "audio",
+      "evidence_kind": "transcript"
+    },
+    {
+      "time_seconds": 2.0,
+      "timestamp": "00:02",
+      "observation": "The image shows a dark background with a red rectangle on the left side. The rectangle is positioned centrally within the frame.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-0bcc577b\\frames\\frame_0001.jpg",
+      "modality": "visual",
+      "seq": 1,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 6.0,
+      "timestamp": "00:06",
+      "observation": "The two rectangles are equal in size.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-0bcc577b\\frames\\frame_0002.jpg",
+      "modality": "visual",
+      "seq": 2,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 8.5,
+      "timestamp": "00:09",
+      "observation": "The image shows two rectangles of different colors. The first rectangle is red, and the second rectangle is green. The red rectangle is on the left side of the image, while the green rectangle is on the right side.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-0bcc577b\\frames\\frame_0003.jpg",
+      "modality": "visual",
+      "seq": 3,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 11.0,
+      "timestamp": "00:11",
+      "observation": "The three rectangles are colored red, green, and blue.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-0bcc577b\\frames\\frame_0004.jpg",
+      "modality": "visual",
+      "seq": 4,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 16.5,
+      "timestamp": "00:17",
+      "observation": "The three rectangles are colored red, green, and blue.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-0bcc577b\\frames\\frame_0005.jpg",
+      "modality": "visual",
+      "seq": 5,
+      "evidence_kind": "evidence"
+    }
+  ],
+  "entities": [],
+  "artifacts_dir": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-0bcc577b",
+  "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\spoken_slides.mp4",
+  "confidence": "medium",
+  "tokens": {
+    "prompt_tokens": 1214,
+    "completion_tokens": 134,
+    "reasoning_tokens": 0,
+    "total_tokens": 1348
+  },
+  "audio_segments": [
+    {
+      "start": 0.0,
+      "end": 16.892,
+      "text": "Open Vision Local Speech Test The red box appears at 2 seconds. The green box appears at 6 seconds. A blue box appears at 11 seconds. This recording verifies the transcription pipeline."
+    }
+  ],
+  "stages": {
+    "diarization": {
+      "status": "skipped",
+      "reason": "diarization is not configured"
+    },
+    "grounding": {
+      "status": "skipped",
+      "reason": "not requested"
+    },
+    "segmentation": {
+      "status": "skipped",
+      "reason": "not requested"
+    },
+    "transcription": {
+      "status": "completed",
+      "duration_ms": 3322.8,
+      "calls": 1,
+      "model": "parakeet-tdt-0.6b-v3-int8",
+      "backend": "whisper-server"
+    },
+    "visual": {
+      "status": "completed",
+      "duration_ms": 3323.1,
+      "calls": 6,
+      "model": "smolvlm",
+      "backend": "openai-compatible"
+    }
+  },
+  "duration_seconds": 16.891813,
+  "sampling": {
+    "frames": 6,
+    "duration_seconds": 16.891813,
+    "sampled_start_seconds": 0.0,
+    "sampled_end_seconds": 16.5,
+    "sampled_span_seconds": 16.5,
+    "coverage_percent": 97.7,
+    "frames_decoded": 34,
+    "frames_dropped": 28,
+    "max_gap_seconds": 5.5,
+    "achievements": [
+      "34 observed frames, 6 selected"
+    ]
+  },
+  "schema_version": "2.0",
+  "job_id": "0bcc577b-b75a-4afc-83f7-21ac399d09ff",
+  "timings": {
+    "decode_select_ms": 625.6,
+    "inference_ms": 3323.1,
+    "probe_ms": 173.6,
+    "total_ms": 4129.1
+  },
+  "cached": false
+}

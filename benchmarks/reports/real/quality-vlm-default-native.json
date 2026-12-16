@@ -1,0 +1,89 @@
+{
+  "scenario": "spoken-slides",
+  "fixture": "benchmarks/fixtures/spoken_slides.mp4",
+  "events": {
+    "selected_timestamps": [
+      0.0,
+      2.0,
+      6.0,
+      8.5,
+      11.0,
+      16.5
+    ],
+    "events": [
+      {
+        "id": "red_box",
+        "critical": true,
+        "start_seconds": 2.0,
+        "end_seconds": 16.9,
+        "tolerance_seconds": 0.5,
+        "recalled": true,
+        "matching_timestamps": [
+          2.0,
+          6.0,
+          8.5
+        ],
+        "visual_keyword": "red",
+        "visual_keyword_match": true
+      },
+      {
+        "id": "green_box",
+        "critical": true,
+        "start_seconds": 6.0,
+        "end_seconds": 16.9,
+        "tolerance_seconds": 0.5,
+        "recalled": true,
+        "matching_timestamps": [
+          6.0,
+          8.5,
+          11.0
+        ],
+        "visual_keyword": "green",
+        "visual_keyword_match": true
+      },
+      {
+        "id": "blue_box",
+        "critical": true,
+        "start_seconds": 11.0,
+        "end_seconds": 16.9,
+        "tolerance_seconds": 0.5,
+        "recalled": true,
+        "matching_timestamps": [
+          11.0,
+          16.5
+        ],
+        "visual_keyword": "blue",
+        "visual_keyword_match": true
+      }
+    ],
+    "critical_total": 3,
+    "critical_recalled": 3,
+    "critical_event_recall": 1.0,
+    "visual_keyword_total": 3,
+    "visual_keyword_matched": 3,
+    "visual_keyword_accuracy": 1.0
+  },
+  "sampling": {
+    "frames": 6,
+    "duration_seconds": 16.891813,
+    "sampled_start_seconds": 0.0,
+    "sampled_end_seconds": 16.5,
+    "sampled_span_seconds": 16.5,
+    "coverage_percent": 97.7,
+    "frames_decoded": 34,
+    "frames_dropped": 28,
+    "max_gap_seconds": 5.5,
+    "achievements": [
+      "34 observed frames, 6 selected"
+    ]
+  },
+  "timings": {
+    "decode_select_ms": 815.4,
+    "inference_ms": 1942.2,
+    "probe_ms": 120.9,
+    "total_ms": 2883.3
+  },
+  "cached": false,
+  "vlm_calls": 6,
+  "stt_calls": null
+}

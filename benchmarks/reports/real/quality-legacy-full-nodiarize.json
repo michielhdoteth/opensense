@@ -1,0 +1,71 @@
+{
+  "scenario": "spoken-slides",
+  "fixture": "benchmarks/fixtures/spoken_slides.mp4",
+  "events": {
+    "selected_timestamps": [
+      0.0
+    ],
+    "events": [
+      {
+        "id": "red_box",
+        "critical": true,
+        "start_seconds": 2.0,
+        "end_seconds": 16.9,
+        "tolerance_seconds": 0.5,
+        "recalled": false,
+        "matching_timestamps": [],
+        "visual_keyword": "red",
+        "visual_keyword_match": false
+      },
+      {
+        "id": "green_box",
+        "critical": true,
+        "start_seconds": 6.0,
+        "end_seconds": 16.9,
+        "tolerance_seconds": 0.5,
+        "recalled": false,
+        "matching_timestamps": [],
+        "visual_keyword": "green",
+        "visual_keyword_match": false
+      },
+      {
+        "id": "blue_box",
+        "critical": true,
+        "start_seconds": 11.0,
+        "end_seconds": 16.9,
+        "tolerance_seconds": 0.5,
+        "recalled": false,
+        "matching_timestamps": [],
+        "visual_keyword": "blue",
+        "visual_keyword_match": false
+      }
+    ],
+    "critical_total": 3,
+    "critical_recalled": 0,
+    "critical_event_recall": 0.0,
+    "visual_keyword_total": 3,
+    "visual_keyword_matched": 0,
+    "visual_keyword_accuracy": 0.0
+  },
+  "sampling": {
+    "frames": 1,
+    "duration_seconds": 16.866666666666667,
+    "sampled_start_seconds": 0.0,
+    "sampled_end_seconds": 0.0,
+    "sampled_span_seconds": 0.0,
+    "coverage_percent": 0.0
+  },
+  "timings": null,
+  "cached": null,
+  "vlm_calls": null,
+  "stt_calls": null,
+  "wer": {
+    "reference": "Open Vision local speech test. The red box appears at two seconds. The green box appears at six seconds. A blue box appears at eleven seconds. This recording verifies the transcription pipeline.",
+    "hypothesis": "Open Vision Local Speech Test The red box appears at 2 seconds. The green box appears at 6 seconds. A blue box appears at 11 seconds. This recording verifies the transcription pipeline.",
+    "reference_tokens": 32,
+    "hypothesis_tokens": 32,
+    "wer": 0.0
+  },
+  "transcript_language": null,
+  "transcript_segments": 0
+}

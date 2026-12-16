@@ -200,6 +200,75 @@ Three processing modes:
 
 All data lives in `~/.openvision` (override with `OPENVISION_HOME`).
 
+## Rust runtime (2.0 beta)
+
+The native Rust runtime is an additive beta on branch `feat/openvision-rust-runtime`. It builds as one binary (`openvision`) from a single crate at the repository root, preserves legacy command names, flags, JSON field names, JSONL event semantics and exit codes for the ported commands, and leaves the Python CLI untouched and callable. It requires `ffmpeg` and `ffprobe` on PATH and does not require Python.
+
+```powershell
+# Build (Rust stable, Windows x86_64 was the platform validated locally for the beta report;
+# CI/release workflows define Linux x86_64 and macOS ARM64 builds, not yet run on GitHub)
+cargo build --release --locked
+
+# Capability check
+.\target\release\openvision.exe doctor --json
+
+# Probe and observe a local video with raw frame evidence (no model server required)
+.\target\release\openvision.exe probe your_video.mp4 --json
+.\target\release\openvision.exe observe your_video.mp4 --raw-frames --no-transcribe --json
+.\target\release\openvision.exe observe your_video.mp4 --raw-frames --no-transcribe --jsonl
+
+# With an OpenAI-compatible local VLM server (for example llama.cpp server)
+$env:OPENVISION_VLM_BASE_URL = "http://127.0.0.1:8080/v1"
+$env:OPENVISION_VLM_MODEL = "your-local-model"
+.\target\release\openvision.exe observe your_video.mp4 --json --memory
+
+# With a real whisper.cpp server (validated: whisper-server b5907 + ggml-base.en-q5_1.bin)
+# whisper-server.exe -m ggml-base.en-q5_1.bin --host 127.0.0.1 --port 8082 -t 4
+$env:OPENVISION_STT_URL = "http://127.0.0.1:8082"
+$env:OPENVISION_STT_MODEL = "ggml-base.en-q5_1.bin"
+.\target\release\openvision.exe transcribe your_video.mp4 --json
+
+# OpenAI-style speech servers use a /v1 base URL (mock-tested only so far)
+$env:OPENVISION_STT_URL = "http://127.0.0.1:8081/v1"
+
+# Localhost service and offline benchmark
+.\target\release\openvision.exe serve --host 127.0.0.1 --port 8765
+.\target\release\openvision.exe benchmark --scenario screen-recording --repeats 5 --json --output benchmarks\reports
+
+# Tests (58 total: 50 unit + 8 integration using local mock servers and synthetic fixtures)
+cargo test --locked
+```
+
+Sample (abridged) `observe --raw-frames --no-transcribe --json` result fields on the 20 s synthetic fixture `benchmarks/fixtures/screen_recording.mp4`; the timing values shown are the benchmark medians below:
+
+```json
+{
+  "duration_seconds": 20.0,
+  "timeline": ["..."],
+  "raw_frames": ["..."],
+  "sampling": {
+    "frames": 5,
+    "duration_seconds": 20.0,
+    "sampled_start_seconds": 0.0,
+    "sampled_end_seconds": 19.5,
+    "coverage_percent": 97.5,
+    "frames_decoded": 40,
+    "frames_dropped": 35,
+    "max_gap_seconds": 10.0
+  },
+  "schema_version": "2.0",
+  "job_id": "...",
+  "timings": { "probe_ms": 50.1, "decode_select_ms": 452.3, "inference_ms": 0.0, "total_ms": 504.0 },
+  "cached": false
+}
+```
+
+Measured on Windows x86_64 (FFmpeg 9.0.1 CPU decode, no VLM/STT calls), release build, 5 repeats, `balanced` mode: median total time was 504.0 ms for the 20 s screen-recording fixture (probe 50.1 ms + decode/select 452.3 ms), selecting 5 frames from 40 observed with 97.5% coverage. Full tables, methodology and caveats are in `docs/benchmark-methodology.md` and `benchmarks/reports/`.
+
+Hardware support is deliberately narrow in the beta: Windows x86_64 with CPU FFmpeg decode was built and validated locally; Linux/macOS builds are defined in the CI/release workflows but were not executed here, and GPU media decoding was not validated. Vision and speech run through HTTP-compatible backends validated by automated tests against in-process mock servers and by recorded local runs against a real SmolVLM-500M-Instruct `llama-server` (CUDA offload on RTX 4050), a real Parakeet TDT 0.6B v3 local HTTP STT harness, and a real whisper.cpp `whisper-server.exe` b5907 + `ggml-base.en-q5_1.bin` CPU server. On the synthetic `spoken_slides.mp4` fixture the native full `observe` run selected all 3 critical events (3/3 recall) and transcribed with WER 0.0; see `docs/benchmark-methodology.md`, `benchmarks/reports/legacy-baseline.json`, and `benchmarks/reports/real/whisper-server-validation.json`. There is no in-process model runtime and no real-model validation on other platforms. `segment`, `track`, `ground`, remote URL ingestion and the Python/MCP adapters are not ported to Rust; use the Python CLI for those. See `docs/compatibility-matrix.md`, `docs/migration.md`, and `docs/architecture/overview.md`.
+
+`cargo install --path .` works for local installation once FFmpeg is present. Release-tag CI packages `openvision-<version>-<target>` archives (binary, README, LICENSE, `SHA256SUMS.txt`) for linux-x64, windows-x64 and macos-arm64; see `docs/compatibility-matrix.md`.
+
 ## Contributing
 
 ```bash

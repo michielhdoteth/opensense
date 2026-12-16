@@ -1,0 +1,16 @@
+# SHA-256 checksums for the synthetic benchmark fixtures.
+# Fixtures are generated locally by `cargo run --example generate_fixtures`
+# (examples/generate_fixtures.rs) from FFmpeg lavfi sources; no third-party
+# media is redistributed. They are original works released under the
+# repository MIT license.
+# Format: <sha256>  <file>  <bytes>
+13a4139c90e8b713627e954644036e4190699e6000f07697d6559774c3c8e8b3  audio_only.m4a  77816
+860c86c78b1be8ff4912cc921ba9c9e64ba8addb0eec7502924ea8d1260307b4  corrupted.mp4  204
+026568d265856a21425e8bc0e77a4d02999e45a61d302e22dbb053a41f50bd51  rotated_phone.mp4  13007
+7c86ab42d2a5226092daea25e062d045f4b4bcee8e3134e4c06bdb26d0391974  screen_recording.mp4  183280
+5e01eb6e085462b2526e4bcabf62c5424773d7b7b5e8ea70cd7656d34a299c71  silent_clip.mp4  10693
+520c0d80e92a5f23ac90942e196a65f85ec0453ca7f56d5e798443d175aedb60  static_slide.mp4  32862
+e0c01646b8b069d1cb2d062c6d893402e87cc11df50d001125d1d9209efa1ec6  still.png  4408
+95f96337060f32fcb4d0039885ecad9534ac5eb2b3e88f32059cf6cef6a4e949  vfr_capture.mp4  12407
+# Pre-generated synthetic speech fixture (ground truth: benchmarks/scenarios/spoken-slides.json)
+ef94b5047a22dcb72e60c6b16d9336174a3c8efcaf93fb87a27f11f32ed8f962  spoken_slides.mp4  153578

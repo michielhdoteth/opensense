@@ -1,0 +1,147 @@
+# OpenVision 2.0 Runtime Architecture
+
+This document describes the native Rust runtime implemented in the single
+`openvision` crate (`Cargo.toml` at the repository root). The legacy Python
+package under `openvision/` is untouched and remains callable as a baseline.
+
+## Goals and non-goals
+
+- One binary (`openvision`) provides the native CLI and localhost HTTP service.
+- FFmpeg/ffprobe are external media tools; the runtime shells out to them for
+  probing and CPU decode. No media library is linked into the binary.
+- Model inference stays behind a backend trait. The beta ships remote/HTTP
+  adapters (`openai-compatible`, `whisper.cpp`-compatible and OpenAI-style
+  transcription) plus a `raw` raw-frames backend. Reference local VLM/STT
+  model execution was not validated on test hardware; see
+  `docs/compatibility-matrix.md`.
+- No paid service or cloud dependency is required. Endpoints are configured by
+  the user through environment variables or CLI flags.
+
+## Module map
+
+```text
+src/
+  core/        contracts: types, errors, events, config, capability probe
+  media/       ffprobe wrapper, ffmpeg decode, audio extraction
+  perception/  cheap frame features, deterministic novelty, temporal coverage
+  inference/   Backend trait and resource-aware scheduler
+  backends/    raw, openai-compatible VLM, whisper.cpp / OpenAI STT adapters
+  memory/      fingerprinting, artifact cache, SQLite + FTS5 video memory
+  runtime/     observe, ask, transcribe, benchmark pipelines
+  server/      axum localhost HTTP API
+  cli/         clap command tree matching the legacy CLI contracts
+```
+
+| Module | Responsibility |
+|--------|----------------|
+| `core` | Shared serde types, structured `OvError` codes, JSONL event sink with schema version, `RuntimeConfig` resolution (flags > env > defaults), `doctor` capability probe. |
+| `media` | `probe` via ffprobe JSON (duration, dimensions, rotation/display dimensions, VFR detection, stream presence, cost estimate); decode to PNG frames or in-memory RGB for novelty via ffmpeg; optional audio extraction. |
+| `perception` | Decode downscaled frames incrementally, compute cheap features (luma histogram, grayscale thumbnail difference), novelty scores, and select frames with coverage anchors and a bounded max-frame budget. Modes: `balanced`, `fast`, `accurate`, `transcript`. |
+| `inference` | `Backend` trait (`analyze_frames`, `transcribe`) with capability metadata. `Scheduler` bounds concurrent model work using a semaphore and memory admission estimate (`admit_memory`), with cancellation tokens. |
+| `backends` | `raw` returns frame evidence without a model; `openai_compatible` sends base64 data-URL images to `/chat/completions`; `whisper_server` supports whisper.cpp `/inference` and OpenAI `/v1/audio/transcriptions` (multipart). |
+| `memory` | SQLite database at `$OPENVISION_HOME/runs/runs.db` using the legacy schema and FTS5 index; builds hierarchical root / 5-minute section / 30-second chunk nodes from visual observations, transcript segments and notes; `search`, `outline`, `ask`, `note`. |
+| `runtime` | `observe` orchestrates probe, sampling, optional VLM and overlapping STT stages, caches results by fingerprint+options+backend, emits result/summary/done. `ask_video` and `ask_memory` answer with evidence frames verified by a VLM when configured. `benchmark_fixture` measures probe and decode/select stages separately. |
+| `server` | Localhost-only HTTP service (`/health`, `/v1/jobs`, `/v1/jobs/{id}`, `/v1/jobs/{id}/events`, `/v1/jobs/{id}/cancel`). Refuses non-loopback binds without a bearer token; rejects URL sources (`remote_ingestion: false`); bounded active jobs and total jobs. |
+| `cli` | Legacy-compatible command names and flags; JSON/JSONL shapes; exit codes (0 success, 1 runtime error, 2 CLI usage/conflict). |
+
+## Data flow: observe
+
+```text
+input path
+  -> probe (ffprobe)
+  -> sampling plan (duration, fps, mode, max_frames, --start/--end)
+  -> incremental decode + cheap features -> novelty/coverage selection
+  -> [VLM stage] analyze selected frames (bounded concurrency via Scheduler)
+  -> [STT stage] overlapping transcription when audio + endpoint configured
+  -> timeline + evidence + totals
+  -> cache write + optional memory index + JSON/JSONL/human output
+```
+
+JSONL event order is `start`, `probe`, `stage`, `sampling`, `frame`...,
+`result`, `summary`, `done`; errors emit `error` and `done` with
+`status: "error"` and exit 1. `result` carries additive fields
+`schema_version: "2.0"`, `job_id`, `timings`, `cached` while preserving legacy
+field names.
+
+## Architectural decisions
+
+### ADR-001: Single crate with module boundaries
+
+The PRD sketched multiple crates. The implementation uses one package with
+module directories to keep the build simple and avoid cross-crate boilerplate
+during the beta. Boundaries are enforced by module visibility and the
+`Backend` trait, not by separate compilers. Splitting later is mechanical if
+needed for feature-gated binaries.
+
+### ADR-002: External FFmpeg instead of linked media stack
+
+Decoding and probing shell out to `ffmpeg`/`ffprobe` (overridable with global
+`--ffmpeg`/`--ffprobe`). This keeps the binary small, avoids LGPL/GPL linking
+questions in the crate itself, and leverages hardware decoders where FFmpeg
+supports them. Cost: process spawn overhead per decode (~40-100 ms measured),
+and FFmpeg must be installed by the user. The runtime reports a structured
+`MEDIA_TOOL_MISSING`/`PROBE_FAILED` error when tools are absent or input is
+malformed.
+
+### ADR-003: Backend trait over in-process model runtimes
+
+The beta defines one async `Backend` contract for vision and transcription and
+ships HTTP adapters (`openai-compatible`, `whisper_server`, `raw`). A native
+in-process llama.cpp/ONNX adapter is not included; `doctor` labels the GPU as
+"detected (execution not validated by doctor)" because the runtime itself does
+not execute CUDA kernels. The HTTP adapters were validated against a real local
+`llama-server` serving SmolVLM-500M-Instruct-Q8_0 (with CUDA offload), a real
+`whisper-server.exe` b5907 serving `ggml-base.en-q5_1.bin` on CPU, and a
+local HTTP harness serving Parakeet TDT 0.6B v3 INT8; see
+`docs/compatibility-matrix.md`. This lets users plug any compatible local
+server (llama.cpp server, vLLM, whisper.cpp server, faster-whisper server). No
+backend is invoked unless configured.
+
+### ADR-004: Bounded scheduling and memory admission
+
+Frame analysis and transcription run under an async `Scheduler` with a
+semaphore limiting concurrency and a configurable memory budget. Admission is
+estimated from frame count and pixel dimensions; waiting tasks are cancellable.
+The scheduler is in-process and does not control external model server
+scheduling, so admission is advisory for HTTP backends. Overlapping STT and
+VLM stages is supported by running both futures concurrently.
+
+### ADR-005: Deterministic perception policy
+
+Novelty selection is deterministic (luma histogram distance, blockwise
+mean-absolute-difference, dHash Hamming distance, and a coarse grid-based
+motion direction estimate), combined with temporal coverage anchors so gaps
+never exceed the policy's maximum interval. Strong localised changes (brief
+UI flashes/error popups), large histogram shifts, and motion direction
+reversals bypass the minimum interval and are logged with `brief_event` /
+`motion_reversal` selection reasons; frame decisions include the reasons each
+frame was selected or dropped. No learned policy or scene-cut detector is in
+the beta, and the motion estimate is a lightweight direction proxy rather than
+dense optical flow. Transcript detail mode bypasses visual selection and sets
+raw frames + STT.
+
+### ADR-006: Legacy-compatible memory, additive schema
+
+`memory/store.rs` preserves the legacy SQLite tables and FTS5 index so a
+database written by the Python CLI can be read and extended. New information
+is additive (`schema_version`, `job_id`, `timings`, `cached`, JSONL envelope
+fields). Migration is forward-only in the sense that legacy Python ignores
+unknown JSON fields; no destructive schema rewrite is performed.
+
+### ADR-007: Localhost service with explicit security defaults
+
+The server binds to loopback by default, refuses non-loopback bind without a
+bearer token, rejects URL sources (no remote ingestion), caps active and total
+jobs, supports cancellation, and exposes job events via polling/wait. There is
+no authentication layer when bound to loopback (documented); no remote
+multi-tenant deployment is claimed.
+
+### ADR-008: Tests use mock providers and synthetic fixtures
+
+All integration tests run against in-process axum mock VLM/STT servers and
+locally generated FFmpeg lavfi fixtures produced by the Rust generator
+(`cargo run --example generate_fixtures`) plus the pre-generated committed
+`spoken_slides.mp4` speech fixture, so CI is deterministic and offline. Real-model
+validation is kept separate as reproducible local runs
+(`benchmarks/tools/benchmark_legacy.py`, `benchmarks/reports/legacy-baseline.json`)
+so automated tests do not require model downloads or GPU availability.

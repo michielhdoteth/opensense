@@ -1,0 +1,51 @@
+{
+  "name": "vfr",
+  "fixture": "benchmarks/fixtures/vfr_capture.mp4",
+  "generator": "examples/generate_fixtures.rs",
+  "synthetic": true,
+  "description": "Synthetic 18s VFR capture: 6s at 10fps concatenated with 6s at 30fps (stream duration 18s, 240 frames). A green box appears at 3s (first segment) and an orange box at 9s (second segment). No audio.",
+  "expected_probe": {
+    "duration_seconds": 18.0,
+    "width": 640,
+    "height": 360,
+    "codec": "h264",
+    "fps": 13.259668508287293,
+    "frame_count": 240,
+    "vfr_mode": "vfr",
+    "has_audio": false,
+    "has_video": true,
+    "estimated_processing_cost": "low"
+  },
+  "commands": [
+    "openvision probe benchmarks/fixtures/vfr_capture.mp4 --json",
+    "openvision observe benchmarks/fixtures/vfr_capture.mp4 --raw-frames --no-transcribe --json",
+    "openvision benchmark --scenario vfr --mode balanced --repeats 5 --json"
+  ],
+  "annotations": {
+    "events": [
+      {
+        "id": "green_box",
+        "kind": "ui_change",
+        "label": "Green box appears in the first segment",
+        "start_seconds": 3.0,
+        "end_seconds": 6.0,
+        "critical": true,
+        "tolerance_seconds": 0.5
+      },
+      {
+        "id": "orange_box",
+        "kind": "ui_change",
+        "label": "Orange box appears in the second segment",
+        "start_seconds": 9.0,
+        "end_seconds": 18.0,
+        "critical": true,
+        "tolerance_seconds": 0.5
+      }
+    ],
+    "speech": "none"
+  },
+  "quality_gate": {
+    "critical_event_recall_min": 1.0,
+    "note": "Selected timestamps must remain monotonic across the frame-rate change."
+  }
+}

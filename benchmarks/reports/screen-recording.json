@@ -1,0 +1,112 @@
+{
+  "schema_version": "2.0",
+  "generated_at": "2026-12-15T23:18:31.768271400+00:00",
+  "pipeline": "observe (raw-frames evidence; FFmpeg CPU decode; no VLM/STT calls)",
+  "mode": "balanced",
+  "fixture": {
+    "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\screen_recording.mp4",
+    "size_bytes": 183280,
+    "duration_seconds": 20.0,
+    "width": 1280,
+    "height": 720,
+    "fps": 30.0,
+    "codec": "h264"
+  },
+  "environment": {
+    "openvision_version": "2.0.0-beta.1",
+    "os": "windows",
+    "arch": "x86_64",
+    "logical_cores": 22,
+    "available_ram_mb": 3127,
+    "tools": [
+      {
+        "name": "ffmpeg",
+        "found": true,
+        "path": "C:\\Users\\michi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg.Essentials_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0.1-essentials_build\\bin\\ffmpeg.exe",
+        "version": "ffmpeg version 9.0.1-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
+      },
+      {
+        "name": "ffprobe",
+        "found": true,
+        "path": "C:\\Users\\michi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg.Essentials_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0.1-essentials_build\\bin\\ffprobe.exe",
+        "version": "ffprobe version 9.0.1-essentials_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers"
+      }
+    ],
+    "gpus": [
+      {
+        "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+        "backend": "cuda",
+        "state": "detected (execution not validated by doctor)",
+        "memory_mb": 6141
+      }
+    ],
+    "python_required": false
+  },
+  "metrics": {
+    "repeats": 5,
+    "probe_ms": [
+      51.8,
+      50.1,
+      48.3,
+      47.3,
+      52.3
+    ],
+    "decode_select_ms": [
+      460.2,
+      452.3,
+      429.7,
+      442.5,
+      471.5
+    ],
+    "total_ms": [
+      513.8,
+      504.0,
+      480.1,
+      491.7,
+      525.5
+    ],
+    "median_probe_ms": 50.1,
+    "median_decode_select_ms": 452.3,
+    "median_total_ms": 504.0,
+    "p95_total_ms": 525.5,
+    "frames_observed": [
+      40,
+      40,
+      40,
+      40,
+      40
+    ],
+    "frames_selected": [
+      5,
+      5,
+      5,
+      5,
+      5
+    ],
+    "coverage_percent": [
+      97.5,
+      97.5,
+      97.5,
+      97.5,
+      97.5
+    ],
+    "selected_frames_per_second": 9.94
+  },
+  "legacy_comparison": {
+    "command": "python -m openvision probe <fixture> --json",
+    "median_ms": 1597.46,
+    "python": ".venv\\Scripts\\python.exe",
+    "runs_ms": [
+      5048.98,
+      1597.46,
+      1191.84
+    ],
+    "scope": "legacy probe subprocess wall time including Python startup; not a full observe comparison",
+    "status": "measured"
+  },
+  "notes": [
+    "All timings are wall-clock milliseconds measured in this process on the named fixture.",
+    "The benchmark path uses the raw-evidence backend, so model inference and transcription latency are not measured here.",
+    "GPU acceleration was not validated; decode ran on CPU via FFmpeg."
+  ]
+}

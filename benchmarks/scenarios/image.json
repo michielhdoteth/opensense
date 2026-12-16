@@ -1,0 +1,27 @@
+{
+  "name": "image",
+  "fixture": "benchmarks/fixtures/still.png",
+  "generator": "examples/generate_fixtures.rs",
+  "synthetic": true,
+  "description": "Synthetic 1280x720 PNG still image with two colored blocks. No timeline.",
+  "expected_probe": {
+    "duration_seconds": 0.0,
+    "width": 1280,
+    "height": 720,
+    "has_audio": false,
+    "has_video": true,
+    "estimated_processing_cost": "low"
+  },
+  "commands": [
+    "openvision probe benchmarks/fixtures/still.png --json",
+    "openvision observe benchmarks/fixtures/still.png --raw-frames --no-transcribe --json",
+    "openvision benchmark --scenario image --mode balanced --repeats 5 --json"
+  ],
+  "annotations": {
+    "events": [],
+    "speech": "none"
+  },
+  "quality_gate": {
+    "note": "Exactly one frame is selected and processed."
+  }
+}

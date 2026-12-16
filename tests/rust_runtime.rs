@@ -1,0 +1,602 @@
+//! Rust integration tests for the OpenVision 2.0 native runtime.
+//!
+//! These tests exercise the compiled `openvision` binary and the library API
+//! end to end against synthetic fixtures in `benchmarks/fixtures/`, using
+//! in-process mock VLM/STT HTTP servers so no external model is needed.
+
+use std::net::SocketAddr;
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
+
+use axum::extract::State;
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use serde_json::{json, Value};
+use tempfile::TempDir;
+
+const BIN: &str = env!("CARGO_BIN_EXE_openvision");
+
+fn fixture(name: &str) -> String {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("benchmarks")
+        .join("fixtures")
+        .join(name)
+        .to_string_lossy()
+        .to_string()
+}
+
+async fn spawn_router(app: Router) -> (String, tokio::task::JoinHandle<()>) {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.expect("bind mock server");
+    let addr = listener.local_addr().unwrap();
+    let handle = tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    (format!("http://{addr}"), handle)
+}
+
+async fn run_cli(args: &[&str], envs: &[(&str, &str)]) -> std::process::Output {
+    let mut cmd = tokio::process::Command::new(BIN);
+    cmd.args(args);
+    // Isolate from any developer environment configuration.
+    for key in [
+        "OPENVISION_VLM_BASE_URL",
+        "OPENVISION_VLM_MODEL",
+        "OPENVISION_VLM_API_KEY",
+        "OPENVISION_STT_URL",
+        "OPENVISION_STT_MODEL",
+        "OPENVISION_SERVER_TOKEN",
+    ] {
+        cmd.env_remove(key);
+    }
+    for (k, v) in envs {
+        cmd.env(k, v);
+    }
+    cmd.kill_on_drop(true);
+    tokio::time::timeout(std::time::Duration::from_secs(120), cmd.output())
+        .await
+        .expect("openvision CLI timed out")
+        .expect("failed to launch openvision CLI")
+}
+
+fn stdout_json(out: &std::process::Output) -> Value {
+    let text = String::from_utf8_lossy(&out.stdout);
+    serde_json::from_str(text.trim())
+        .unwrap_or_else(|e| panic!("stdout was not JSON ({e}):\n{text}\nstderr:\n{}", String::from_utf8_lossy(&out.stderr)))
+}
+
+#[derive(Default)]
+struct VlmCapture {
+    requests: Mutex<Vec<Value>>,
+    call_count: AtomicUsize,
+}
+
+async fn vlm_models() -> Json<Value> {
+    Json(json!({"object": "list", "data": [{"id": "mock-vlm"}]}))
+}
+
+async fn vlm_chat(State(state): State<Arc<VlmCapture>>, Json(body): Json<Value>) -> Json<Value> {
+    state.call_count.fetch_add(1, Ordering::SeqCst);
+    state.requests.lock().unwrap().push(body);
+    Json(json!({
+        "id": "chatcmpl-mock",
+        "object": "chat.completion",
+        "model": "mock-vlm",
+        "choices": [{
+            "index": 0,
+            "message": {
+                "role": "assistant",
+                "content": "Mock VLM: a red error box appears at 00:12 and a green box at 00:14."
+            },
+            "finish_reason": "stop"
+        }],
+        "usage": {"prompt_tokens": 120, "completion_tokens": 14, "total_tokens": 134}
+    }))
+}
+
+fn vlm_mock() -> (Router, Arc<VlmCapture>) {
+    let capture = Arc::new(VlmCapture::default());
+    let app = Router::new()
+        .route("/models", get(vlm_models))
+        .route("/chat/completions", post(vlm_chat))
+        .with_state(capture.clone());
+    (app, capture)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn observe_with_mock_vlm_sends_images_and_returns_legacy_json() {
+    let home = TempDir::new().unwrap();
+    let artifacts = TempDir::new().unwrap();
+    let (app, capture) = vlm_mock();
+    let (url, server) = spawn_router(app).await;
+
+    let out = run_cli(
+        &[
+            "observe",
+            &fixture("screen_recording.mp4"),
+            "--provider",
+            "openai-compatible",
+            "--base-url",
+            &url,
+            "--model",
+            "mock-vlm",
+            "--max-frames",
+            "3",
+            "--no-transcribe",
+            "--force",
+            "--json",
+            "--artifacts-dir",
+            artifacts.path().to_str().unwrap(),
+        ],
+        &[("OPENVISION_HOME", home.path().to_str().unwrap())],
+    )
+    .await;
+    assert!(
+        out.status.success(),
+        "observe failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let json = stdout_json(&out);
+
+    // Legacy top-level fields stay present.
+    for key in ["summary", "timeline", "entities", "artifacts_dir", "confidence"] {
+        assert!(json.get(key).is_some(), "missing legacy field {key} in {json}");
+    }
+    assert_eq!(json["cached"], json!(false));
+    let timeline = json["timeline"].as_array().expect("timeline array");
+    assert!(!timeline.is_empty(), "timeline should contain observations");
+    assert!(
+        timeline.iter().any(|e| e["observation"]
+            .as_str()
+            .unwrap_or("")
+            .contains("Mock VLM: a red error box")),
+        "timeline did not contain mock VLM response: {timeline:?}"
+    );
+    assert!(json["tokens"]["total_tokens"].as_u64().unwrap_or(0) > 0, "token usage should be aggregated");
+
+    // The mock endpoint actually received base64 PNG data URLs.
+    let calls = capture.call_count.load(Ordering::SeqCst);
+    assert!(calls >= 1, "mock VLM was never called");
+    let body = capture.requests.lock().unwrap().first().cloned().unwrap();
+    assert_eq!(body["model"], "mock-vlm");
+    let msg_text = body.to_string();
+    assert!(
+        msg_text.contains("data:image/png;base64,"),
+        "request did not carry an image data URL"
+    );
+
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn observe_jsonl_event_order_is_legacy_compatible_and_cached_second_run() {
+    let home = TempDir::new().unwrap();
+    let home_s = home.path().to_str().unwrap().to_string();
+    let video = fixture("screen_recording.mp4");
+    let args = [
+        "observe",
+        video.as_str(),
+        "--raw-frames",
+        "--no-transcribe",
+        "--max-frames",
+        "3",
+        "--jsonl",
+    ];
+
+    let first = run_cli(&args, &[("OPENVISION_HOME", &home_s)]).await;
+    assert!(first.status.success(), "first run failed: {}", String::from_utf8_lossy(&first.stderr));
+    let lines: Vec<Value> = String::from_utf8_lossy(&first.stdout)
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| serde_json::from_str(l).unwrap_or_else(|e| panic!("bad JSONL line ({e}): {l}")))
+        .collect();
+    let events: Vec<&str> = lines.iter().filter_map(|v| v["event"].as_str()).collect();
+    for required in ["start", "probe", "sampling", "frame", "result", "summary", "done"] {
+        assert!(events.contains(&required), "missing event '{required}' in {events:?}");
+    }
+    let pos = |name: &str| events.iter().position(|e| *e == name).unwrap_or(usize::MAX);
+    assert!(pos("result") < pos("summary"), "result must precede summary in {events:?}");
+    assert!(pos("summary") < pos("done"), "summary must precede done in {events:?}");
+    assert_eq!(events.last().copied(), Some("done"));
+    let result_event = &lines[pos("result")];
+    assert_eq!(result_event["data"]["schema_version"], "2.0");
+    assert!(result_event["data"]["timeline"].is_array());
+    assert_eq!(result_event["data"]["cached"], json!(false));
+
+    let second = run_cli(&args, &[("OPENVISION_HOME", &home_s)]).await;
+    assert!(second.status.success(), "second run failed");
+    let second_lines: Vec<Value> = String::from_utf8_lossy(&second.stdout)
+        .lines()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| serde_json::from_str(l).unwrap())
+        .collect();
+    let done = second_lines.last().unwrap();
+    assert_eq!(done["event"], "done");
+    assert_eq!(done["data"]["cached"], json!(true), "second observe should hit cache");
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn ask_with_mock_vlm_returns_answer_and_evidence() {
+    let home = TempDir::new().unwrap();
+    let (app, capture) = vlm_mock();
+    let (url, server) = spawn_router(app).await;
+
+    let out = run_cli(
+        &[
+            "ask",
+            &fixture("screen_recording.mp4"),
+            "When did the error appear?",
+            "--provider",
+            "openai-compatible",
+            "--base-url",
+            &url,
+            "--model",
+            "mock-vlm",
+            "--max-frames",
+            "2",
+            "--force",
+            "--json",
+        ],
+        &[("OPENVISION_HOME", home.path().to_str().unwrap())],
+    )
+    .await;
+    assert!(
+        out.status.success(),
+        "ask failed: {}\nstderr: {}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let json = stdout_json(&out);
+    assert!(json["answer"].as_str().unwrap_or("").contains("Mock VLM"));
+    let evidence = json["evidence"].as_array().expect("evidence array");
+    assert!(!evidence.is_empty(), "ask should return verified evidence");
+    assert_eq!(evidence[0]["visual_frame_verified"], json!(true));
+    assert!(capture.call_count.load(Ordering::SeqCst) >= 1);
+    server.abort();
+}
+
+async fn stt_whisper(State(calls): State<Arc<AtomicUsize>>) -> Json<Value> {
+    calls.fetch_add(1, Ordering::SeqCst);
+    Json(json!({
+        "text": " Hello world from the local model.",
+        "language": "en",
+        "segments": [
+            {"start": 0.0, "end": 2.5, "text": " Hello world"},
+            {"start": 2.5, "end": 5.0, "text": " from the local model."}
+        ]
+    }))
+}
+
+async fn stt_openai(State(calls): State<Arc<AtomicUsize>>, body: axum::body::Bytes) -> Json<Value> {
+    calls.fetch_add(1, Ordering::SeqCst);
+    // The multipart body must contain exactly one audio `file` part, never a
+    // duplicate text field with the same name.
+    let body = String::from_utf8_lossy(&body);
+    assert_eq!(body.matches("name=\"file\"").count(), 1, "expected one file field");
+    Json(json!({
+        "text": " OpenAI compatible transcript.",
+        "segments": [{"start": 0.0, "end": 4.0, "text": " OpenAI compatible transcript."}]
+    }))
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn transcribe_against_whisper_cpp_and_openai_endpoints_matches_legacy_json() {
+    let home = TempDir::new().unwrap();
+    let home_s = home.path().to_str().unwrap();
+    let calls = Arc::new(AtomicUsize::new(0));
+    let app = Router::new()
+        .route("/inference", post(stt_whisper))
+        .route("/v1/audio/transcriptions", post(stt_openai))
+        .with_state(calls.clone());
+    let (base, server) = spawn_router(app).await;
+
+    // whisper.cpp style base URL -> POST /inference
+    let out = run_cli(
+        &["transcribe", &fixture("screen_recording.mp4"), "--json"],
+        &[("OPENVISION_HOME", home_s), ("OPENVISION_STT_URL", &base)],
+    )
+    .await;
+    assert!(
+        out.status.success(),
+        "transcribe failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let json = stdout_json(&out);
+    assert_eq!(json["language"], "unknown");
+    assert!(json["duration_seconds"].as_f64().unwrap_or(0.0) > 10.0);
+    let segments = json["segments"].as_array().unwrap();
+    assert_eq!(segments.len(), 2);
+    assert_eq!(segments[0]["start"], json!(0.0));
+    assert_eq!(segments[0]["end"], json!(2.5));
+    assert_eq!(segments[0]["text"], "Hello world");
+    assert_eq!(segments[0]["confidence"], Value::Null);
+    assert!(segments[0].get("speaker").is_some());
+    assert_eq!(json["full_text"], "Hello world from the local model.");
+
+    // OpenAI-compatible `/v1` base URL -> POST /v1/audio/transcriptions
+    let v1 = format!("{base}/v1");
+    let out = run_cli(
+        &["transcribe", &fixture("screen_recording.mp4"), "--json"],
+        &[("OPENVISION_HOME", home_s), ("OPENVISION_STT_URL", &v1)],
+    )
+    .await;
+    assert!(out.status.success(), "v1 transcribe failed: {}", String::from_utf8_lossy(&out.stderr));
+    let json = stdout_json(&out);
+    assert!(json["full_text"].as_str().unwrap_or("").contains("OpenAI compatible transcript"));
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn server_health_job_lifecycle_and_remote_source_rejection() {
+    use openvision::core::config::RuntimeConfig;
+    use openvision::server::{make_app, ServerOptions};
+
+    let home = TempDir::new().unwrap();
+    let cfg = RuntimeConfig {
+        cache_dir: home.path().join("runs"),
+        memory_db: home.path().join("runs").join("runs.db"),
+        ..RuntimeConfig::default()
+    };
+    let opts = ServerOptions {
+        host: "127.0.0.1".into(),
+        port: 0,
+        token: None,
+        max_active_jobs: 1,
+    };
+    let app = make_app(cfg, opts);
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr: SocketAddr = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        let _ = axum::serve(listener, app).await;
+    });
+    let client = reqwest::Client::new();
+    let base = format!("http://{addr}");
+
+    let health: Value = client.get(format!("{base}/health")).send().await.unwrap().json().await.unwrap();
+    assert_eq!(health["status"], "ok");
+    assert_eq!(health["python_required"], json!(false));
+    assert_eq!(health["auth_required"], json!(false));
+    assert_eq!(health["remote_ingestion"], json!(false));
+
+    // Remote URL sources are rejected outright.
+    let resp = client
+        .post(format!("{base}/v1/jobs"))
+        .json(&json!({"source": "https://example.com/video.mp4"}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status().as_u16(), 400);
+    let err: Value = resp.json().await.unwrap();
+    assert_eq!(err["error"], "NOT_SUPPORTED");
+
+    // Local job runs observe in raw mode and reaches a terminal state.
+    let resp = client
+        .post(format!("{base}/v1/jobs"))
+        .json(&json!({
+            "source": fixture("screen_recording.mp4"),
+            "raw_frames": true,
+            "transcribe": false,
+            "cache": false,
+            "max_frames": 2
+        }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(resp.status().as_u16(), 202);
+    let accepted: Value = resp.json().await.unwrap();
+    let job_id = accepted["job_id"].as_str().unwrap().to_string();
+    assert_eq!(accepted["state"], "queued");
+
+    let mut snapshot = Value::Null;
+    for _ in 0..200 {
+        snapshot = client
+            .get(format!("{base}/v1/jobs/{job_id}"))
+            .send()
+            .await
+            .unwrap()
+            .json()
+            .await
+            .unwrap();
+        let state = snapshot["state"].as_str().unwrap_or("");
+        if matches!(state, "completed" | "failed" | "cancelled") {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    }
+    assert_eq!(snapshot["state"], "completed", "job snapshot: {snapshot}");
+    assert!(snapshot["result"]["timeline"].is_array());
+
+    let events: Value = client
+        .get(format!("{base}/v1/jobs/{job_id}/events?wait=true&timeout_ms=5000"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    let names: Vec<&str> = events["events"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|e| e["event"].as_str())
+        .collect();
+    assert!(names.contains(&"result") && names.contains(&"done"), "events: {names:?}");
+
+    let list: Value = client.get(format!("{base}/v1/jobs")).send().await.unwrap().json().await.unwrap();
+    assert_eq!(list["count"], json!(1));
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn memory_observe_search_outline_note_and_ask_round_trip() {
+    let home = TempDir::new().unwrap();
+    let home_s = home.path().to_str().unwrap().to_string();
+    let video = fixture("screen_recording.mp4");
+    let (app, _capture) = vlm_mock();
+    let (url, server) = spawn_router(app).await;
+
+    let out = run_cli(
+        &[
+            "observe",
+            &video,
+            "--provider",
+            "openai-compatible",
+            "--base-url",
+            &url,
+            "--model",
+            "mock-vlm",
+            "--max-frames",
+            "3",
+            "--no-transcribe",
+            "--memory",
+            "--force",
+            "--json",
+        ],
+        &[("OPENVISION_HOME", &home_s)],
+    )
+    .await;
+    assert!(
+        out.status.success(),
+        "observe --memory failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let observed = stdout_json(&out);
+    assert_eq!(observed["stages"]["memory"]["status"], "completed", "observe: {observed}");
+
+    let envs = [("OPENVISION_HOME", home_s.as_str())];
+    // search
+    let out = run_cli(&["memory", "search", "error box", "--json"], &envs).await;
+    assert!(out.status.success(), "memory search failed");
+    let hits = stdout_json(&out);
+    let hits = hits.as_array().expect("search hits array");
+    assert!(!hits.is_empty(), "memory search should find indexed visual evidence");
+    assert!(hits[0].get("visual_evidence").is_some());
+
+    // outline
+    let out = run_cli(&["memory", "outline", "--video", &video, "--json"], &envs).await;
+    assert!(out.status.success(), "memory outline failed");
+    let nodes = stdout_json(&out);
+    let nodes = nodes.as_array().expect("outline nodes array");
+    assert!(nodes.iter().any(|n| n["kind"] == "root"), "outline missing root: {nodes:?}");
+    assert!(nodes.iter().any(|n| n["kind"] == "chunk"), "outline missing chunk: {nodes:?}");
+
+    // status / sources
+    let out = run_cli(&["memory", "status", "--json"], &envs).await;
+    assert!(out.status.success());
+    let status = stdout_json(&out);
+    assert_eq!(status["sources"], json!(1), "status: {status}");
+    let out = run_cli(&["memory", "sources", "--json"], &envs).await;
+    assert!(out.status.success());
+    let sources = stdout_json(&out);
+    assert_eq!(sources.as_array().unwrap().len(), 1);
+
+    // note / notes
+    let out = run_cli(
+        &["memory", "note", &video, "operator flagged the red dialog", "--at", "0:12", "--json"],
+        &envs,
+    )
+    .await;
+    assert!(out.status.success(), "memory note failed: {}", String::from_utf8_lossy(&out.stdout));
+    let noted = stdout_json(&out);
+    assert_eq!(noted["at_seconds"], json!(12.0));
+    let out = run_cli(&["memory", "notes", "--json"], &envs).await;
+    assert!(out.status.success());
+    let notes = stdout_json(&out);
+    assert_eq!(notes.as_array().unwrap().len(), 1);
+    assert!(notes[0]["text"].as_str().unwrap_or("").contains("operator flagged"));
+
+    // ask from memory, verified against saved frames by the mock VLM
+    let out = run_cli(
+        &[
+            "memory", "ask", &video, "When did the error appear?",
+            "--provider", "openai-compatible",
+            "--base-url", &url,
+            "--model", "mock-vlm",
+            "--json",
+        ],
+        &envs,
+    )
+    .await;
+    assert!(
+        out.status.success(),
+        "memory ask failed: stdout={} stderr={}",
+        String::from_utf8_lossy(&out.stdout),
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let answer = stdout_json(&out);
+    assert!(answer["answer"].as_str().unwrap_or("").contains("Mock VLM"), "answer: {answer}");
+    assert_eq!(answer["confidence"], "medium");
+    let evidence = answer["evidence"].as_array().expect("ask evidence");
+    assert!(!evidence.is_empty());
+    assert_eq!(evidence[0]["visual_frame_verified"], json!(true));
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn observe_runs_overlapping_stt_and_reports_audio_segments() {
+    let home = TempDir::new().unwrap();
+    let calls = Arc::new(AtomicUsize::new(0));
+    let app = Router::new()
+        .route("/inference", post(stt_whisper))
+        .with_state(calls.clone());
+    let (base, server) = spawn_router(app).await;
+
+    let out = run_cli(
+        &[
+            "observe",
+            &fixture("screen_recording.mp4"),
+            "--raw-frames",
+            "--max-frames",
+            "2",
+            "--force",
+            "--json",
+        ],
+        &[
+            ("OPENVISION_HOME", home.path().to_str().unwrap()),
+            ("OPENVISION_STT_URL", &base),
+        ],
+    )
+    .await;
+    assert!(
+        out.status.success(),
+        "observe with STT failed: {}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    let json = stdout_json(&out);
+    assert_eq!(json["stages"]["transcription"]["status"], "completed", "stages: {}", json["stages"]);
+    let segments = json["audio_segments"].as_array().expect("audio_segments array");
+    assert_eq!(segments.len(), 2);
+    assert_eq!(segments[0]["text"], "Hello world");
+    assert_eq!(calls.load(Ordering::SeqCst), 1);
+    server.abort();
+}
+
+#[test]
+fn fixture_checksums_match_manifest() {
+    use sha2::{Digest, Sha256};
+
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("benchmarks")
+        .join("fixtures");
+    let manifest = std::fs::read_to_string(root.join("CHECKSUMS.txt")).expect("read CHECKSUMS.txt");
+    let mut count = 0usize;
+    for line in manifest.lines() {
+        let line = line.trim();
+        if line.is_empty() || line.starts_with('#') {
+            continue;
+        }
+        let mut parts = line.split_whitespace();
+        let expected_hash = parts.next().expect("hash column");
+        let name = parts.next().expect("file column");
+        let expected_size: u64 = parts.next().expect("size column").parse().expect("size integer");
+        let bytes = std::fs::read(root.join(name)).unwrap_or_else(|e| panic!("read {name}: {e}"));
+        assert_eq!(bytes.len() as u64, expected_size, "{name} byte size");
+        let actual_hash = hex::encode(Sha256::digest(&bytes));
+        assert_eq!(actual_hash, expected_hash, "{name} SHA-256");
+        count += 1;
+    }
+    assert!(count >= 9, "expected at least 9 checksummed fixtures, found {count}");
+}

@@ -1,0 +1,51 @@
+{
+  "name": "screen-recording",
+  "fixture": "benchmarks/fixtures/screen_recording.mp4",
+  "generator": "examples/generate_fixtures.rs",
+  "synthetic": true,
+  "description": "Synthetic 20s screen recording. Static dashboard from 0-12s, then a brief red error dialog at 12s and a green status box at 14s. Audio is a synthetic 440 Hz tone (not speech).",
+  "expected_probe": {
+    "duration_seconds": 20.0,
+    "width": 1280,
+    "height": 720,
+    "codec": "h264",
+    "fps": 30.0,
+    "frame_count": 600,
+    "vfr_mode": "cfr",
+    "has_audio": true,
+    "has_video": true,
+    "estimated_processing_cost": "low"
+  },
+  "commands": [
+    "openvision probe benchmarks/fixtures/screen_recording.mp4 --json",
+    "openvision observe benchmarks/fixtures/screen_recording.mp4 --raw-frames --no-transcribe --json",
+    "openvision benchmark --scenario screen-recording --mode balanced --repeats 5 --json"
+  ],
+  "annotations": {
+    "events": [
+      {
+        "id": "red_error_dialog",
+        "kind": "ui_change",
+        "label": "Red error dialog appears in the top bar",
+        "start_seconds": 12.0,
+        "end_seconds": 20.0,
+        "critical": true,
+        "tolerance_seconds": 0.5
+      },
+      {
+        "id": "green_status_box",
+        "kind": "ui_change",
+        "label": "Green status box appears on the left",
+        "start_seconds": 14.0,
+        "end_seconds": 20.0,
+        "critical": false,
+        "tolerance_seconds": 0.5
+      }
+    ],
+    "speech": "none (synthetic sine tone)"
+  },
+  "quality_gate": {
+    "critical_event_recall_min": 1.0,
+    "note": "A run passes when at least one selected frame lands within tolerance of every critical event."
+  }
+}

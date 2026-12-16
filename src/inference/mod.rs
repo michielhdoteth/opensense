@@ -1,0 +1,14 @@
+//! Inference contracts and scheduler.
+//!
+//! `InferenceBackend` is the capability-driven contract described in FR-04.
+//! `Scheduler` adds bounded admission control, resource budgeting, concurrency
+//! limits, cancellation and per-request statistics (FR-05).
+
+pub mod backend;
+pub mod scheduler;
+
+pub use backend::{
+    BackendCapabilities, HealthStatus, InferenceBackend, InferenceInput, InferenceRequest,
+    InferenceResponse, Modality, ModelHandle, ModelSpec, ResourceEstimate, TranscriptSegmentOut,
+};
+pub use scheduler::{Scheduler, SchedulerStats};

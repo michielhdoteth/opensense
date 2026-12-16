@@ -1,0 +1,1906 @@
+//! Native command-line interface.
+//!
+//! Keeps the legacy command names, flag spellings, JSON field names, JSONL
+//! event semantics and exit codes wherever the native runtime implements the
+//! feature. Commands that are not ported yet fail with an explicit
+//! `NOT_SUPPORTED` error rather than pretending to succeed.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Instant;
+
+use clap::{Args, Parser, Subcommand};
+use serde_json::{json, Value};
+use tokio_util::sync::CancellationToken;
+
+use crate::core::capability::probe_capabilities;
+use crate::core::config::{openvision_home, DeviceChoice, RuntimeConfig};
+use crate::core::error::{OvError, OvResult};
+use crate::core::events::{EventSink, JsonlSink, NullSink};
+use crate::core::types::{format_timestamp, parse_time, ObserveResult, TimelineEntry};
+use crate::perception::PolicyMode;
+use crate::runtime::{
+    ask_memory, ask_video, benchmark_fixture, observe, transcribe, ObserveOptions,
+};
+use crate::server::{serve, validate_bind, ServerOptions};
+
+#[derive(Debug, Parser)]
+#[command(
+    name = "openvision",
+    about = "Self-hosted, privacy-first AI vision tool for CLI and agents",
+    disable_version_flag = true,
+    arg_required_else_help = true
+)]
+struct Cli {
+    /// Show version and data paths
+    #[arg(short = 'V', long = "version", global = true)]
+    version: bool,
+    /// Override the ffmpeg binary path
+    #[arg(long, global = true)]
+    ffmpeg: Option<String>,
+    /// Override the ffprobe binary path
+    #[arg(long, global = true)]
+    ffprobe: Option<String>,
+    #[command(subcommand)]
+    command: Option<Command>,
+}
+
+#[derive(Debug, Subcommand)]
+enum Command {
+    /// Show detected hardware, tools, backends and acceleration status
+    Doctor(DoctorArgs),
+    /// Extract metadata from a video/image without processing it
+    Probe(ProbeArgs),
+    /// Analyze a video or image and return observations
+    Observe(ObserveArgs),
+    /// Ask a targeted question about video content
+    Ask(AskArgs),
+    /// Transcribe audio from a media file
+    Transcribe(TranscribeArgs),
+    /// Search local, time-grounded video memories
+    Memory(MemoryArgs),
+    /// Run the optional localhost inference service
+    Serve(ServeArgs),
+    /// Measure the native pipeline on a reproducible fixture
+    Benchmark(BenchmarkArgs),
+    /// Show system status and data paths
+    Status(StatusArgs),
+    /// Manage saved markdown observation ledgers
+    Observations(ObservationsArgs),
+    /// Run a delegated command (not ported to the native runtime yet)
+    #[command(hide = true)]
+    Segment(UnsupportedArgs),
+    #[command(hide = true)]
+    Track(UnsupportedArgs),
+    #[command(hide = true)]
+    Ground(UnsupportedArgs),
+}
+
+#[derive(Debug, Args)]
+struct DoctorArgs {
+    #[arg(long)]
+    json: bool,
+    #[arg(long, short = 'd', default_value = "auto")]
+    device: String,
+}
+
+#[derive(Debug, Args)]
+struct ProbeArgs {
+    /// Path to video file
+    path: String,
+    #[arg(long)]
+    json: bool,
+    #[arg(long)]
+    jsonl: bool,
+    /// Run VFR detection and color range analysis
+    #[arg(long)]
+    deep: bool,
+}
+
+#[derive(Debug, Args)]
+struct ObserveArgs {
+    /// Path to image or video file
+    path: String,
+    /// Specific question to answer (hardcoded prompt)
+    #[arg(long, short = 'q')]
+    question: Option<String>,
+    /// Entirely custom prompt (overrides default)
+    #[arg(long, short = 'p')]
+    prompt: Option<String>,
+    /// Processing mode: fast, balanced, detailed
+    #[arg(long, short = 'm', default_value = "balanced")]
+    mode: String,
+    /// Extraction detail level: transcript, efficient, balanced, token-burner
+    #[arg(long, default_value = "balanced")]
+    detail: String,
+    /// Frames per second to sample
+    #[arg(long)]
+    fps: Option<f64>,
+    /// Maximum frames to process
+    #[arg(long)]
+    max_frames: Option<usize>,
+    /// Override max tokens for VLM response
+    #[arg(long)]
+    max_tokens: Option<u32>,
+    /// Device: auto, cpu, cuda
+    #[arg(long, short = 'd', default_value = "auto")]
+    device: String,
+    /// Start time for focus range (e.g., 1:30, 45, 0:15:00)
+    #[arg(long = "start")]
+    start: Option<String>,
+    /// End time for focus range (e.g., 2:00, 90, 0:20:00)
+    #[arg(long = "end")]
+    end: Option<String>,
+    #[arg(long)]
+    json: bool,
+    #[arg(long)]
+    jsonl: bool,
+    #[arg(long)]
+    save_observations: bool,
+    /// Transcribe audio when present (on by default)
+    #[arg(long, short = 't')]
+    transcribe: bool,
+    #[arg(long)]
+    no_transcribe: bool,
+    #[arg(long)]
+    stt_provider: Option<String>,
+    #[arg(long)]
+    keep_audio: bool,
+    #[arg(long)]
+    grid: bool,
+    #[arg(long, default_value_t = 3)]
+    grid_size: usize,
+    #[arg(long)]
+    text_anchors: bool,
+    #[arg(long)]
+    viewer: bool,
+    #[arg(long)]
+    report: bool,
+    #[arg(long)]
+    dnn_model: Option<String>,
+    #[arg(long)]
+    cookies: Option<String>,
+    #[arg(long)]
+    cookies_from_browser: Option<String>,
+    #[arg(long, default_value_t = true)]
+    diarize: bool,
+    #[arg(long)]
+    no_diarize: bool,
+    #[arg(long, short = 'f')]
+    force: bool,
+    /// Extract frames at specific timestamps (comma-separated, e.g. '0:30,2:15')
+    #[arg(long)]
+    timestamps: Option<String>,
+    /// VLM provider: auto, raw, openai-compatible, llamacpp, lmstudio, vllm, localai, openai
+    #[arg(long)]
+    provider: Option<String>,
+    #[arg(long)]
+    base_url: Option<String>,
+    #[arg(long)]
+    model: Option<String>,
+    #[arg(long, short = 's')]
+    segment: Option<String>,
+    #[arg(long)]
+    read_text: bool,
+    /// Build searchable audiovisual memory
+    #[arg(long)]
+    memory: bool,
+    /// Skip VLM - return raw frame paths and audio timeline
+    #[arg(long)]
+    raw_frames: bool,
+    #[arg(long, short = 'g')]
+    ground: Option<String>,
+    #[arg(long)]
+    artifacts_dir: Option<String>,
+    /// Disable the content-addressed artifact cache
+    #[arg(long)]
+    no_cache: bool,
+}
+
+#[derive(Debug, Args)]
+struct AskArgs {
+    /// Path to video file
+    path: String,
+    /// Question to answer about the video
+    question: String,
+    /// Search mode: keyframes, scene_changes, dense (or fast/balanced/deep/query)
+    #[arg(long, short = 'm')]
+    mode: Option<String>,
+    #[arg(long)]
+    max_tokens: Option<u32>,
+    #[arg(long)]
+    max_frames: Option<usize>,
+    #[arg(long)]
+    json: bool,
+    #[arg(long)]
+    jsonl: bool,
+    /// Who answers: auto, vlm, decision
+    #[arg(long, default_value = "auto")]
+    tier: String,
+    /// Decision answer shape (not available in the native runtime yet)
+    #[arg(long = "decision", alias = "decide")]
+    decision: Option<String>,
+    #[arg(long)]
+    choices: Option<String>,
+    #[arg(long)]
+    levels: Option<String>,
+    #[arg(long)]
+    min_confidence: Option<f64>,
+    #[arg(long)]
+    provider: Option<String>,
+    #[arg(long)]
+    base_url: Option<String>,
+    #[arg(long)]
+    model: Option<String>,
+    #[arg(long, short = 'd', default_value = "auto")]
+    device: String,
+    /// Skip VLM - return raw frame paths for vision-capable agents
+    #[arg(long)]
+    raw_frames: bool,
+    #[arg(long, short = 'f')]
+    force: bool,
+}
+
+#[derive(Debug, Args)]
+struct TranscribeArgs {
+    /// Path to video or audio file
+    path: String,
+    /// STT provider name (accepted for compatibility; native uses OPENVISION_STT_URL)
+    #[arg(long, short = 'p', default_value = "auto")]
+    provider: String,
+    #[arg(long, short = 'l')]
+    language: Option<String>,
+    #[arg(long, short = 'm')]
+    model: Option<String>,
+    #[arg(long, short = 'd', default_value = "auto")]
+    device: String,
+    #[arg(long = "from")]
+    from: Option<String>,
+    #[arg(long = "to")]
+    to: Option<String>,
+    #[arg(long)]
+    keep_audio: bool,
+    #[arg(long)]
+    cookies: Option<String>,
+    #[arg(long)]
+    cookies_from_browser: Option<String>,
+    #[arg(long)]
+    json: bool,
+    #[arg(long)]
+    jsonl: bool,
+    #[arg(long)]
+    save: bool,
+    #[arg(long)]
+    save_to: Option<String>,
+    #[arg(long)]
+    no_run: bool,
+    #[arg(long)]
+    diarize: bool,
+    #[arg(long)]
+    min_speakers: Option<u32>,
+    #[arg(long)]
+    max_speakers: Option<u32>,
+}
+
+#[derive(Debug, Args)]
+struct MemoryArgs {
+    #[command(subcommand)]
+    action: MemoryAction,
+}
+
+#[derive(Debug, Subcommand)]
+enum MemoryAction {
+    /// Find time ranges with separate speech and visual evidence
+    Search {
+        query: String,
+        #[arg(long)]
+        video: Option<String>,
+        #[arg(long, default_value_t = 8)]
+        limit: usize,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show the root, 5-minute sections, and 30-second evidence hierarchy
+    Outline {
+        #[arg(long)]
+        video: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Answer from retrieved memory and verify against saved source frames
+    Ask {
+        video: String,
+        question: String,
+        #[arg(long, default_value_t = 6)]
+        limit: usize,
+        #[arg(long)]
+        provider: Option<String>,
+        #[arg(long)]
+        base_url: Option<String>,
+        #[arg(long)]
+        model: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Index saved observation runs into video memory (no re-analysis)
+    Import {
+        #[arg(long)]
+        json: bool,
+    },
+    /// Write an agent observation back into video memory
+    Note {
+        video: String,
+        text: String,
+        #[arg(long, short = 'a', default_value = "0:00")]
+        at: String,
+        #[arg(long)]
+        frame: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// List agent-written observations stored in video memory
+    Notes {
+        #[arg(long)]
+        video: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Show indexed source and hierarchy counts
+    Status {
+        #[arg(long)]
+        json: bool,
+    },
+    /// List videos indexed in the local memory database
+    Sources {
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Debug, Args)]
+struct ServeArgs {
+    #[arg(long, default_value = "127.0.0.1")]
+    host: String,
+    #[arg(long, default_value_t = 8765)]
+    port: u16,
+    #[arg(long)]
+    token: Option<String>,
+    #[arg(long, default_value_t = 2)]
+    max_active_jobs: usize,
+    #[arg(long, short = 'd', default_value = "auto")]
+    device: String,
+}
+
+#[derive(Debug, Args)]
+struct BenchmarkArgs {
+    /// Named scenario whose fixture lives under benchmarks/fixtures/
+    #[arg(long)]
+    scenario: Option<String>,
+    /// Explicit fixture path (overrides --scenario)
+    #[arg(long)]
+    fixture: Option<String>,
+    #[arg(long, short = 'm', default_value = "balanced")]
+    mode: String,
+    #[arg(long, default_value_t = 5)]
+    repeats: usize,
+    #[arg(long)]
+    output: Option<String>,
+    #[arg(long)]
+    json: bool,
+    /// Compare with the legacy Python probe on the same fixture (e.g. --compare legacy)
+    #[arg(long)]
+    compare: Option<String>,
+}
+
+#[derive(Debug, Args)]
+struct StatusArgs {
+    #[arg(long)]
+    json: bool,
+    #[arg(long)]
+    doctor: bool,
+    #[arg(long, default_value_t = 60)]
+    timeout: u64,
+}
+
+#[derive(Debug, Args)]
+struct ObservationsArgs {
+    /// Action: list, view
+    #[arg(default_value = "list")]
+    action: String,
+    /// Observation name (alternative to --name)
+    positional_name: Option<String>,
+    #[arg(long, short = 'n')]
+    name: Option<String>,
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
+struct UnsupportedArgs {
+    #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
+    rest: Vec<String>,
+}
+
+/// Entry point called from `main`.
+pub async fn run() -> i32 {
+    let cli = match Cli::try_parse() {
+        Ok(c) => c,
+        Err(err) => {
+            // clap prints help/version to stdout and usage errors to stderr;
+            // its exit codes match legacy Typer conventions (0 help, 2 usage).
+            let code = err.exit_code();
+            let _ = err.print();
+            return code;
+        }
+    };
+    let globals = GlobalOpts { ffmpeg: cli.ffmpeg.clone(), ffprobe: cli.ffprobe.clone() };
+    if cli.version {
+        let home = openvision_home();
+        println!("openvision {}", crate::VERSION);
+        println!("home: {}", home.display());
+        println!("observations: {}", home.join("observations").display());
+        println!("downloads: {}", home.join("downloads").display());
+        return 0;
+    }
+    let Some(command) = cli.command else {
+        let _ = Cli::command().print_help();
+        return 2;
+    };
+    match dispatch(command, globals).await {
+        Ok(code) => code,
+        Err(err) => {
+            // Top-level fallback; subcommands normally print their own errors.
+            eprintln!("Error: [{}] {}", err.code, err.message);
+            1
+        }
+    }
+}
+
+struct GlobalOpts {
+    ffmpeg: Option<String>,
+    ffprobe: Option<String>,
+}
+
+impl GlobalOpts {
+    fn config(&self) -> RuntimeConfig {
+        let mut cfg = RuntimeConfig::default().with_env();
+        cfg.media.ffmpeg = self.ffmpeg.clone();
+        cfg.media.ffprobe = self.ffprobe.clone();
+        cfg
+    }
+}
+
+use clap::CommandFactory;
+
+async fn dispatch(command: Command, globals: GlobalOpts) -> OvResult<i32> {
+    match command {
+        Command::Doctor(a) => cmd_doctor(a, globals).await,
+        Command::Probe(a) => cmd_probe(a, globals).await,
+        Command::Observe(a) => cmd_observe(a, globals).await,
+        Command::Ask(a) => cmd_ask(a, globals).await,
+        Command::Transcribe(a) => cmd_transcribe(a, globals).await,
+        Command::Memory(a) => cmd_memory(a, globals).await,
+        Command::Serve(a) => cmd_serve(a, globals).await,
+        Command::Benchmark(a) => cmd_benchmark(a, globals).await,
+        Command::Status(a) => cmd_status(a, globals).await,
+        Command::Observations(a) => cmd_observations(a, globals).await,
+        Command::Segment(_) | Command::Track(_) | Command::Ground(_) => {
+            let err = OvError::not_supported(
+                "segment, track and ground are not ported to the native runtime yet; the legacy Python CLI remains available",
+            );
+            eprintln!("Error: [{}] {}", err.code, err.message);
+            Ok(1)
+        }
+    }
+}
+
+fn print_error(err: &OvError, json_mode: bool) -> i32 {
+    if json_mode {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&err.to_dict()).unwrap_or_else(|_| "{}".into())
+        );
+    } else {
+        eprintln!("Error: [{}] {}", err.code, err.message);
+        if let Some(retry) = &err.suggested_retry {
+            eprintln!("Suggested retry: {retry}");
+        }
+    }
+    1
+}
+
+fn print_json(value: &impl serde::Serialize) {
+    match serde_json::to_string_pretty(value) {
+        Ok(s) => println!("{s}"),
+        Err(e) => eprintln!("Error: [SERIALIZATION_ERROR] {e}"),
+    }
+}
+
+async fn cmd_doctor(args: DoctorArgs, globals: GlobalOpts) -> OvResult<i32> {
+    let cfg = globals.config();
+    if let Err(e) = DeviceChoice::parse(&args.device) {
+        return Ok(print_error(&e, args.json));
+    }
+    let report = probe_capabilities(
+        cfg.media.ffmpeg.as_deref(),
+        cfg.media.ffprobe.as_deref(),
+        &args.device,
+    );
+    if args.json {
+        print_json(&report);
+        return Ok(0);
+    }
+    println!("OpenVision {} ({})", report.openvision_version, report.schema_version);
+    println!("OS: {} / {}  cores: {}", report.hardware.os, report.hardware.arch, report.hardware.logical_cores);
+    if let Some(ram) = report.hardware.available_ram_mb {
+        println!("Available RAM: {} MB", ram);
+    }
+    println!("Selected device: {}", report.selected_device);
+    println!("Reason: {}", report.selected_device_reason);
+    if let Some(fallback) = &report.fallback_reason {
+        println!("Fallback: {}", fallback);
+    }
+    println!("Python required: {}", if report.python_required { "yes" } else { "no" });
+    println!("Tools:");
+    for t in &report.tools {
+        println!(
+            "  - {}: {} {}",
+            t.name,
+            if t.found { "found" } else { "MISSING" },
+            t.version.clone().unwrap_or_default()
+        );
+    }
+    println!("Backends:");
+    for b in &report.backends {
+        println!("  - {} [{}]: {}{}", b.name, b.kind, b.status,
+            b.endpoint.as_ref().map(|e| format!(" ({e})")).unwrap_or_default());
+    }
+    println!("Acceleration matrix:");
+    for row in &report.acceleration_matrix {
+        println!("  - {}: {} ({})", row.platform, row.status, row.evidence);
+    }
+    if let Some(gpu) = report.hardware.gpus.first() {
+        println!("GPU visible: {} ({}) - {}", gpu.name, gpu.backend, gpu.state);
+    }
+    Ok(0)
+}
+
+async fn cmd_probe(args: ProbeArgs, globals: GlobalOpts) -> OvResult<i32> {
+    if args.json && args.jsonl {
+        eprintln!("Error: Choose either --json or --jsonl, not both.");
+        return Ok(2);
+    }
+    let cfg = globals.config();
+    let path = Path::new(&args.path);
+    if !path.exists() {
+        let err = OvError::video_not_found(&args.path);
+        return Ok(print_error(&err, args.json));
+    }
+    let opts = crate::media::probe::ProbeOptions {
+        ffprobe_override: cfg.media.ffprobe.clone(),
+        timeout_ms: 30_000,
+        max_dimension: cfg.media.max_dimension,
+    };
+    let mut result = match crate::media::probe::probe(path, &opts).await {
+        Ok(r) => r,
+        Err(e) => return Ok(print_error(&e, args.json)),
+    };
+    if args.deep {
+        let ffmpeg_path = crate::media::resolve_tool(cfg.media.ffmpeg.as_deref(), "ffmpeg");
+        match ffmpeg_path {
+            Ok(ffmpeg) => match crate::media::probe::deep_probe(path, &opts, &ffmpeg).await {
+                Ok(deep) => {
+                    result.vfr_mode = deep.vfr_mode;
+                    result.vfr_variable_frames = Some(deep.vfr_variable_frames);
+                    result.vfr_constant_frames = Some(deep.vfr_constant_frames);
+                    result.vfr_ratio = Some(deep.vfr_ratio);
+                    result.color_range = deep.color_range;
+                }
+                Err(e) => {
+                    if !args.json && !args.jsonl {
+                        eprintln!("Warning: deep analysis failed: {}", e.message);
+                    }
+                }
+            },
+            Err(e) => {
+                if !args.json && !args.jsonl {
+                    eprintln!("Warning: deep analysis skipped: {}", e.message);
+                }
+            }
+        }
+    }
+    result.estimated_processing_cost =
+        crate::core::types::ProbeResult::estimate_cost(result.duration_seconds, result.width, result.height, "balanced")
+            .to_string();
+    if args.jsonl {
+        let job_id = uuid::Uuid::new_v4().to_string();
+        let sink = JsonlSink::new(std::io::stdout(), job_id);
+        sink.emit("probe", serde_json::to_value(&result).unwrap_or(Value::Null));
+        sink.emit("done", json!({"type": "probe"}));
+    } else if args.json {
+        print_json(&result);
+    } else {
+        println!("Video Probe: {}", args.path);
+        println!("Duration: {:.1}s ({})", result.duration_seconds, format_hms(result.duration_seconds));
+        println!("Resolution: {}x{}", result.width, result.height);
+        if let (Some(dw), Some(dh)) = (result.display_width, result.display_height) {
+            if dw != result.width || dh != result.height {
+                println!("Display: {dw}x{dh} (rotation {})", result.rotation.unwrap_or(0));
+            }
+        }
+        println!("FPS: {:.2}", result.fps);
+        println!("Codec: {}", result.codec);
+        println!("Frame Count: {}", result.frame_count);
+        if result.vfr_mode != "unknown" {
+            println!("Frame Rate Mode: {}", result.vfr_mode.to_ascii_uppercase());
+            if args.deep {
+                println!(
+                    "VFR Analysis: {} variable / {} constant ({:.1}% VFR)",
+                    result.vfr_variable_frames.unwrap_or(0),
+                    result.vfr_constant_frames.unwrap_or(0),
+                    result.vfr_ratio.unwrap_or(0.0) * 100.0
+                );
+            }
+        }
+        if result.color_range != "unknown" {
+            println!("Color Range: {}", result.color_range);
+        }
+        println!("Has Audio: {}", if result.has_audio { "Yes" } else { "No" });
+        println!("Estimated Cost: {}", result.estimated_processing_cost.to_ascii_uppercase());
+    }
+    Ok(0)
+}
+
+fn format_hms(seconds: f64) -> String {
+    let total = if seconds.is_finite() && seconds > 0.0 { seconds.round() as u64 } else { 0 };
+    let h = total / 3600;
+    let m = (total % 3600) / 60;
+    let s = total % 60;
+    if h > 0 {
+        format!("{h}h {m}m {s}s")
+    } else if m > 0 {
+        format!("{m}m {s}s")
+    } else {
+        format!("{s}s")
+    }
+}
+
+fn policy_from_mode_and_detail(mode: &str, detail: &str) -> OvResult<PolicyMode> {
+    if mode.trim().eq_ignore_ascii_case("balanced") && !detail.trim().eq_ignore_ascii_case("balanced") {
+        PolicyMode::parse(detail)
+    } else {
+        PolicyMode::parse(mode)
+    }
+}
+
+fn build_observe_config(args: &ObserveArgs, globals: &GlobalOpts) -> OvResult<RuntimeConfig> {
+    let mut cfg = globals.config();
+    let mode = policy_from_mode_and_detail(&args.mode, &args.detail)?;
+    cfg.sampling = crate::perception::SamplingPolicy::defaults(mode);
+    cfg.device = {
+        DeviceChoice::parse(&args.device)?;
+        args.device.clone()
+    };
+    cfg.question = args.question.clone();
+    cfg.prompt = args.prompt.clone();
+    if let Some(v) = args.fps {
+        cfg.sampling.observe_fps = v;
+    }
+    if let Some(v) = args.max_frames {
+        if v == 0 {
+            return Err(OvError::config("--max-frames must be at least 1"));
+        }
+        cfg.sampling.max_frames = v;
+    }
+    if let Some(v) = args.max_tokens {
+        cfg.max_tokens = v;
+    }
+    if let Some(v) = &args.start {
+        let s = parse_time(v).ok_or_else(|| OvError::config(format!("Invalid --start time: {v}")))?;
+        cfg.start_seconds = Some(s);
+    }
+    if let Some(v) = &args.end {
+        let s = parse_time(v).ok_or_else(|| OvError::config(format!("Invalid --end time: {v}")))?;
+        cfg.end_seconds = Some(s);
+    }
+    if let Some(v) = &args.timestamps {
+        let mut forced = Vec::new();
+        for part in v.split(',') {
+            let part = part.trim();
+            if part.is_empty() {
+                continue;
+            }
+            let t = parse_time(part)
+                .ok_or_else(|| OvError::config(format!("Invalid timestamp in --timestamps: {part}")))?;
+            forced.push(t);
+        }
+        cfg.sampling.forced_timestamps = forced;
+    }
+    if let Some(v) = &args.provider {
+        cfg.provider = v.clone();
+    }
+    if let Some(v) = &args.base_url {
+        cfg.base_url = Some(v.clone());
+    }
+    if let Some(v) = &args.model {
+        cfg.model = Some(v.clone());
+    }
+    if let Some(v) = &args.artifacts_dir {
+        cfg.artifacts_dir = Some(PathBuf::from(v));
+    }
+    cfg.transcribe = !args.no_transcribe && !matches!(args.detail.trim().to_ascii_lowercase().as_str(), "transcript");
+    if matches!(args.detail.trim().to_ascii_lowercase().as_str(), "transcript") {
+        // Transcript detail means speech only.
+        cfg.raw_frames = true;
+        cfg.transcribe = !args.no_transcribe;
+    }
+    if args.raw_frames {
+        cfg.raw_frames = true;
+    }
+    cfg.memory = args.memory;
+    cfg.force = args.force;
+    cfg.cache = !args.no_cache;
+    cfg.report = args.report;
+    cfg.save_frames = true;
+    if args.read_text {
+        cfg.extra_prompt_text = Some(
+            "Transcribe clearly legible on-screen text verbatim where it matters.".to_string(),
+        );
+    }
+    cfg.validate()?;
+    Ok(cfg)
+}
+
+async fn cmd_observe(args: ObserveArgs, globals: GlobalOpts) -> OvResult<i32> {
+    if args.json && args.jsonl {
+        eprintln!("Error: Choose either --json or --jsonl, not both.");
+        return Ok(2);
+    }
+    if args.grid_size == 0 || args.grid_size > 8 {
+        eprintln!("Error: --grid-size must be between 1 and 8 (got {}).", args.grid_size);
+        return Ok(2);
+    }
+    if args.memory && (args.raw_frames || args.detail.eq_ignore_ascii_case("transcript")) {
+        eprintln!("Error: --memory requires visual analysis; it cannot be combined with --raw-frames or --detail transcript.");
+        return Ok(2);
+    }
+    if args.raw_frames && args.read_text {
+        eprintln!("Error: --read-text requires VLM analysis and cannot be combined with --raw-frames.");
+        return Ok(2);
+    }
+    if !Path::new(&args.path).exists() {
+        let err = OvError::video_not_found(&args.path);
+        return Ok(print_error(&err, args.json));
+    }
+    // Accept legacy flags we do not implement, but say so instead of silently
+    // pretending they ran.
+    let mut unsupported_notes: Vec<String> = Vec::new();
+    if args.ground.is_some() {
+        unsupported_notes.push("--ground is not available in the native runtime; stage marked skipped".into());
+    }
+    if args.segment.is_some() {
+        unsupported_notes.push("--segment is not available in the native runtime; stage marked skipped".into());
+    }
+    if args.dnn_model.is_some() {
+        unsupported_notes.push("--dnn-model is not available in the native runtime".into());
+    }
+    if args.grid || args.viewer || args.keep_audio {
+        unsupported_notes.push("--grid/--viewer/--keep-audio are not available in the native runtime".into());
+    }
+    if !unsupported_notes.is_empty() && !args.json && !args.jsonl {
+        for note in &unsupported_notes {
+            eprintln!("Note: {note}");
+        }
+    }
+
+    let cfg = match build_observe_config(&args, &globals) {
+        Ok(c) => c,
+        Err(e) => return Ok(print_error(&e, args.json)),
+    };
+    cfg.ensure_dirs().ok();
+
+    let job_id = uuid::Uuid::new_v4().to_string();
+    let sink: Arc<dyn EventSink> = if args.jsonl {
+        Arc::new(JsonlSink::new(std::io::stdout(), job_id))
+    } else {
+        Arc::new(NullSink::new(job_id))
+    };
+    let result = match observe(cfg, &args.path, sink, CancellationToken::new()).await {
+        Ok(r) => r,
+        Err(e) => {
+            if args.jsonl {
+                // observe already emitted error + done events.
+                return Ok(1);
+            }
+            return Ok(print_error(&e, args.json));
+        }
+    };
+
+    if args.save_observations {
+        if let Err(e) = save_observation_ledger(&args.path, &result) {
+            if !args.json && !args.jsonl {
+                eprintln!("Warning: could not save observation ledger: {}", e.message);
+            }
+        }
+    }
+
+    if args.jsonl {
+        return Ok(0);
+    }
+    if args.json {
+        print_json(&result);
+        return Ok(0);
+    }
+    display_observe_human(&result);
+    Ok(0)
+}
+
+fn display_observe_human(result: &ObserveResult) {
+    println!("{}", result.summary);
+    for entry in &result.timeline {
+        println!("[{}] {}", entry.timestamp, entry.observation);
+    }
+    if let Some(cov) = &result.sampling {
+        println!(
+            "Coverage: {} frame(s), {:.1}% span{}{}",
+            cov.frames,
+            cov.coverage_percent,
+            cov.max_gap_seconds
+                .map(|g| format!(", max gap {g:.1}s"))
+                .unwrap_or_default(),
+            cov.frames_decoded
+                .map(|d| format!(", {d} decoded"))
+                .unwrap_or_default()
+        );
+    }
+    println!("Artifacts: {}", result.artifacts_dir);
+    if result.cached.unwrap_or(false) {
+        println!("Cache: hit");
+    }
+}
+
+fn save_observation_ledger(source: &str, result: &ObserveResult) -> OvResult<PathBuf> {
+    let dir = openvision_home().join("observations");
+    std::fs::create_dir_all(&dir).map_err(|e| OvError::io(e.to_string()))?;
+    let stem = Path::new(source)
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("observation");
+    let stamp = chrono::Local::now().format("%Y%m%d_%H%M%S");
+    let safe_stem: String = stem
+        .chars()
+        .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
+        .collect();
+    let path = dir.join(format!("{stamp}_{safe_stem}.md"));
+    let mut md = String::new();
+    md.push_str(&format!("# Observation: {stem}\n\n"));
+    md.push_str(&format!("- Source: `{source}`\n"));
+    md.push_str(&format!("- Generated: {}\n", chrono::Local::now().to_rfc3339()));
+    md.push_str(&format!("- Artifacts: `{}`\n\n", result.artifacts_dir));
+    md.push_str("## Summary\n\n");
+    md.push_str(&result.summary);
+    md.push_str("\n\n## Timeline\n\n");
+    for entry in &result.timeline {
+        md.push_str(&format!("- **{}** - {}\n", entry.timestamp, entry.observation));
+    }
+    std::fs::write(&path, md).map_err(|e| OvError::io(e.to_string()))?;
+    Ok(path)
+}
+
+fn ask_policy_mode(mode: Option<&str>) -> OvResult<PolicyMode> {
+    match mode.map(|m| m.trim().to_ascii_lowercase()) {
+        None => Ok(PolicyMode::Query),
+        Some(m) => match m.as_str() {
+            "keyframes" | "scenes" | "scene_changes" | "scene-changes" => Ok(PolicyMode::Balanced),
+            "dense" => Ok(PolicyMode::Deep),
+            other => PolicyMode::parse(other),
+        },
+    }
+}
+
+async fn cmd_ask(args: AskArgs, globals: GlobalOpts) -> OvResult<i32> {
+    if args.json && args.jsonl {
+        eprintln!("Error: Choose either --json or --jsonl, not both.");
+        return Ok(2);
+    }
+    if !Path::new(&args.path).exists() {
+        let err = OvError::video_not_found(&args.path);
+        return Ok(print_error(&err, args.json));
+    }
+    if args.question.trim().is_empty() {
+        eprintln!("Error: Question cannot be empty.");
+        return Ok(1);
+    }
+    let tier = args.tier.trim().to_ascii_lowercase();
+    if !matches!(tier.as_str(), "auto" | "vlm" | "decision") {
+        eprintln!("Error: --tier must be auto, vlm, or decision.");
+        return Ok(1);
+    }
+    if tier == "decision" || args.decision.is_some() || args.choices.is_some() || args.levels.is_some() {
+        let err = OvError::not_supported(
+            "the decision tier is not available in the native runtime; use --tier vlm or the legacy Python CLI",
+        );
+        return Ok(print_error(&err, args.json));
+    }
+
+    let mut cfg = globals.config();
+    let mode = match ask_policy_mode(args.mode.as_deref()) {
+        Ok(m) => m,
+        Err(e) => return Ok(print_error(&e, args.json)),
+    };
+    cfg.sampling = crate::perception::SamplingPolicy::defaults(mode);
+    cfg.question = Some(args.question.clone());
+    cfg.provider = args.provider.clone().unwrap_or_else(|| cfg.provider.clone());
+    if let Some(v) = &args.base_url {
+        cfg.base_url = Some(v.clone());
+    }
+    if let Some(v) = &args.model {
+        cfg.model = Some(v.clone());
+    }
+    DeviceChoice::parse(&args.device)?;
+    cfg.device = args.device.clone();
+    if let Some(v) = args.max_tokens {
+        cfg.max_tokens = v;
+    }
+    if let Some(v) = args.max_frames {
+        if v == 0 {
+            return Err(OvError::config("--max-frames must be at least 1"));
+        }
+        cfg.sampling.max_frames = v;
+    }
+    cfg.raw_frames = args.raw_frames;
+    cfg.force = args.force;
+    cfg.validate()?;
+    cfg.ensure_dirs().ok();
+
+    if args.raw_frames {
+        let job_id = uuid::Uuid::new_v4().to_string();
+        let jsonl_sink = JsonlSink::new(std::io::stdout(), job_id.clone());
+        let null_sink: Arc<dyn EventSink> = Arc::new(NullSink::new(job_id));
+        let result = match observe(cfg, &args.path, null_sink, CancellationToken::new()).await {
+            Ok(r) => r,
+            Err(e) => return Ok(print_error(&e, args.json)),
+        };
+        let frames = result.raw_frames.clone().unwrap_or_default();
+        let frame_dir = Path::new(&result.artifacts_dir).join("frames");
+        let output = json!({
+            "question": args.question,
+            "raw_frames": frames,
+            "frame_dir": frame_dir.to_string_lossy(),
+            "total_frames": frames.len(),
+        });
+        if args.jsonl {
+            jsonl_sink.emit("start", json!({"video": args.path, "mode": args.question.chars().take(80).collect::<String>()}));
+            for f in &frames {
+                jsonl_sink.emit("frame", json!({"index": f.index, "timestamp": f.timestamp, "path": f.path}));
+            }
+            jsonl_sink.emit("done", json!({"raw_frames": frames.len(), "frame_dir": frame_dir.to_string_lossy()}));
+        } else if args.json {
+            print_json(&output);
+        } else {
+            println!("Extracted {} raw frames to {}", frames.len(), frame_dir.display());
+            println!("Ready for vision-capable agent processing.");
+        }
+        return Ok(0);
+    }
+
+    let job_id = uuid::Uuid::new_v4().to_string();
+    let null_sink: Arc<dyn EventSink> = Arc::new(NullSink::new(job_id));
+    let result = match ask_video(cfg, &args.path, &args.question, Some(null_sink), CancellationToken::new()).await {
+        Ok(r) => r,
+        Err(e) => return Ok(print_error(&e, args.json)),
+    };
+    if args.jsonl {
+        let job_id = uuid::Uuid::new_v4().to_string();
+        let sink = JsonlSink::new(std::io::stdout(), job_id);
+        sink.emit("start", json!({"video": args.path, "mode": args.question.chars().take(80).collect::<String>()}));
+        sink.emit("summary", json!({"summary": result.answer, "entities": []}));
+        sink.emit("done", json!({"confidence": result.confidence, "evidence_count": result.evidence.len()}));
+        return Ok(0);
+    }
+    if args.json {
+        print_json(&result);
+        return Ok(0);
+    }
+    println!("{} CONFIDENCE", confidence_str(result.confidence).to_ascii_uppercase());
+    println!("{}", result.answer);
+    for ev in &result.evidence {
+        println!(
+            "  [{}] {}",
+            ev.interval[0],
+            if ev.visual_evidence.is_empty() { &ev.answer } else { &ev.visual_evidence }
+        );
+    }
+    Ok(0)
+}
+
+fn confidence_str(c: crate::core::types::Confidence) -> &'static str {
+    match c {
+        crate::core::types::Confidence::Low => "low",
+        crate::core::types::Confidence::Medium => "medium",
+        crate::core::types::Confidence::High => "high",
+    }
+}
+
+async fn cmd_transcribe(args: TranscribeArgs, globals: GlobalOpts) -> OvResult<i32> {
+    if args.json && args.jsonl {
+        eprintln!("Error: Choose either --json or --jsonl, not both.");
+        return Ok(2);
+    }
+    if !Path::new(&args.path).exists() {
+        let err = OvError::video_not_found(&args.path);
+        return Ok(print_error(&err, args.json));
+    }
+    let mut cfg = globals.config();
+    DeviceChoice::parse(&args.device)?;
+    cfg.device = args.device.clone();
+    cfg.transcribe = true;
+    if let Some(m) = &args.model {
+        std::env::set_var("OPENVISION_STT_MODEL", m);
+    }
+    let window_start = match &args.from {
+        Some(v) => match parse_time(v) {
+            Some(s) => Some(s),
+            None => return Ok(print_error(&OvError::config(format!("Invalid --from time: {v}")), args.json)),
+        },
+        None => None,
+    };
+    let window_end = match &args.to {
+        Some(v) => match parse_time(v) {
+            Some(s) => Some(s),
+            None => return Ok(print_error(&OvError::config(format!("Invalid --to time: {v}")), args.json)),
+        },
+        None => None,
+    };
+    cfg.start_seconds = window_start;
+    cfg.end_seconds = window_end;
+
+    let job_id = uuid::Uuid::new_v4().to_string();
+    let sink: Arc<dyn EventSink> = if args.jsonl {
+        Arc::new(JsonlSink::new(std::io::stdout(), job_id))
+    } else {
+        Arc::new(NullSink::new(job_id))
+    };
+    let mut result = match transcribe(&cfg, &args.path, sink, CancellationToken::new()).await {
+        Ok(r) => r,
+        Err(e) => {
+            if args.jsonl {
+                return Ok(1);
+            }
+            return Ok(print_error(&e, args.json));
+        }
+    };
+
+    if window_start.is_some() || window_end.is_some() {
+        result.segments.retain(|seg| {
+            let start = seg.start.unwrap_or(0.0);
+            let end = seg.end.unwrap_or(start);
+            window_start.map(|w| end >= w).unwrap_or(true) && window_end.map(|w| start <= w).unwrap_or(true)
+        });
+    }
+    let full_text = result
+        .segments
+        .iter()
+        .filter_map(|s| s.text.clone())
+        .collect::<Vec<_>>()
+        .join(" ");
+
+    if let Some(path) = &args.save_to {
+        let lines: Vec<String> = result
+            .segments
+            .iter()
+            .map(|s| {
+                let start = s.start.unwrap_or(0.0);
+                let speaker = s
+                    .speaker
+                    .as_ref()
+                    .filter(|sp| !sp.trim().is_empty())
+                    .map(|sp| format!("[{sp}] "))
+                    .unwrap_or_default();
+                format!("[{}] {}{}", format_timestamp(start), speaker, s.text.clone().unwrap_or_default())
+            })
+            .collect();
+        if let Some(parent) = Path::new(path).parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        std::fs::write(path, lines.join("\n")).map_err(|e| OvError::io(e.to_string()))?;
+        if !args.json && !args.jsonl {
+            eprintln!("Transcript saved: {path}");
+        }
+    } else if args.save {
+        let path = Path::new(&args.path).with_extension("txt");
+        let lines: Vec<String> = result
+            .segments
+            .iter()
+            .map(|s| {
+                let start = s.start.unwrap_or(0.0);
+                format!("[{}] {}", format_timestamp(start), s.text.clone().unwrap_or_default())
+            })
+            .collect();
+        std::fs::write(&path, lines.join("\n")).map_err(|e| OvError::io(e.to_string()))?;
+        if !args.json && !args.jsonl {
+            eprintln!("Transcript saved: {}", path.display());
+        }
+    }
+
+    if args.jsonl {
+        return Ok(0);
+    }
+    if args.json {
+        let segments: Vec<Value> = result
+            .segments
+            .iter()
+            .map(|s| {
+                json!({
+                    "start": s.start.unwrap_or(0.0),
+                    "end": s.end.unwrap_or(s.start.unwrap_or(0.0)),
+                    "text": s.text.clone().unwrap_or_default(),
+                    "confidence": Value::Null,
+                    "speaker": s.speaker,
+                })
+            })
+            .collect();
+        let out = json!({
+            "language": result.language,
+            "duration_seconds": result.duration_seconds,
+            "segments": segments,
+            "full_text": full_text,
+        });
+        print_json(&out);
+        return Ok(0);
+    }
+    println!(
+        "Language: {} | Duration: {:.0}s | Segments: {}",
+        result.language,
+        result.duration_seconds,
+        result.segments.len()
+    );
+    for seg in &result.segments {
+        let start = seg.start.unwrap_or(0.0);
+        let end = seg.end.unwrap_or(start);
+        let speaker = seg
+            .speaker
+            .as_ref()
+            .map(|s| format!("[{s}] "))
+            .unwrap_or_default();
+        println!(
+            "{} -> {}  {}{}",
+            format_timestamp(start),
+            format_timestamp(end),
+            speaker,
+            seg.text.clone().unwrap_or_default()
+        );
+    }
+    let _ = args.language;
+    let _ = args.provider;
+    Ok(0)
+}
+
+async fn cmd_memory(args: MemoryArgs, globals: GlobalOpts) -> OvResult<i32> {
+    let cfg = globals.config();
+    cfg.ensure_dirs().ok();
+    match args.action {
+        MemoryAction::Search { query, video, limit, json } => {
+            let store = match crate::memory::VideoMemoryStore::open(&cfg.memory_db) {
+                Ok(s) => s,
+                Err(e) => return Ok(print_error(&e, json)),
+            };
+            let limit = limit.clamp(1, 100);
+            let hits = match store.search(&query, limit, video.as_deref()) {
+                Ok(h) => h,
+                Err(e) => return Ok(print_error(&e, json)),
+            };
+            if json {
+                print_json(&hits);
+                return Ok(0);
+            }
+            if hits.is_empty() {
+                println!("No matching memory intervals. Run `openvision observe VIDEO --memory` for higher visual coverage and transcript indexing.");
+                return Ok(0);
+            }
+            for hit in &hits {
+                println!(
+                    "\n{} [{}–{}]",
+                    hit.source_path,
+                    format_mmss(hit.start_seconds),
+                    format_mmss(hit.end_seconds)
+                );
+                if !hit.visual_evidence.is_empty() {
+                    println!("Visual  {}", hit.visual_evidence);
+                }
+                if !hit.speech_evidence.is_empty() {
+                    let speakers = if hit.speakers.is_empty() { "speaker unknown".to_string() } else { hit.speakers.join(", ") };
+                    println!("Speech ({speakers})  {}", hit.speech_evidence);
+                }
+                if !hit.entities.is_empty() {
+                    println!("Entities  {}", hit.entities.join(", "));
+                }
+                if !hit.speakers.is_empty() {
+                    println!("Speaker-to-visible-person link: unverified; replay source to confirm.");
+                }
+            }
+            Ok(0)
+        }
+        MemoryAction::Outline { video, json } => {
+            let store = match crate::memory::VideoMemoryStore::open(&cfg.memory_db) {
+                Ok(s) => s,
+                Err(e) => return Ok(print_error(&e, json)),
+            };
+            let nodes = match store.outline(&video) {
+                Ok(n) => n,
+                Err(e) => return Ok(print_error(&e, json)),
+            };
+            if json {
+                print_json(&nodes);
+                return Ok(0);
+            }
+            if nodes.is_empty() {
+                println!("No memory found for this source. Run `openvision observe VIDEO --memory` first.");
+                return Ok(0);
+            }
+            let source = nodes
+                .first()
+                .map(|n| n.kind.clone())
+                .unwrap_or_default();
+            let _ = source;
+            for node in &nodes {
+                if node.kind == "root" {
+                    println!("{video}");
+                    println!("{}", if node.summary.is_empty() { "Video memory" } else { &node.summary });
+                }
+            }
+            for section in nodes.iter().filter(|n| n.kind == "section") {
+                println!(
+                    "\n{}–{}  {}",
+                    format_mmss(section.start_sec),
+                    format_mmss(section.end_sec),
+                    section.summary
+                );
+                for chunk in nodes
+                    .iter()
+                    .filter(|n| n.kind == "chunk" && n.parent_id.as_deref() == Some(section.node_id.as_str()))
+                {
+                    println!("  {} {}", format_mmss(chunk.start_sec), chunk.summary);
+                }
+            }
+            Ok(0)
+        }
+        MemoryAction::Ask { video, question, limit, provider, base_url, model, json } => {
+            let mut local = cfg.clone();
+            if let Some(p) = provider {
+                local.provider = p;
+            }
+            if let Some(u) = base_url {
+                local.base_url = Some(u);
+            }
+            if let Some(m) = model {
+                local.model = Some(m);
+            }
+            let sink: Arc<dyn EventSink> = Arc::new(NullSink::new(uuid::Uuid::new_v4().to_string()));
+            let result = match ask_memory(&local, &video, &question, limit, sink, CancellationToken::new()).await {
+                Ok(r) => r,
+                Err(e) => return Ok(print_error(&e, json)),
+            };
+            if json {
+                print_json(&result);
+                return Ok(0);
+            }
+            println!("{} confidence", confidence_str(result.confidence).to_ascii_uppercase());
+            println!("{}", result.answer);
+            for ev in &result.evidence {
+                println!(
+                    "Evidence: {} [{}–{}] · speaker identity link {}",
+                    ev.source, ev.interval[0], ev.interval[1], ev.identity_link
+                );
+            }
+            Ok(0)
+        }
+        MemoryAction::Import { json } => {
+            let summary = memory_import(&cfg);
+            match summary {
+                Ok(summary) => {
+                    if json {
+                        print_json(&summary);
+                    } else {
+                        let imported = summary["imported"].as_u64().unwrap_or(0);
+                        let skipped = summary["skipped"].as_u64().unwrap_or(0);
+                        println!("Imported {imported} run(s) into video memory ({skipped} skipped)");
+                    }
+                    Ok(0)
+                }
+                Err(e) => Ok(print_error(&e, json)),
+            }
+        }
+        MemoryAction::Note { video, text, at, frame, json } => {
+            let seconds = match parse_time(&at) {
+                Some(s) => s,
+                None => {
+                    let err = OvError::config(format!("Invalid --at time: {at}"));
+                    return Ok(print_error(&err, json));
+                }
+            };
+            let store = match crate::memory::VideoMemoryStore::open(&cfg.memory_db) {
+                Ok(s) => s,
+                Err(e) => return Ok(print_error(&e, json)),
+            };
+            let recorded = match store.note(&video, seconds, &text, frame.as_deref()) {
+                Ok(v) => v,
+                Err(e) => {
+                    if e.code == "VIDEO_NOT_FOUND" || e.code == "IO_ERROR" {
+                        let err = OvError::video_not_found(&video);
+                        return Ok(print_error(&err, json));
+                    }
+                    return Ok(print_error(&e, json));
+                }
+            };
+            if json {
+                print_json(&recorded);
+            } else {
+                let at_seconds = recorded["at_seconds"].as_f64().unwrap_or(seconds);
+                println!(
+                    "Noted {} in {} -> {}",
+                    format_mmss(at_seconds),
+                    Path::new(&video).file_name().and_then(|n| n.to_str()).unwrap_or(&video),
+                    recorded["note"].as_str().unwrap_or("")
+                );
+            }
+            Ok(0)
+        }
+        MemoryAction::Notes { video, json } => {
+            let store = match crate::memory::VideoMemoryStore::open(&cfg.memory_db) {
+                Ok(s) => s,
+                Err(e) => return Ok(print_error(&e, json)),
+            };
+            let notes = match store.list_notes(video.as_deref()) {
+                Ok(n) => n,
+                Err(e) => return Ok(print_error(&e, json)),
+            };
+            if json {
+                print_json(&notes);
+                return Ok(0);
+            }
+            if notes.is_empty() {
+                println!("No agent notes yet. Write one with: openvision memory note VIDEO \"...\" --at 1:23");
+                return Ok(0);
+            }
+            for note in &notes {
+                println!(
+                    "{} [{}] {}",
+                    Path::new(&note.source_path).file_name().and_then(|n| n.to_str()).unwrap_or(&note.source_path),
+                    format_mmss(note.start_seconds),
+                    note.text
+                );
+            }
+            Ok(0)
+        }
+        MemoryAction::Status { json } => {
+            let store = match crate::memory::VideoMemoryStore::open(&cfg.memory_db) {
+                Ok(s) => s,
+                Err(e) => return Ok(print_error(&e, json)),
+            };
+            let status = match store.status() {
+                Ok(s) => s,
+                Err(e) => return Ok(print_error(&e, json)),
+            };
+            if json {
+                print_json(&status);
+                return Ok(0);
+            }
+            println!("Local Video Memory");
+            println!(
+                "Sources: {}  Sections: {}  Evidence intervals: {}  (root nodes: {})",
+                status.sources, status.sections, status.chunks, status.root_nodes
+            );
+            println!("Database: {}", status.database);
+            Ok(0)
+        }
+        MemoryAction::Sources { json } => {
+            let store = match crate::memory::VideoMemoryStore::open(&cfg.memory_db) {
+                Ok(s) => s,
+                Err(e) => return Ok(print_error(&e, json)),
+            };
+            let sources = match store.list_sources() {
+                Ok(s) => s,
+                Err(e) => return Ok(print_error(&e, json)),
+            };
+            if json {
+                print_json(&sources);
+                return Ok(0);
+            }
+            if sources.is_empty() {
+                println!("No indexed videos yet. Run `openvision observe VIDEO --memory` to analyze and index one.");
+                return Ok(0);
+            }
+            println!("Indexed Videos");
+            for source in &sources {
+                let name = Path::new(&source.source_path)
+                    .file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or(&source.source_path);
+                let summary = source.summary.replace('\n', " ");
+                let short: String = summary.chars().take(100).collect();
+                println!(
+                    "{}  {}  sections={} intervals={}  {}",
+                    name,
+                    format_mmss(source.end_seconds),
+                    source.sections,
+                    source.chunks,
+                    short
+                );
+            }
+            Ok(0)
+        }
+    }
+}
+
+fn memory_import(cfg: &RuntimeConfig) -> OvResult<Value> {
+    let runs_path = &cfg.cache_dir;
+    let store = crate::memory::VideoMemoryStore::open(&cfg.memory_db)?;
+    let mut imported = 0u64;
+    let mut skipped = 0u64;
+    let mut sources: Vec<String> = Vec::new();
+    if let Ok(entries) = std::fs::read_dir(runs_path) {
+        let mut dirs: Vec<PathBuf> = entries
+            .filter_map(|e| e.ok())
+            .map(|e| e.path())
+            .filter(|p| p.is_dir())
+            .collect();
+        dirs.sort();
+        for run_dir in dirs {
+            let artifact = run_dir.join("observations.json");
+            if !artifact.is_file() {
+                skipped += 1;
+                continue;
+            }
+            let parsed = std::fs::read_to_string(&artifact)
+                .ok()
+                .and_then(|s| serde_json::from_str::<ObserveResult>(&s).ok());
+            let Some(result) = parsed else {
+                skipped += 1;
+                continue;
+            };
+            let Some(source) = result.source_path.clone() else {
+                skipped += 1;
+                continue;
+            };
+            if !Path::new(&source).is_file() {
+                skipped += 1;
+                continue;
+            }
+            match store.build(
+                &source,
+                &run_dir,
+                &result.summary,
+                &result.timeline,
+                &result.entities,
+                &result.audio_segments,
+                result.segmentation.as_ref(),
+                result.duration_seconds,
+            ) {
+                Ok(_) => {
+                    imported += 1;
+                    sources.push(source);
+                }
+                Err(_) => skipped += 1,
+            }
+        }
+    }
+    Ok(json!({"imported": imported, "skipped": skipped, "sources": sources}))
+}
+
+fn format_mmss(seconds: f64) -> String {
+    let whole = if seconds.is_finite() && seconds > 0.0 { seconds.floor() as u64 } else { 0 };
+    let h = whole / 3600;
+    let m = (whole % 3600) / 60;
+    let s = whole % 60;
+    if h > 0 {
+        format!("{h:02}:{m:02}:{s:02}")
+    } else {
+        format!("{m:02}:{s:02}")
+    }
+}
+
+async fn cmd_serve(args: ServeArgs, globals: GlobalOpts) -> OvResult<i32> {
+    let cfg = match globals.config().with_env() {
+        c => c,
+    };
+    if let Err(e) = DeviceChoice::parse(&args.device) {
+        return Ok(print_error(&e, false));
+    }
+    if let Err(e) = validate_bind(&args.host, args.token.as_deref()) {
+        return Ok(print_error(&e, false));
+    }
+    if let Err(e) = cfg.ensure_dirs() {
+        return Ok(print_error(&e, false));
+    }
+    let opts = ServerOptions {
+        host: args.host.clone(),
+        port: args.port,
+        token: args.token.clone(),
+        max_active_jobs: args.max_active_jobs,
+    };
+    let result = serve(cfg, opts, |addr| {
+        println!("OpenVision server listening on http://{addr}");
+        eprintln!("Endpoints: GET /health, POST /v1/jobs, GET /v1/jobs, GET /v1/jobs/{{id}}, GET /v1/jobs/{{id}}/events, POST /v1/jobs/{{id}}/cancel");
+    })
+    .await;
+    match result {
+        Ok(()) => Ok(0),
+        Err(e) => Ok(print_error(&e, false)),
+    }
+}
+
+fn fixture_for_scenario(scenario: &str) -> Option<PathBuf> {
+    let map = [
+        ("screen-recording", "screen_recording.mp4"),
+        ("static-slide", "static_slide.mp4"),
+        ("rotated", "rotated_phone.mp4"),
+        ("vfr", "vfr_capture.mp4"),
+        ("silent", "silent_clip.mp4"),
+        ("audio-only", "audio_only.m4a"),
+        ("image", "still.png"),
+    ];
+    let file = map
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case(scenario.trim()))
+        .map(|(_, f)| *f)?;
+    Some(PathBuf::from("benchmarks").join("fixtures").join(file))
+}
+
+async fn cmd_benchmark(args: BenchmarkArgs, globals: GlobalOpts) -> OvResult<i32> {
+    let fixture = if let Some(f) = &args.fixture {
+        PathBuf::from(f)
+    } else if let Some(s) = &args.scenario {
+        match fixture_for_scenario(s) {
+            Some(p) => p,
+            None => {
+                let err = OvError::config(format!(
+                    "Unknown scenario '{s}'. Known: screen-recording, static-slide, rotated, vfr, silent, audio-only, image"
+                ));
+                return Ok(print_error(&err, args.json));
+            }
+        }
+    } else {
+        let err = OvError::config("Pass --fixture PATH or --scenario NAME (see docs/benchmark-methodology.md)");
+        return Ok(print_error(&err, args.json));
+    };
+    if !fixture.is_file() {
+        let err = OvError::video_not_found(&fixture.to_string_lossy());
+        return Ok(print_error(&err, args.json));
+    }
+    let cfg = globals.config();
+    cfg.ensure_dirs().ok();
+    let mut report = match benchmark_fixture(&cfg, &fixture.to_string_lossy(), &args.mode, args.repeats).await {
+        Ok(r) => r,
+        Err(e) => return Ok(print_error(&e, args.json)),
+    };
+
+    if let Some(compare) = &args.compare {
+        if compare.eq_ignore_ascii_case("legacy") {
+            report.legacy_comparison = Some(compare_legacy_probe(&fixture).await);
+        } else {
+            let err = OvError::config(format!("Unsupported --compare value '{compare}'. Use: legacy"));
+            return Ok(print_error(&err, args.json));
+        }
+    }
+
+    if let Some(dir) = &args.output {
+        let dir_path = Path::new(dir);
+        std::fs::create_dir_all(dir_path).map_err(|e| OvError::io(e.to_string()))?;
+        let name = args
+            .scenario
+            .clone()
+            .or_else(|| fixture.file_stem().and_then(|s| s.to_str()).map(|s| s.to_string()))
+            .unwrap_or_else(|| "report".to_string());
+        let out_path = dir_path.join(format!("{name}.json"));
+        let bytes = serde_json::to_vec_pretty(&report)?;
+        std::fs::write(&out_path, bytes).map_err(|e| OvError::io(e.to_string()))?;
+    }
+
+    if args.json {
+        print_json(&report);
+        return Ok(0);
+    }
+    println!("OpenVision benchmark report ({})", report.generated_at);
+    println!("Fixture: {} ({}x{}, {:.2} fps, {:.1}s)", report.fixture.path, report.fixture.width, report.fixture.height, report.fixture.fps, report.fixture.duration_seconds);
+    println!("Pipeline: {}", report.pipeline);
+    println!("Mode: {}  Repeats: {}", report.mode, report.metrics.repeats);
+    println!("Environment: {} / {} {} cores, python_required={}", report.environment.os, report.environment.arch, report.environment.logical_cores, report.environment.python_required);
+    println!(
+        "Median probe: {:.2} ms | decode+select: {:.2} ms | total: {:.2} ms | p95 total: {:.2} ms",
+        report.metrics.median_probe_ms,
+        report.metrics.median_decode_select_ms,
+        report.metrics.median_total_ms,
+        report.metrics.p95_total_ms
+    );
+    println!(
+        "Frames observed: {:?} | selected: {:?} | coverage: {:?}%",
+        report.metrics.frames_observed, report.metrics.frames_selected, report.metrics.coverage_percent
+    );
+    if let Some(legacy) = &report.legacy_comparison {
+        println!("Legacy comparison: {}", serde_json::to_string(legacy).unwrap_or_default());
+    }
+    for note in &report.notes {
+        println!("Note: {note}");
+    }
+    Ok(0)
+}
+
+async fn compare_legacy_probe(fixture: &Path) -> Value {
+    let python_candidates: Vec<PathBuf> = {
+        let mut v = Vec::new();
+        let venv = PathBuf::from(".venv").join("Scripts").join("python.exe");
+        if venv.is_file() {
+            v.push(venv);
+        }
+        let unix_venv = PathBuf::from(".venv").join("bin").join("python");
+        if unix_venv.is_file() {
+            v.push(unix_venv);
+        }
+        v.push(PathBuf::from("python"));
+        v
+    };
+    let mut last_reason = String::from("no python interpreter found");
+    for python in python_candidates {
+        let mut runs = Vec::new();
+        let mut failed = None;
+        for _ in 0..3 {
+            let started = Instant::now();
+            let mut cmd = tokio::process::Command::new(&python);
+            cmd.args([
+                "-m",
+                "openvision",
+                "probe",
+                &fixture.to_string_lossy(),
+                "--json",
+            ]);
+            cmd.kill_on_drop(true);
+            match tokio::time::timeout(std::time::Duration::from_secs(60), cmd.output()).await {
+                Ok(Ok(out)) if out.status.success() => {
+                    let ms = started.elapsed().as_secs_f64() * 1000.0;
+                    runs.push((ms * 100.0).round() / 100.0);
+                }
+                Ok(Ok(out)) => {
+                    let stderr = String::from_utf8_lossy(&out.stderr);
+                    failed = Some(format!("legacy probe exited with {}: {}", out.status, stderr.chars().take(200).collect::<String>()));
+                    break;
+                }
+                Ok(Err(e)) => {
+                    failed = Some(format!("could not run {}: {e}", python.display()));
+                    break;
+                }
+                Err(_) => {
+                    failed = Some(format!("{} timed out after 60s", python.display()));
+                    break;
+                }
+            }
+        }
+        if failed.is_none() && !runs.is_empty() {
+            let mut sorted = runs.clone();
+            sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+            let median = sorted[sorted.len() / 2];
+            return json!({
+                "status": "measured",
+                "python": python.to_string_lossy(),
+                "command": "python -m openvision probe <fixture> --json",
+                "scope": "legacy probe subprocess wall time including Python startup; not a full observe comparison",
+                "runs_ms": runs,
+                "median_ms": median,
+            });
+        }
+        if let Some(reason) = failed {
+            last_reason = reason;
+        }
+    }
+    json!({
+        "status": "unavailable",
+        "reason": last_reason,
+    })
+}
+
+async fn cmd_status(args: StatusArgs, globals: GlobalOpts) -> OvResult<i32> {
+    let cfg = globals.config();
+    let home = openvision_home();
+    let paths = json!({
+        "home": home.to_string_lossy(),
+        "observations": home.join("observations").to_string_lossy(),
+        "downloads": home.join("downloads").to_string_lossy(),
+        "runs": cfg.cache_dir.to_string_lossy(),
+    });
+    let caps = probe_capabilities(
+        cfg.media.ffmpeg.as_deref(),
+        cfg.media.ffprobe.as_deref(),
+        "auto",
+    );
+    let gpu_name = caps
+        .hardware
+        .gpus
+        .first()
+        .map(|g| g.name.clone())
+        .unwrap_or_else(|| "unknown".into());
+    let vram_total_gb = caps
+        .hardware
+        .gpus
+        .first()
+        .and_then(|g| g.memory_mb)
+        .map(|mb| (mb as f64 / 1024.0 * 10.0).round() / 10.0)
+        .unwrap_or(0.0);
+    let providers: Vec<Value> = caps
+        .backends
+        .iter()
+        .map(|b| {
+            json!({
+                "name": b.name,
+                "kind": b.kind,
+                "configured": b.configured,
+                "status": b.status,
+                "endpoint": b.endpoint,
+            })
+        })
+        .collect();
+    let mut payload = json!({
+        "gpu": gpu_name,
+        "vram_total_gb": vram_total_gb,
+        "vram_free_gb": 0.0,
+        "loaded_models": [],
+        "safe_mode": true,
+        "queue": 0,
+        "paths": paths,
+        "providers": providers,
+        "models": [],
+    });
+    if args.doctor {
+        payload["doctor"] = serde_json::to_value(&caps).unwrap_or(Value::Null);
+        payload["diagnostics"] = json!(caps
+            .tools
+            .iter()
+            .map(|t| json!({
+                "name": t.name,
+                "ok": t.found,
+                "detail": t.version.clone().unwrap_or_else(|| if t.found { "found".into() } else { "missing".into() }),
+            }))
+            .collect::<Vec<_>>());
+    }
+    if args.json {
+        print_json(&payload);
+        return Ok(0);
+    }
+    println!("System Status");
+    println!("GPU: {}", payload["gpu"].as_str().unwrap_or("unknown"));
+    println!("Selected device: {}", caps.selected_device);
+    println!("Python required: {}", if caps.python_required { "yes" } else { "no" });
+    println!("Data Paths");
+    println!("  Home: {}", home.display());
+    println!("  Observations: {}", home.join("observations").display());
+    println!("  Downloads: {}", home.join("downloads").display());
+    println!("  Runs: {}", cfg.cache_dir.display());
+    println!("Backends:");
+    for b in &caps.backends {
+        println!("  - {} [{}]: {}", b.name, b.kind, b.status);
+    }
+    if args.doctor {
+        println!("Diagnostics:");
+        for t in &caps.tools {
+            println!("  - {}: {} {}", t.name, if t.found { "ok" } else { "missing" }, t.version.clone().unwrap_or_default());
+        }
+        for row in &caps.acceleration_matrix {
+            println!("  - {}: {} ({})", row.platform, row.status, row.evidence);
+        }
+    }
+    let _ = args.timeout;
+    Ok(0)
+}
+
+async fn cmd_observations(args: ObservationsArgs, globals: GlobalOpts) -> OvResult<i32> {
+    let _ = globals;
+    let dir = openvision_home().join("observations");
+    let action = args.action.trim().to_ascii_lowercase();
+    let name = args.name.or(args.positional_name);
+    match action.as_str() {
+        "list" => {
+            let mut files: Vec<PathBuf> = std::fs::read_dir(&dir)
+                .map(|rd| {
+                    rd.filter_map(|e| e.ok())
+                        .map(|e| e.path())
+                        .filter(|p| p.extension().and_then(|x| x.to_str()) == Some("md"))
+                        .collect()
+                })
+                .unwrap_or_default();
+            files.sort();
+            files.reverse();
+            if args.json {
+                let mut items = Vec::new();
+                for f in &files {
+                    let meta = match std::fs::metadata(f) {
+                        Ok(m) => m,
+                        Err(_) => continue,
+                    };
+                    let modified = meta
+                        .modified()
+                        .ok()
+                        .map(|t| chrono::DateTime::<chrono::Local>::from(t).to_rfc3339())
+                        .unwrap_or_default();
+                    items.push(json!({
+                        "name": f.file_stem().and_then(|s| s.to_str()).unwrap_or(""),
+                        "path": f.to_string_lossy(),
+                        "size": meta.len(),
+                        "modified": modified,
+                    }));
+                }
+                println!("{}", serde_json::to_string_pretty(&items).unwrap_or_else(|_| "[]".into()));
+                return Ok(0);
+            }
+            if files.is_empty() {
+                println!("No saved observations yet in {}. Use --save-observations with observe.", dir.display());
+                return Ok(0);
+            }
+            println!("Saved Observations ({})", files.len());
+            for f in &files {
+                let size = std::fs::metadata(f).map(|m| m.len()).unwrap_or(0);
+                println!(
+                    "{}  {} B  {}",
+                    f.file_stem().and_then(|s| s.to_str()).unwrap_or(""),
+                    size,
+                    f.display()
+                );
+            }
+            println!("Observations dir: {}", dir.display());
+            Ok(0)
+        }
+        "view" => {
+            let Some(name) = name else {
+                eprintln!("Error: pass the observation name (--name or positional) for the view action");
+                return Ok(1);
+            };
+            if name.is_empty()
+                || Path::new(&name).file_name().and_then(|s| s.to_str()) != Some(name.as_str())
+                || name == "."
+                || name == ".."
+                || name.contains(['*', '?', '[', ']'])
+            {
+                eprintln!("Error: Observation name must be a plain filename, without path or wildcard characters.");
+                return Ok(1);
+            }
+            let candidate = dir.join(format!("{name}.md"));
+            let path = if candidate.is_file() {
+                candidate
+            } else {
+                let matches: Vec<PathBuf> = std::fs::read_dir(&dir)
+                    .map(|rd| {
+                        rd.filter_map(|e| e.ok())
+                            .map(|e| e.path())
+                            .filter(|p| {
+                                p.extension().and_then(|x| x.to_str()) == Some("md")
+                                    && p.file_stem()
+                                        .and_then(|s| s.to_str())
+                                        .map(|s| s.contains(&name))
+                                        .unwrap_or(false)
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                if matches.len() == 1 {
+                    matches[0].clone()
+                } else if matches.len() > 1 {
+                    eprintln!("Error: Ambiguous observation name: {name}. Use the exact filename stem.");
+                    return Ok(1);
+                } else {
+                    eprintln!("Error: Observation not found: {name}");
+                    eprintln!("Looked in: {}", dir.display());
+                    return Ok(1);
+                }
+            };
+            let content = std::fs::read_to_string(&path).map_err(|e| OvError::io(e.to_string()))?;
+            print!("{content}");
+            Ok(0)
+        }
+        other => {
+            eprintln!("Error: Unknown action: {other} (use: list, view)");
+            Ok(1)
+        }
+    }
+}
+
+// Keep imports used even when certain feature paths are compiled out.
+#[allow(dead_code)]
+fn _unused(_: Option<TimelineEntry>, _: Option<ObserveOptions>) {}

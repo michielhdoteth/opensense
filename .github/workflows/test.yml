@@ -55,3 +55,77 @@ jobs:
           python -c "from openvision.core.stream import JsonlWriter"
           python -c "from openvision.core.memory import VideoMemory"
           python -c "from openvision.storage.cache import RunCache"
+
+  rust:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: linux-x64
+          - os: windows-latest
+            target: windows-x64
+          - os: macos-latest
+            target: macos-arm64
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install FFmpeg on Ubuntu
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ffmpeg
+
+      - name: Install FFmpeg on Windows
+        if: runner.os == 'Windows'
+        run: choco install ffmpeg --no-progress -y
+
+      - name: Install FFmpeg on macOS
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+
+      - name: Verify FFmpeg
+        run: ffmpeg -version
+
+      - name: Run native Rust tests
+        run: cargo test --locked --all-targets
+
+      - name: Build release binary
+        run: cargo build --release --locked
+
+      - name: Smoke-test release binary (Unix)
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          set -euo pipefail
+          export OPENVISION_HOME="$RUNNER_TEMP/openvision-home"
+          ./target/release/openvision --version
+          ./target/release/openvision doctor --json > "$RUNNER_TEMP/doctor.json"
+          ./target/release/openvision status --json > "$RUNNER_TEMP/status.json"
+          ./target/release/openvision observe benchmarks/fixtures/static_slide.mp4 --raw-frames --no-transcribe --json --force > "$RUNNER_TEMP/observe.json"
+          grep -q '"schema_version": "2.0"' "$RUNNER_TEMP/doctor.json"
+          grep -q '"schema_version": "2.0"' "$RUNNER_TEMP/observe.json"
+          grep -q '"summary": "Raw frames extracted: 3 frames from static_slide.mp4"' "$RUNNER_TEMP/observe.json"
+          grep -q '"providers"' "$RUNNER_TEMP/status.json"
+          echo "native smoke passed on $(uname -s) $(uname -m)"
+
+      - name: Smoke-test release binary (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $env:OPENVISION_HOME = Join-Path $env:RUNNER_TEMP "openvision-home"
+          & .\target\release\openvision.exe --version
+          if ($LASTEXITCODE -ne 0) { throw "openvision --version failed" }
+          $doctor = & .\target\release\openvision.exe doctor --json | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $doctor.schema_version -ne "2.0") { throw "doctor smoke failed" }
+          $status = & .\target\release\openvision.exe status --json | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $null -eq $status.providers) { throw "status smoke failed" }
+          $obs = & .\target\release\openvision.exe observe benchmarks\fixtures\static_slide.mp4 --raw-frames --no-transcribe --json --force | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $obs.schema_version -ne "2.0") { throw "observe smoke failed" }
+          if ($obs.summary -ne "Raw frames extracted: 3 frames from static_slide.mp4") { throw "unexpected observe summary: $($obs.summary)" }
+          Write-Output "native smoke passed on $env:RUNNER_OS $env:PROCESSOR_ARCHITECTURE"

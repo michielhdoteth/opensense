@@ -1,0 +1,153 @@
+# Compatibility Matrix (OpenVision 2.0 beta)
+
+Status legend:
+
+- **Validated** - exercised by automated tests or recorded CLI runs in this
+  repository on the stated environment.
+- **Implemented, not validated with a real model** - code path exists and is
+  covered against a mock server, but no real model was run for this report.
+- **Not supported** - command or flag returns a structured `NOT_SUPPORTED`
+  error or is documented as unimplemented by the native runtime. The legacy
+  Python CLI remains available.
+
+Recorded environment: Windows 11 (`windows` / `x86_64`), 22 logical cores,
+NVIDIA GeForce RTX 4050 Laptop GPU (6141 MB, driver-reported), FFmpeg/ffprobe
+9.0.1 essentials, Rust 1.100.1 stable-x86_64-pc-windows-msvc, Python `.venv`
+for the legacy baseline. Linux and macOS builds were not run here.
+
+## OS / architecture targets
+
+| Target | Build | Test suite | Notes |
+|--------|-------|------------|-------|
+| Windows x86_64 (MSVC) | Validated (`cargo build --release`) | Validated (58 tests total: 50 unit + 8 integration) | Only platform built and executed locally for this report; CI/release workflow includes it |
+| Linux x86_64 | CI workflow defined, not run here | CI workflow defined, not run here | `.github/workflows/test.yml` and `release.yml` build/test/smoke/package on `ubuntu-latest`; no local run recorded |
+| macOS ARM64 | CI workflow defined, not run here | CI workflow defined, not run here | CI matrix uses `macos-latest` (ARM64 runner); no local run recorded |
+| Other targets | Not run | Not run | Unsupported claims withheld |
+
+CI matrix entries above are workflow definitions added on 2026-12-15; they
+have not been executed on GitHub in this session because the branch has not
+been pushed. Only the Windows x86_64 build, tests, smoke steps and package
+layout were executed locally.
+
+## Media formats and inputs
+
+| Input | Probe | Observe | Notes |
+|-------|-------|---------|-------|
+| H.264 MP4 synthetic screen recording (1280x720, 30 fps, 20 s) | Validated | Validated | `benchmarks/fixtures/screen_recording.mp4` |
+| Static H.264 slide (15 s, no audio) | Validated | Validated | Skips transcription cleanly when audio absent |
+| Rotated phone capture (rotation 270, display 360x640) | Validated | Validated | `probe` reports coded vs display dimensions and rotation |
+| VFR capture (mixed 10/30 fps, 240 frames, 18 s) | Validated | Validated | `vfr_mode: "vfr"`; timestamps monotonic |
+| Short silent clip (8 s) | Validated | Validated | |
+| PNG still image (1280x720) | Validated | Validated | Single frame selected, duration 0 |
+| Spoken synthetic slides (`spoken_slides.mp4`, 16.9 s, 640x360, SAPI TTS audio + timed red/green/blue boxes) | Validated | Validated with real VLM + real STT | Critical event recall 3/3, visual keyword accuracy 3/3, STT WER 0.0 (number-normalized) |
+| Audio-only AAC `.m4a` (12 s) | Validated | Fails with `MEDIA_ERROR` ("No video stream found") | `transcribe` is the applicable command; no STT endpoint was configured in recorded runs |
+| Corrupted MP4 (missing moov atom) | Fails with `PROBE_FAILED`, exit 1 | Fails with `PROBE_FAILED`, error+done JSONL, exit 1 | Structured error, no hang |
+| Missing file | Fails with `VIDEO_NOT_FOUND`, exit 1 | Same | |
+| URL sources (http/https/rtsp/etc.) | Rejected by server (`NOT_SUPPORTED`, `remote_ingestion: false`) | Not supported natively | Legacy Python CLI supports remote URLs via yt-dlp; use legacy path |
+| Live/non-seekable streams, YouTube/diag URLs | Not supported natively | Not supported natively | Use legacy Python CLI |
+
+## Commands and flags
+
+| Command | Status | Evidence / notes |
+|---------|--------|------------------|
+| `doctor` (`--json`) | Validated | Reports tools, GPU detected state, backends configured, cache paths |
+| `probe` (`--json`, `--jsonl`) | Validated | JSONL emits `probe` then `done {"type":"probe"}` |
+| `observe` (`--json`, `--jsonl`, `--force`, `--no-transcribe`, `--start/--end`, `--timestamps`, `--max-frames`, `--raw-frames`, `--memory`, `--detail`, `--mode`, `-d/--device`, `--max-tokens`) | Validated | Legacy aliases accepted; result includes additive 2.0 fields |
+| `ask <video> <question>` (`--raw-frames`, mock VLM, `--tier`) | Validated with mock VLM | Real VLM `ask` not recorded for this report; `observe` was validated with a real local VLM; `--tier decision` returns `NOT_SUPPORTED` |
+| `transcribe` (`--json`, `--jsonl`, `--from/--to`, whisper.cpp and OpenAI-style endpoints) | Validated with mock servers and real local Parakeet via whisper.cpp-compatible `/inference` | Returns `BACKEND_UNAVAILABLE` exit 1 when no STT endpoint is configured; real OpenAI-style endpoint not run |
+| `memory` (`search`, `outline`, `ask`, `import`, `note`, `notes`, `status`, `sources`) | Validated (mock VLM for `ask`) | SQLite + FTS5; `memory ask` verifies against saved frames via configured VLM |
+| `serve` (`--host`, `--port`, `--token`) | Validated (integration test) | Loopback default; refuses non-loopback without token |
+| `benchmark` (`--scenario`, `--fixture`, `--mode`, `--repeats`, `--output`, `--json`, `--compare legacy`) | Validated | Reports in `benchmarks/reports/` |
+| `status` (`--json`, `--doctor`, `--timeout`) | Validated (`--json`) | |
+| `observations` (`list`, `view`) | Implemented | Basic legacy JSON-shape compatibility; not exhaustively tested |
+| `segment`, `track`, `ground` | Not supported natively | CLI returns `NOT_SUPPORTED`; legacy Python CLI available |
+| `skill`, `install` | Not supported natively | Legacy Python CLI available |
+| `--grid`, `--viewer`, `--keep-audio`, `--report`, `--dnn-model`, `--cookies`, `--diarize`, `--read-text` | Accepted as legacy flags; some note-only | `--read-text` rejected with `--raw-frames` (exit 2); unimplemented legacy side outputs are surfaced as notes rather than silently claimed |
+
+## Backends and model configurations
+
+| Backend / path | Status | Notes |
+|----------------|--------|-------|
+| `raw` (frame evidence, no model) | Validated | Used for all raw benchmark measurements; no VLM/STT latency included |
+| `openai-compatible` VLM (`/chat/completions`, base64 data URLs) | Validated against in-process mock server and real `llama-server` (build 12211, CUDA package) serving SmolVLM-500M-Instruct-Q8_0 + mmproj-Q8_0 with `-ngl 99` | Real run used RTX 4050 GPU offload (CUDA0 listed; llama-server shown as GPU compute process). Other models/servers (vLLM, LM Studio, Qwen-VL, llava) not run |
+| whisper.cpp-compatible STT (`POST /inference`) | Validated against in-process mock server, real `whisper-server.exe` b5907 CPU build (`whisper-bin-x64.zip`) with `ggml-base.en-q5_1.bin`, and local `benchmarks/tools/parakeet_stt_server.py` wrapping NVIDIA Parakeet TDT 0.6B v3 INT8 via sherpa-onnx CPU (4 threads) | Real whisper.cpp server run: 5 segments, WER 0.0, median 4029.7 ms `transcribe` wall (3 runs), 3998.4 ms raw-frames `observe` wall; see `benchmarks/reports/real/whisper-server-validation.json`. Whisper server ran on CPU (4 threads) |
+| OpenAI-style STT (`POST /v1/audio/transcriptions`, multipart) | Validated against in-process mock server | Real OpenAI-style STT model/endpoint not validated: whisper.cpp `whisper-server` b5907 returned 404 for this route, so the OpenAI branch has mock coverage only. A duplicate multipart `file` text field in that branch was removed on 2026-12-15 |
+| Native in-process VLM / STT (llama.cpp FFI, ONNX, etc.) | Not implemented in beta | No model auto-download; no mandatory Python |
+| TensorRT / OpenVINO / other accelerators | Not implemented | No hardware acceleration validated |
+
+Environment variables: `OPENVISION_HOME`, `OPENVISION_VLM_BASE_URL`,
+`OPENVISION_VLM_MODEL`, `OPENVISION_VLM_API_KEY`, `OPENVISION_STT_URL`,
+`OPENVISION_STT_MODEL`.
+
+## Hardware / acceleration
+
+| Hardware path | Status | Notes |
+|---------------|--------|-------|
+| CPU decode via external FFmpeg | Validated | All benchmark runs used CPU FFmpeg decode |
+| NVIDIA CUDA GPU (VLM inference) | Validated externally for one configuration | `llama-server` with SmolVLM-500M-Instruct-Q8_0 ran with CUDA offload on RTX 4050 Laptop (6140 MiB); the Rust runtime itself still has no in-process CUDA kernels |
+| NVIDIA CUDA GPU (media decode) | Not validated | FFmpeg CPU decode used in all reported runs; `doctor` lists possible hwaccels but no hardware-decode run was recorded |
+| FFmpeg hardware decode flags (`-d/--device`, `--raw-frames`) | Flag plumbed for device selection | Hardware decode itself not benchmarked or validated |
+| Apple Metal / VideoToolbox, Intel QSV, VAAPI | Not tested | |
+
+## Security and privacy
+
+| Item | Status |
+|------|--------|
+| Local files only in native runtime | Validated |
+| Localhost bind default; non-loopback requires bearer token | Implemented and checked by `validate_bind`; default path tested |
+| Remote URL ingestion in server | Rejected (`NOT_SUPPORTED`) |
+| Secrets in logs/output | Not printed; API keys read from env or config, never echoed in JSON output |
+| Dependency licenses | MIT/Apache-2.0 style crates plus `rusqlite` bundled SQLite (public domain); FFmpeg is external under its own build license; no third-party media fixtures redistributed |
+
+## Real-model validation run (2026-12-15)
+
+Two real local models were exercised end-to-end through the native release binary, with the harness and raw outputs committed under `benchmarks/tools/` and `benchmarks/reports/real/`:
+
+- **VLM:** `ggml-org/SmolVLM-500M-Instruct-GGUF` (`SmolVLM-500M-Instruct-Q8_0.gguf` + `mmproj-SmolVLM-500M-Instruct-Q8_0.gguf`) served by `C:\Users\michi\tools\llama.cpp\bin\llama-server.exe` build 12211, CUDA 12.4 package, `-ngl 99`, `-c 4096`, on `127.0.0.1:8080/v1`.
+- **STT (Parakeet harness):** `models/parakeet-tdt-0.6b-v3-int8` served on `127.0.0.1:8081` by `benchmarks/tools/parakeet_stt_server.py` (sherpa-onnx CPU provider, 4 threads), implementing both whisper.cpp `/inference` and OpenAI-style `/v1/audio/transcriptions`.
+- **STT (whisper.cpp binary):** `C:\Users\michi\tools\whisper.cpp\b5907\Release\whisper-server.exe` (release `b5907`, asset `whisper-bin-x64.zip`, CPU build) with `ggml-base.en-q5_1.bin` (SHA-256 `4baf70dd0d7c4247ba2b81fafd9c01005ac77c2f9ef064e00dcf195d0e2fdd2f`) on `127.0.0.1:8082`, `-t 4`, no Python wrapper.
+- **Fixture:** `benchmarks/fixtures/spoken_slides.mp4`, a pre-generated committed synthetic fixture (English narration + FFmpeg video), 16.89 s, 640x360, three timed colored boxes at 2 s / 6 s / 11 s and known English transcript. Scenario/ground truth: `benchmarks/scenarios/spoken-slides.json`.
+
+Measured results (full details in `docs/benchmark-methodology.md` and `benchmarks/reports/legacy-baseline.json`):
+
+| Check | Result |
+|-------|--------|
+| Native full `observe` (real VLM + real STT, 3 runs) | median 6066.8 ms wall (runs 6091.2, 6066.8, 4176.1); 6 VLM calls, 1 STT call, 6 frames from 34 decoded, 97.7% coverage |
+| Critical event recall (selected frame at red/green/blue times) | 3/3 (1.0) native default selection; 3/3 in equal-evidence forced-timestamp run |
+| VLM visual keyword match on event frames (red, green, blue) | 3/3 on the recorded run (small 500M model; frame 0 produced a hallucinated UI description, so this is not a general accuracy result) |
+| STT WER vs reference transcript | 0.0 (32/32 tokens after casefold and number-word normalization; raw had "2/6/11" for "two/six/eleven") |
+| Legacy Python default observe on same fixture (no `--no-diarize`) | 73392.7 ms, 1 frame, 0% coverage, 0/3 recall; diarization stage attempted to require a Hugging Face token |
+| Legacy Python `observe --no-diarize` | 29626.0 ms, 1 frame, 0% coverage, 0/3 recall, STT WER 0.0 (4 segments) |
+| Legacy Python `transcribe` (Parakeet, 4 timed runs) | 8102.2, 19712.3, 25965.6, 22132.2 ms (median 20922.25 ms; cold in-process model load + variance under concurrent servers) |
+| Native `transcribe` via warm HTTP server (3 runs) | 3405.4, 3325.5, 3048.8 ms (median 3325.5 ms), WER 0.0, 1 segment returned by harness |
+| Native `transcribe` against real `whisper-server.exe` b5907 + `ggml-base.en-q5_1.bin` (3 runs) | 5668.6, 3647.0, 4029.7 ms (median 4029.7 ms), 5 timestamped segments, WER 0.0 (32/32 tokens), exit 0 |
+| Native `observe --raw-frames` with real whisper.cpp STT | 3998.4 ms wall, transcription stage 3426.4 ms (1 call, backend `whisper-server`), 5 audio segments, WER 0.0; quality report `quality-whisper-server-observe.json` |
+| Equal-evidence VLM observe (forced timestamps 0,2,6,11; 4 frames; `--max-tokens 256`; 3 runs) | legacy median 1674.1 ms (first run 13281.3 ms) vs native median 1901.9 ms (1774.0/1901.9/1913.0); both 3/3 recall; tokens legacy 1699 vs native 1184 on last run |
+| Default-selection VLM observe on spoken fixture (no transcription) | legacy 10533.2 ms, 1 frame, 0/3 recall; native 2922.2 ms, 6 frames, 3/3 recall |
+
+Interpretation constraints:
+
+- The native runtime is clearly faster on raw media extraction and selects event-bearing frames where the legacy default misses them on these synthetic fixtures; on warm equal-evidence forced-timestamp VLM calls the native client was slightly slower than legacy (different prompts and token counts), so no blanket VLM speedup claim is made.
+- Legacy first runs were several times slower than warm runs (model/server warmup), and legacy transcribe timings varied widely under concurrent local servers; medians with ranges are reported rather than a single cherry-picked number.
+- The real VLM validation covers one small 500M model via llama.cpp; stronger vision models, `ask` with a real VLM, multi-image batching, and long/real-world videos are not validated.
+- The Parakeet STT validation used a local HTTP harness (1 whole-clip segment); the whisper.cpp validation used the real `whisper-server.exe` binary (5 sentence segments). OpenAI hosted STT and the OpenAI-style `/v1/audio/transcriptions` route were not validated against a real server.
+- No real-model validation was run on Linux or macOS. `docs/architecture/overview.md` ADR-003/ADR-008 still apply to the in-process adapters and automated tests.
+
+## CI and release packaging
+
+- `.github/workflows/test.yml` now runs a `rust` matrix job on `ubuntu-latest`
+  (linux-x64), `windows-latest` (windows-x64) and `macos-latest` (macos-arm64):
+  installs FFmpeg, runs `cargo test --locked --all-targets`, builds
+  `cargo build --release --locked`, and smoke-tests the release binary
+  (`--version`, `doctor --json`, `status --json`, raw-frames `observe` on
+  `benchmarks/fixtures/static_slide.mp4`).
+- `.github/workflows/release.yml` adds a `native` job with the same test/smoke
+  steps plus artifact packaging: `openvision-<cargo-version>-<target>.tar.gz`
+  (Linux/macOS) or `.zip` (Windows) containing the binary, `README.md`,
+  `LICENSE` and a per-archive `SHA256SUMS.txt`. On `v*` tags a
+  `release-assets` job combines archives into a single `SHA256SUMS.txt` and
+  attaches them to the GitHub release. Existing Python wheel/PyPI jobs remain.
+- Locally verified on Windows x86_64: the smoke commands above, and the
+  Windows packaging layout (archive + `SHA256SUMS.txt` containing the actual
+  `openvision.exe` SHA-256). The workflow files pass YAML parsing, but the CI
+  jobs themselves were not executed on GitHub in this session.

@@ -1,0 +1,139 @@
+{
+  "summary": "To the left of the object, there is a smaller, dark-colored object that appears to be a smaller, rectangular prism or cube. This object is positioned in the center of the image and is oriented vertically, with its top edge slightly tilted to the left. The object is not illuminated, and its surface is not visible, making it appear as a solid dark color.\n\nTo the right of the object, there is a smaller, dark-colored object that appears to be a smaller, rectangular prism or cube. This object is positioned in the center of the image and is oriented vertically, with its top edge slightly tilted to the left. The object is not illuminated, and its surface is not visible, making it appear as a solid dark color.\n\nIn the background, there is a dark-colored, rectangular object that appears to be a large, rectangular prism or cube. This object is positioned in the center of the image and is oriented vertically, with its top edge slightly tilted to the left. The object is not illuminated, and its surface is not visible, making it appear as a solid dark color.\n\nIn the background, there is a dark-colored, rectangular object that appears to be a large, rectangular prism or cube. This object is positioned in the center of the image and is oriented vertically, with its top edge slightly tilted to the left. The object is not illuminated, and its surface is not visible, making it appear as a solid dark color.\n\nIn the background, there is a dark-colored, rectangular object that appears to be a large, rectangular prism or cube. This object is positioned in the center of the image and is oriented vertically, with its top edge slightly tilted to the left. The object is not illuminated, and its surface is not visible, making it appear as a solid dark color.\n\nIn the background, there is a dark-colored, rectangular object that appears to be a large, rectangular prism or cube. This object is positioned in the center of the image and is oriented vertically, with its top edge slightly tilted to the left. The object is not illuminated, and its surface is not visible, making it appear as a solid dark color.\n\nIn the background, there is a dark-colored, rectangular object that appears to be a large, rectangular prism or cube. This object is positioned in the center of the image and is oriented vertically, with its top edge slightly tilted to the left. The object is not illuminated, and its surface is not visible, making it appear as a solid dark color.\n\nIn the background, there is a dark-colored, rectangular object that appears to be a large, rectangular prism or cube. This object is positioned in the center of the image and is oriented vertically, with its top edge slightly tilted to the left. The object is not illuminated, and its surface is not visible, making it appear as a solid dark color.\n\nIn the background, there is a dark-colored, rectangular object that appears to be a large, rectangular prism or cube. This object is positioned in the center of the image and is oriented vertically, with its top edge slightly tilted to the left. The object is not illuminated, and its surface is not visible, making it appear as a solid dark color.\n\nIn the background, there is a dark-colored, rectangular object that appears to be a large, rectangular prism or cube. This object is positioned in the center of the image and is oriented vertically, with its top edge slightly tilted to the left. The object is not illuminated, and its surface is not visible, making it appear as a solid dark color.\n\nIn the background, there is a dark-colored, rectangular object that appears to be a large, rectangular prism or cube. This object is positioned in the center of the image and is oriented vertically, with its top edge slightly tilted to the left. The object is not illuminated, and its surface is not visible, making it appear as a solid dark color.\n\nIn the background, there is a dark-colored, rectangular object that appears to be a large, rectangular prism or cube. This object is positioned in the center of the image and is oriented vertically, with its top edge slightly tilted to the left. The object is not illuminated, and its surface is not visible, making it appear as a solid dark color.\n\nIn the background, there is a dark-colored, rectangular object that appears to be a large, rectangular prism or cube. This object is positioned in the center of the image and is oriented vertically, with its top edge slightly tilted to the left. The object is not illuminated, and its surface is not visible, making it appear as a solid dark color.\n\nIn the background, there is a dark-colored, rectangular object that appears to be a large, rectangular prism or cube. This object is positioned in the center of the image and is oriented vertically, with its top edge slightly tilted to the left. The object is not illuminated,",
+  "timeline": [
+    {
+      "time_seconds": 0.0,
+      "timestamp": "00:00",
+      "observation": "The image depicts a dark, monochromatic background with a subtle gradient from black to dark blue. The gradient is uniform throughout the image, creating a sense of depth and depth of field. The overall tone of the image is calm and serene, with no visible signs of motion or distraction.\n\nIn the foreground, there is a single, large, dark-colored object that appears to be a large, rectangular prism or cube. The object is positioned in the center of the image and is oriented vertically, with its top edge slightly tilted to the left. The object is not illuminated, and its surface is not visible, making it appear as a solid dark color.\n\nTo the left of the object, there is a smaller, dark-colored object that is also positioned vertically but slightly to the left of the larger object. This smaller object is also not illuminated and appears to be a solid dark color.\n\nThe background of the image is dark, with a gradient that transitions from black at the top to dark blue at the bottom. The gradient is uniform throughout the image, creating a sense of depth and depth of field. The dark background helps to focus the viewer's attention on the objects in the foreground.\n\nThe image does not contain any text, logos, or other visual elements that would distract from the main subject. The overall composition of the image is simple and minimalist, with the focus on the dark-colored objects and their relative positions.\n\nBased on the description, a pure text model can answer questions related to the image, such as identifying the objects, their positions, and the overall composition. For example, if the question is \"What is the object in the foreground?\" the model can answer \"a large, dark-colored object.\"",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\legacy-baseline-home\\runs\\20261215_173542_0e1b4ece8eb62d90\\frames\\frame_0000.jpg",
+      "speaker": null,
+      "modality": "visual",
+      "boxes": []
+    },
+    {
+      "time_seconds": 0.0,
+      "timestamp": "00:00",
+      "observation": "[SPEECH] Open Vision Local Speech Test The red box appears at 2 seconds.",
+      "frame_path": null,
+      "speaker": null,
+      "modality": "audio",
+      "boxes": []
+    },
+    {
+      "time_seconds": 4.223,
+      "timestamp": "00:04",
+      "observation": "[SPEECH] The green box appears at 6 seconds.",
+      "frame_path": null,
+      "speaker": null,
+      "modality": "audio",
+      "boxes": []
+    },
+    {
+      "time_seconds": 8.446,
+      "timestamp": "00:08",
+      "observation": "[SPEECH] A blue box appears at 11 seconds.",
+      "frame_path": null,
+      "speaker": null,
+      "modality": "audio",
+      "boxes": []
+    },
+    {
+      "time_seconds": 12.669,
+      "timestamp": "00:12",
+      "observation": "[SPEECH] This recording verifies the transcription pipeline.",
+      "frame_path": null,
+      "speaker": null,
+      "modality": "audio",
+      "boxes": []
+    }
+  ],
+  "entities": [
+    "2."
+  ],
+  "artifacts_dir": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\legacy-baseline-home\\runs\\20261215_173542_0e1b4ece8eb62d90",
+  "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\spoken_slides.mp4",
+  "confidence": "medium",
+  "tokens": {
+    "prompt_tokens": 583,
+    "completion_tokens": 1385,
+    "reasoning_tokens": 0,
+    "total_tokens": 1968
+  },
+  "raw_frames": null,
+  "audio_segments": [
+    {
+      "start": 0.0,
+      "end": 4.223,
+      "text": "Open Vision Local Speech Test The red box appears at 2 seconds.",
+      "confidence": 1.0,
+      "speaker": ""
+    },
+    {
+      "start": 4.223,
+      "end": 8.446,
+      "text": "The green box appears at 6 seconds.",
+      "confidence": 1.0,
+      "speaker": ""
+    },
+    {
+      "start": 8.446,
+      "end": 12.669,
+      "text": "A blue box appears at 11 seconds.",
+      "confidence": 1.0,
+      "speaker": ""
+    },
+    {
+      "start": 12.669,
+      "end": 16.892,
+      "text": "This recording verifies the transcription pipeline.",
+      "confidence": 1.0,
+      "speaker": ""
+    }
+  ],
+  "segmentation": {
+    "status": "skipped",
+    "reason": "disabled by mode/options",
+    "frames_processed": 0,
+    "objects": []
+  },
+  "stages": {
+    "visual": {
+      "status": "completed",
+      "frames": 1
+    },
+    "transcription": {
+      "status": "completed"
+    },
+    "diarization": {
+      "status": "failed",
+      "reason": "Token is required (`token=True`), but no token found. You need to provide a token or be logged in to Hugging Face with `hf auth login` or `huggingface_hub.login`. See https://huggingface.co/settings/tokens."
+    },
+    "segmentation": {
+      "status": "skipped",
+      "reason": "disabled by mode/options",
+      "frames_processed": 0
+    },
+    "grounding": {
+      "status": "skipped",
+      "reason": "not requested"
+    },
+    "memory": {
+      "status": "completed",
+      "source": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\spoken_slides.mp4",
+      "fingerprint": "aec9b804bfe5b92f3f82efa69a2d4e77bdcbb6f4cb6fe068db31dfca4ab7975b",
+      "chunks": 1,
+      "sections": 1,
+      "speakers": [],
+      "database": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\legacy-baseline-home\\runs\\runs.db"
+    }
+  },
+  "duration_seconds": 16.866666666666667,
+  "sampling": {
+    "frames": 1,
+    "duration_seconds": 16.866666666666667,
+    "sampled_start_seconds": 0.0,
+    "sampled_end_seconds": 0.0,
+    "sampled_span_seconds": 0.0,
+    "coverage_percent": 0.0
+  }
+}

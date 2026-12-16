@@ -1,0 +1,545 @@
+{
+  "schema_version": "2.0",
+  "generated_at": "2026-12-15T23:32:28Z",
+  "host": {
+    "platform": "win32",
+    "python": "3.12.10",
+    "native": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\target\\release\\openvision.exe",
+    "vlm_server": "llama-server (SmolVLM-500M-Instruct-Q8_0 + mmproj-Q8_0)",
+    "vlm_endpoint": "http://127.0.0.1:8080/v1",
+    "vlm_model": "smolvlm",
+    "stt_server": "benchmarks/tools/parakeet_stt_server.py (sherpa-onnx Parakeet TDT 0.6B v3 INT8, CPU)",
+    "stt_endpoint": "http://127.0.0.1:8081",
+    "stt_model": "parakeet-tdt-0.6b-v3-int8",
+    "repeats": 3
+  },
+  "raw_observe_no_model": {
+    "screen_recording.mp4": {
+      "legacy": {
+        "wall_ms": [
+          17893.9,
+          1696.3,
+          1920.9
+        ],
+        "median_wall_ms": 1920.9,
+        "frames": 1,
+        "coverage_percent": 0.0
+      },
+      "native": {
+        "wall_ms": [
+          1674.9,
+          1021.6,
+          1093.1
+        ],
+        "median_wall_ms": 1093.1,
+        "frames": 5,
+        "coverage_percent": 97.5
+      }
+    },
+    "static_slide.mp4": {
+      "legacy": {
+        "wall_ms": [
+          15328.5,
+          2074.9,
+          2336.7
+        ],
+        "median_wall_ms": 2336.7,
+        "frames": 1,
+        "coverage_percent": 0.0
+      },
+      "native": {
+        "wall_ms": [
+          1209.7,
+          1051.9,
+          1060.2
+        ],
+        "median_wall_ms": 1060.2,
+        "frames": 3,
+        "coverage_percent": 96.7
+      }
+    },
+    "rotated_phone.mp4": {
+      "legacy": {
+        "wall_ms": [
+          15725.6,
+          2938.6,
+          2464.8
+        ],
+        "median_wall_ms": 2938.6,
+        "frames": 1,
+        "coverage_percent": 0.0
+      },
+      "native": {
+        "wall_ms": [
+          601.2,
+          529.2,
+          552.4
+        ],
+        "median_wall_ms": 552.4,
+        "frames": 3,
+        "coverage_percent": 95.0
+      }
+    },
+    "vfr_capture.mp4": {
+      "legacy": {
+        "wall_ms": [
+          16207.6,
+          2415.1,
+          2036.5
+        ],
+        "median_wall_ms": 2415.1,
+        "frames": 1,
+        "coverage_percent": 0.0
+      },
+      "native": {
+        "wall_ms": [
+          612.9,
+          660.3,
+          687.7
+        ],
+        "median_wall_ms": 660.3,
+        "frames": 5,
+        "coverage_percent": 97.2
+      }
+    },
+    "silent_clip.mp4": {
+      "legacy": {
+        "wall_ms": [
+          10777.5,
+          1840.6,
+          1855.1
+        ],
+        "median_wall_ms": 1855.1,
+        "frames": 1,
+        "coverage_percent": 0.0
+      },
+      "native": {
+        "wall_ms": [
+          1117.1,
+          598.2,
+          585.3
+        ],
+        "median_wall_ms": 598.2,
+        "frames": 6,
+        "coverage_percent": 93.8
+      }
+    },
+    "still.png": {
+      "legacy": {
+        "wall_ms": [
+          9422.1,
+          9235.1,
+          9183.4
+        ],
+        "median_wall_ms": 9235.1,
+        "frames": 0,
+        "coverage_percent": null
+      },
+      "native": {
+        "wall_ms": [
+          961.6,
+          125.8,
+          131.4
+        ],
+        "median_wall_ms": 131.4,
+        "frames": 1,
+        "coverage_percent": 0.0
+      }
+    }
+  },
+  "equal_evidence_vlm": {
+    "command_legacy": "python -m openvision observe spoken_slides.mp4 --no-transcribe --timestamps 0,2,6,11 --max-tokens 256 --json",
+    "command_native": "openvision observe spoken_slides.mp4 --no-transcribe --timestamps 0,2,6,11 --max-frames 4 --max-tokens 256 --json",
+    "legacy": {
+      "wall_ms": [
+        13281.3,
+        1674.1,
+        1665.5
+      ],
+      "median_wall_ms": 1674.1,
+      "frames": 4,
+      "tokens": {
+        "prompt_tokens": 1151,
+        "completion_tokens": 548,
+        "reasoning_tokens": 0,
+        "total_tokens": 1699
+      },
+      "visual_calls": 4,
+      "visual_duration_ms": null,
+      "timings": null,
+      "quality": {
+        "events": [
+          {
+            "id": "red_box",
+            "critical": true,
+            "recalled": true,
+            "matching_timestamps": [
+              2.0,
+              6.0,
+              11.0
+            ]
+          },
+          {
+            "id": "green_box",
+            "critical": true,
+            "recalled": true,
+            "matching_timestamps": [
+              6.0,
+              11.0
+            ]
+          },
+          {
+            "id": "blue_box",
+            "critical": true,
+            "recalled": true,
+            "matching_timestamps": [
+              11.0
+            ]
+          }
+        ],
+        "critical_total": 3,
+        "critical_recalled": 3,
+        "critical_event_recall": 1.0
+      }
+    },
+    "native": {
+      "wall_ms": [
+        1774.0,
+        1901.9,
+        1913.0
+      ],
+      "median_wall_ms": 1901.9,
+      "frames": 4,
+      "tokens": {
+        "prompt_tokens": 809,
+        "completion_tokens": 375,
+        "reasoning_tokens": 0,
+        "total_tokens": 1184
+      },
+      "visual_calls": 4,
+      "visual_duration_ms": 1241.5,
+      "timings": {
+        "decode_select_ms": 529.3,
+        "inference_ms": 1241.5,
+        "probe_ms": 110.4,
+        "total_ms": 1885.1
+      },
+      "quality": {
+        "events": [
+          {
+            "id": "red_box",
+            "critical": true,
+            "recalled": true,
+            "matching_timestamps": [
+              2.0,
+              6.0,
+              11.0
+            ]
+          },
+          {
+            "id": "green_box",
+            "critical": true,
+            "recalled": true,
+            "matching_timestamps": [
+              6.0,
+              11.0
+            ]
+          },
+          {
+            "id": "blue_box",
+            "critical": true,
+            "recalled": true,
+            "matching_timestamps": [
+              11.0
+            ]
+          }
+        ],
+        "critical_total": 3,
+        "critical_recalled": 3,
+        "critical_event_recall": 1.0
+      }
+    }
+  },
+  "default_selection_vlm": {
+    "command_legacy": "python -m openvision observe spoken_slides.mp4 --no-transcribe --json",
+    "command_native": "openvision observe spoken_slides.mp4 --no-transcribe --json",
+    "legacy": {
+      "wall_ms": 10533.2,
+      "frames": 1,
+      "coverage_percent": 0.0,
+      "tokens": {
+        "prompt_tokens": 573,
+        "completion_tokens": 536,
+        "reasoning_tokens": 0,
+        "total_tokens": 1109
+      },
+      "visual_calls": 1,
+      "selected_timestamps": [
+        0.0
+      ],
+      "quality": {
+        "events": [
+          {
+            "id": "red_box",
+            "critical": true,
+            "recalled": false,
+            "matching_timestamps": []
+          },
+          {
+            "id": "green_box",
+            "critical": true,
+            "recalled": false,
+            "matching_timestamps": []
+          },
+          {
+            "id": "blue_box",
+            "critical": true,
+            "recalled": false,
+            "matching_timestamps": []
+          }
+        ],
+        "critical_total": 3,
+        "critical_recalled": 0,
+        "critical_event_recall": 0.0
+      }
+    },
+    "native": {
+      "wall_ms": 2922.2,
+      "frames": 6,
+      "coverage_percent": 97.7,
+      "tokens": {
+        "prompt_tokens": 1214,
+        "completion_tokens": 514,
+        "reasoning_tokens": 0,
+        "total_tokens": 1728
+      },
+      "visual_calls": 6,
+      "selected_timestamps": [
+        0.0,
+        2.0,
+        6.0,
+        8.5,
+        11.0,
+        16.5
+      ],
+      "quality": {
+        "events": [
+          {
+            "id": "red_box",
+            "critical": true,
+            "recalled": true,
+            "matching_timestamps": [
+              2.0,
+              6.0,
+              8.5
+            ]
+          },
+          {
+            "id": "green_box",
+            "critical": true,
+            "recalled": true,
+            "matching_timestamps": [
+              6.0,
+              8.5,
+              11.0
+            ]
+          },
+          {
+            "id": "blue_box",
+            "critical": true,
+            "recalled": true,
+            "matching_timestamps": [
+              11.0,
+              16.5
+            ]
+          }
+        ],
+        "critical_total": 3,
+        "critical_recalled": 3,
+        "critical_event_recall": 1.0
+      }
+    }
+  },
+  "full_observe_real_vlm_stt": {
+    "command": "openvision observe spoken_slides.mp4 --provider openai-compatible --base-url ... --model smolvlm [STT via OPENVISION_STT_URL] --json",
+    "wall_ms": [
+      6091.2,
+      6066.8,
+      4176.1
+    ],
+    "median_wall_ms": 6066.8,
+    "frames": 6,
+    "coverage_percent": 97.7,
+    "tokens": {
+      "prompt_tokens": 1214,
+      "completion_tokens": 134,
+      "reasoning_tokens": 0,
+      "total_tokens": 1348
+    },
+    "visual_calls": 6,
+    "visual_duration_ms": 3323.1,
+    "stt_calls": 1,
+    "stt_duration_ms": 3322.8,
+    "stt_text": "Open Vision Local Speech Test The red box appears at 2 seconds. The green box appears at 6 seconds. A blue box appears at 11 seconds. This recording verifies the transcription pipeline.",
+    "timings": {
+      "decode_select_ms": 625.6,
+      "inference_ms": 3323.1,
+      "probe_ms": 173.6,
+      "total_ms": 4129.1
+    },
+    "quality": {
+      "events": [
+        {
+          "id": "red_box",
+          "critical": true,
+          "recalled": true,
+          "matching_timestamps": [
+            2.0,
+            6.0,
+            8.5
+          ]
+        },
+        {
+          "id": "green_box",
+          "critical": true,
+          "recalled": true,
+          "matching_timestamps": [
+            6.0,
+            8.5,
+            11.0
+          ]
+        },
+        {
+          "id": "blue_box",
+          "critical": true,
+          "recalled": true,
+          "matching_timestamps": [
+            11.0,
+            16.5
+          ]
+        }
+      ],
+      "critical_total": 3,
+      "critical_recalled": 3,
+      "critical_event_recall": 1.0
+    },
+    "note": "Persistent local VLM (llama-server with CUDA build, CPU/GPU placement not asserted) and persistent Parakeet HTTP server; VLM and STT stages overlapped."
+  },
+  "legacy_full_observe_once": {
+    "command": "python -m openvision observe spoken_slides.mp4 --json",
+    "wall_ms": 73392.7,
+    "frames": 1,
+    "coverage_percent": 0.0,
+    "tokens": {
+      "prompt_tokens": 583,
+      "completion_tokens": 1385,
+      "reasoning_tokens": 0,
+      "total_tokens": 1968
+    },
+    "visual_calls": 1,
+    "stt_calls": null,
+    "stt_text": "Open Vision Local Speech Test The red box appears at 2 seconds.",
+    "selected_timestamps": [
+      0.0
+    ],
+    "quality": {
+      "events": [
+        {
+          "id": "red_box",
+          "critical": true,
+          "recalled": false,
+          "matching_timestamps": []
+        },
+        {
+          "id": "green_box",
+          "critical": true,
+          "recalled": false,
+          "matching_timestamps": []
+        },
+        {
+          "id": "blue_box",
+          "critical": true,
+          "recalled": false,
+          "matching_timestamps": []
+        }
+      ],
+      "critical_total": 3,
+      "critical_recalled": 0,
+      "critical_event_recall": 0.0
+    },
+    "note": "Default legacy run without --no-diarize; diarization stage failed requesting a Hugging Face token (not configured), wall time includes that attempt."
+  },
+  "legacy_full_observe_nodiarize_once": {
+    "command": "python -m openvision observe spoken_slides.mp4 --no-diarize --json",
+    "wall_ms": 29626.0,
+    "frames": 1,
+    "coverage_percent": 0.0,
+    "tokens": {
+      "prompt_tokens": 581,
+      "completion_tokens": 477,
+      "reasoning_tokens": 0,
+      "total_tokens": 1058
+    },
+    "visual_calls": 1,
+    "stt_segments": 4,
+    "stt_text": "Open Vision Local Speech Test The red box appears at 2 seconds. The green box appears at 6 seconds. A blue box appears at 11 seconds. This recording verifies the transcription pipeline.",
+    "selected_timestamps": [
+      0.0
+    ],
+    "quality": {
+      "events": [
+        {
+          "id": "red_box",
+          "critical": true,
+          "recalled": false,
+          "matching_timestamps": []
+        },
+        {
+          "id": "green_box",
+          "critical": true,
+          "recalled": false,
+          "matching_timestamps": []
+        },
+        {
+          "id": "blue_box",
+          "critical": true,
+          "recalled": false,
+          "matching_timestamps": []
+        }
+      ],
+      "critical_total": 3,
+      "critical_recalled": 0,
+      "critical_event_recall": 0.0
+    },
+    "note": "Legacy cold process; transcription loads Parakeet in-process; default diarization skipped via --no-diarize."
+  },
+  "stt_transcribe_comparison": {
+    "fixture": "benchmarks/fixtures/spoken_slides.mp4",
+    "model": "nvidia/parakeet-tdt-0.6b-v3-int8 via sherpa-onnx (CPU, 4 threads)",
+    "native_http_adapter": {
+      "wall_ms": [
+        3405.4,
+        3325.5,
+        3048.8
+      ],
+      "median_wall_ms": 3325.5,
+      "output": "benchmarks/reports/real/transcribe-parakeet.json",
+      "segments": 1,
+      "wer": 0.0,
+      "note": "warmer persistent STT server; single whole-clip segment returned by local harness"
+    },
+    "legacy_in_process": {
+      "wall_ms": [
+        8102.2,
+        19712.3,
+        25965.6,
+        22132.2
+      ],
+      "median_wall_ms": 20922.25,
+      "output": "benchmarks/reports/real/transcribe-parakeet-legacy.json",
+      "segments": 4,
+      "note": "Cold Python process loads Parakeet model per invocation; high run-to-run variance observed under concurrent local servers (8.1-26.0 s)."
+    }
+  },
+  "vlm_server_note": "llama-server.exe build 12211 (Windows CUDA 12.4 package) serving SmolVLM-500M-Instruct-Q8_0 + mmproj-Q8_0 at 127.0.0.1:8080 with -ngl 99. --list-devices reports CUDA0 (RTX 4050 Laptop, 6140 MiB) and nvidia-smi lists llama-server as a GPU compute process (~963 MiB GPU memory used overall at idle), so the recorded VLM run used GPU offload on that single GPU; broader GPU/backend comparison was not benchmarked. Parakeet STT ran on CPU (4 threads, sherpa-onnx CPU provider)."
+}

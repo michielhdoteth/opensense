@@ -1,3 +1,6 @@
+# Rust build output (native 2.0 runtime)
+/target/
+
 # Python
 __pycache__/
 *.py[cod]
