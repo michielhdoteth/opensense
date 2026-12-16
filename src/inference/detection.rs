@@ -139,10 +139,11 @@ pub async fn detect_image(
     model_path: &Path,
     image: &RgbImage,
     threshold: f32,
+    device: &str,
 ) -> OvResult<Vec<Detection>> {
     let (width, height) = image.dimensions();
     let (tensor, geometry) = detector_input(image)?;
-    let session = backend.session(model_path, "cpu", 0).await?;
+    let session = backend.session(model_path, device, 0).await?;
     let mut session = session.lock().await;
     let input = Tensor::from_array((
         [1usize, 3, INPUT_SIZE as usize, INPUT_SIZE as usize],

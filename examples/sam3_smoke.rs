@@ -25,7 +25,7 @@ async fn main() -> OvResult<()> {
         .map_err(|e| OvError::media_error(format!("{source}: {e}")))?
         .to_rgb8();
 
-    let model = Sam3Model::new("models/sam3");
+    let model = Sam3Model::new("models/sam3", "cpu");
     for prompt in &prompts {
         let started = std::time::Instant::now();
         let detections = model.segment_text(&image, prompt).await?;

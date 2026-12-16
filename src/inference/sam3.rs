@@ -96,6 +96,7 @@ pub struct Sam3TextEmbedding {
 pub struct Sam3Model {
     backend: OnnxBackend,
     models_dir: PathBuf,
+    device: String,
     images: Mutex<HashMap<String, Arc<Sam3ImageEmbedding>>>,
     texts: Mutex<HashMap<String, Arc<Sam3TextEmbedding>>>,
 }
@@ -144,10 +145,11 @@ fn extract_bool(outputs: &ort::session::SessionOutputs<'_>, name: &str) -> OvRes
 }
 
 impl Sam3Model {
-    pub fn new(models_dir: impl Into<PathBuf>) -> Self {
+    pub fn new(models_dir: impl Into<PathBuf>, device: impl Into<String>) -> Self {
         Sam3Model {
             backend: OnnxBackend::new(3),
             models_dir: models_dir.into(),
+            device: device.into(),
             images: Mutex::new(HashMap::new()),
             texts: Mutex::new(HashMap::new()),
         }
@@ -194,7 +196,7 @@ impl Sam3Model {
 
         let vision = self
             .backend
-            .session(&self.models_dir.join(IMAGE_GRAPH), "cpu", 0)
+            .session(&self.models_dir.join(IMAGE_GRAPH), &self.device, 0)
             .await?;
         let mut vision = vision.lock().await;
         let input = Tensor::from_array(([3usize, IMAGE_SIZE as usize, IMAGE_SIZE as usize], chw))
@@ -229,7 +231,7 @@ impl Sam3Model {
         let ids = encode_text(&tokenizer, prompt)?;
         let language = self
             .backend
-            .session(&self.models_dir.join(LANGUAGE_GRAPH), "cpu", 0)
+            .session(&self.models_dir.join(LANGUAGE_GRAPH), &self.device, 0)
             .await?;
         let mut language = language.lock().await;
         let tokens = Tensor::from_array(([1usize, ids.len()], ids))
@@ -267,7 +269,7 @@ impl Sam3Model {
 
         let decoder = self
             .backend
-            .session(&self.models_dir.join(DECODER_GRAPH), "cpu", 0)
+            .session(&self.models_dir.join(DECODER_GRAPH), &self.device, 0)
             .await?;
         let mut decoder = decoder.lock().await;
         let make_f32 = |value: &Owned| -> OvResult<Tensor<f32>> {

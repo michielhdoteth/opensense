@@ -20,6 +20,12 @@ default = []
 # Optional ONNX Runtime backend for native segmentation/grounding/diarization.
 # Uses load-dynamic so the default build has no ONNX Runtime dependency.
 onnx = ["dep:ort", "dep:tokenizers"]
+# Optional ONNX Runtime execution providers. Each implies `onnx`; the CPU
+# provider stays as a fallback. They only take effect when the loaded ONNX
+# Runtime library was built with the matching provider.
+onnx-cuda = ["onnx", "ort/cuda"]
+onnx-directml = ["onnx", "ort/directml"]
+onnx-coreml = ["onnx", "ort/coreml"]
 # Native speaker diarization through the sherpa-onnx C API.
 diarize = ["dep:sherpa-onnx"]
 tokenizers = ["dep:tokenizers"]

@@ -541,6 +541,7 @@ async fn observe_core(
                     &model_path,
                     &image,
                     0.25,
+                    &cfg.device,
                 )
                 .await
                 {

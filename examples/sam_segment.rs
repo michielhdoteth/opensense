@@ -22,6 +22,7 @@ async fn main() -> OvResult<()> {
         "models/mobile-sam/encoder.onnx",
         "models/mobile-sam/decoder.onnx",
         2,
+        "cpu",
     );
     let embedding = model.embed(&image).await?;
     let center = [(width as f32 / 2.0, height as f32 / 2.0, true)];

@@ -522,6 +522,11 @@ struct SegmentArgs {
     /// Force one decoder mask (0-3) instead of the default selection rule
     #[arg(long, value_name = "INDEX")]
     mask_index: Option<usize>,
+    /// ONNX Runtime device for native inference: auto, cpu, or an
+    /// accelerator compiled in through the `onnx-cuda`/`onnx-directml`/
+    /// `onnx-coreml` features
+    #[arg(long, short = 'd', default_value = "auto")]
+    device: String,
     #[arg(long)]
     json: bool,
 }
@@ -1405,6 +1410,7 @@ async fn cmd_segment(args: SegmentArgs, globals: GlobalOpts) -> OvResult<i32> {
                 &[(0.0, args.path.clone(), image)],
                 &prompt,
                 &out_dir,
+                &args.device,
                 args.json,
             )
             .await;
@@ -1417,7 +1423,7 @@ async fn cmd_segment(args: SegmentArgs, globals: GlobalOpts) -> OvResult<i32> {
             .decoder
             .clone()
             .unwrap_or_else(|| "models/mobile-sam/decoder.onnx".to_string());
-        let model = crate::inference::sam::SamModel::new(encoder, decoder, 2);
+        let model = crate::inference::sam::SamModel::new(encoder, decoder, 2, &args.device);
         let embedding = match model.embed(&image).await {
             Ok(e) => e,
             Err(e) => return Ok(print_error(&e, args.json)),
@@ -1495,6 +1501,7 @@ async fn run_sam3_on_frames(
     frames: &[(f64, String, image::RgbImage)],
     prompt: &str,
     out_dir: &Path,
+    device: &str,
     json_mode: bool,
 ) -> OvResult<i32> {
     if prompt.trim().is_empty() {
@@ -1503,7 +1510,7 @@ async fn run_sam3_on_frames(
             json_mode,
         ));
     }
-    let model = crate::inference::sam3::Sam3Model::new(sam3_models_dir());
+    let model = crate::inference::sam3::Sam3Model::new(sam3_models_dir(), device);
     let mut results: Vec<Value> = Vec::new();
     for (timestamp, frame_path, image) in frames {
         let detections = match model.segment_text(image, prompt).await {
@@ -1584,7 +1591,7 @@ async fn segment_video(
         .decoder
         .clone()
         .unwrap_or_else(|| "models/mobile-sam/decoder.onnx".to_string());
-    let model = crate::inference::sam::SamModel::new(encoder, decoder, 2);
+    let model = crate::inference::sam::SamModel::new(encoder, decoder, 2, &args.device);
 
     let sink: Arc<dyn EventSink> = Arc::new(NullSink::new(uuid::Uuid::new_v4().to_string()));
     let observed = match observe(cfg, &args.path, sink, CancellationToken::new()).await {
@@ -1607,7 +1614,7 @@ async fn segment_video(
             }
         }
         let prompt = args.prompt.clone().unwrap_or_default();
-        return run_sam3_on_frames(&loaded, &prompt, &out_dir, args.json).await;
+        return run_sam3_on_frames(&loaded, &prompt, &out_dir, &args.device, args.json).await;
     }
     for frame in &frames {
         let path = &frame.path;

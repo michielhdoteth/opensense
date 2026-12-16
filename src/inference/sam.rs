@@ -47,6 +47,7 @@ pub struct SamModel {
     backend: OnnxBackend,
     encoder: PathBuf,
     decoder: PathBuf,
+    device: String,
 }
 
 fn bilinear(src: &[f32], sw: usize, sh: usize, dw: usize, dh: usize) -> Vec<f32> {
@@ -112,11 +113,17 @@ fn bbox_from_mask(mask: &[u8], width: u32, height: u32) -> Option<[f32; 4]> {
 }
 
 impl SamModel {
-    pub fn new(encoder: impl Into<PathBuf>, decoder: impl Into<PathBuf>, max_sessions: usize) -> Self {
+    pub fn new(
+        encoder: impl Into<PathBuf>,
+        decoder: impl Into<PathBuf>,
+        max_sessions: usize,
+        device: impl Into<String>,
+    ) -> Self {
         SamModel {
             backend: OnnxBackend::new(max_sessions),
             encoder: encoder.into(),
             decoder: decoder.into(),
+            device: device.into(),
         }
     }
 
@@ -151,7 +158,7 @@ impl SamModel {
             STD.map(|s| s / 255.0),
         )?;
 
-        let session = self.backend.session(&self.encoder, "cpu", 0).await?;
+        let session = self.backend.session(&self.encoder, &self.device, 0).await?;
         let mut session = session.lock().await;
         let tensor = Tensor::from_array((
             [1usize, 3, INPUT_SIZE as usize, INPUT_SIZE as usize],
@@ -209,7 +216,7 @@ impl SamModel {
         coords.extend([0.0, 0.0, -1.0]);
         let n = points.len();
 
-        let session = self.backend.session(&self.decoder, "cpu", 0).await?;
+        let session = self.backend.session(&self.decoder, &self.device, 0).await?;
         let mut session = session.lock().await;
         let embedding_tensor = Tensor::from_array(([1usize, 256, 64, 64], embedding.embedding.clone()))
             .map_err(|e| OvError::backend_error(format!("Could not build SAM embedding tensor: {e}")))?;
@@ -306,7 +313,7 @@ mod tests {
 
     #[tokio::test]
     async fn missing_models_report_config_errors() {
-        let model = SamModel::new("missing-encoder.onnx", "missing-decoder.onnx", 1);
+        let model = SamModel::new("missing-encoder.onnx", "missing-decoder.onnx", 1, "cpu");
         let image = RgbImage::new(2, 2);
         let err = model.embed(&image).await.unwrap_err();
         assert_eq!(err.code, "INVALID_CONFIG");
