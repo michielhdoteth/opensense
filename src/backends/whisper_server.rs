@@ -37,11 +37,11 @@ impl WhisperServerBackend {
             .connect_timeout(Duration::from_secs(5))
             .build()
             .map_err(|e| OvError::backend_error(format!("Failed to build HTTP client: {e}")))?;
-        let timeout_ms = std::env::var("OPENSE_STT_TIMEOUT_MS")
+        let timeout_ms = std::env::var("OPENSENSE_STT_TIMEOUT_MS")
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(300_000);
-        let model = std::env::var("OPENSE_STT_MODEL").unwrap_or_else(|_| "whisper-1".into());
+        let model = std::env::var("OPENSENSE_STT_MODEL").unwrap_or_else(|_| "whisper-1".into());
         Ok(WhisperServerBackend { base_url: base, client, timeout_ms, model })
     }
 

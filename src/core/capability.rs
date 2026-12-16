@@ -83,7 +83,7 @@ pub struct BackendStatus {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CapabilityReport {
     pub schema_version: String,
-    pub opense_version: String,
+    pub opensense_version: String,
     pub hardware: HardwareReport,
     pub tools: Vec<ToolReport>,
     pub selected_device: String,
@@ -308,7 +308,7 @@ pub fn probe_capabilities(ffmpeg: Option<&str>, ffprobe: Option<&str>, requested
 
     CapabilityReport {
         schema_version: crate::core::events::SCHEMA_VERSION.to_string(),
-        opense_version: env!("CARGO_PKG_VERSION").to_string(),
+        opensense_version: env!("CARGO_PKG_VERSION").to_string(),
         hardware: HardwareReport {
             os,
             arch,
@@ -338,44 +338,44 @@ pub fn probe_capabilities(ffmpeg: Option<&str>, ffprobe: Option<&str>, requested
             BackendStatus {
                 name: "openai-compatible VLM".into(),
                 kind: "vlm".into(),
-                configured: std::env::var("OPENSE_VLM_BASE_URL").map(|v| !v.trim().is_empty()).unwrap_or(false),
-                status: if std::env::var("OPENSE_VLM_BASE_URL").map(|v| !v.trim().is_empty()).unwrap_or(false) {
+                configured: std::env::var("OPENSENSE_VLM_BASE_URL").map(|v| !v.trim().is_empty()).unwrap_or(false),
+                status: if std::env::var("OPENSENSE_VLM_BASE_URL").map(|v| !v.trim().is_empty()).unwrap_or(false) {
                     "unverified".into()
                 } else {
                     "not_configured".into()
                 },
-                endpoint: std::env::var("OPENSE_VLM_BASE_URL").ok(),
-                note: Some("Set OPENSE_VLM_BASE_URL to a llama.cpp/LM Studio/vLLM compatible server".into()),
+                endpoint: std::env::var("OPENSENSE_VLM_BASE_URL").ok(),
+                note: Some("Set OPENSENSE_VLM_BASE_URL to a llama.cpp/LM Studio/vLLM compatible server".into()),
             },
             BackendStatus {
                 name: "whisper.cpp server".into(),
                 kind: "stt".into(),
-                configured: std::env::var("OPENSE_STT_URL").map(|v| !v.trim().is_empty()).unwrap_or(false),
-                status: if std::env::var("OPENSE_STT_URL").map(|v| !v.trim().is_empty()).unwrap_or(false) {
+                configured: std::env::var("OPENSENSE_STT_URL").map(|v| !v.trim().is_empty()).unwrap_or(false),
+                status: if std::env::var("OPENSENSE_STT_URL").map(|v| !v.trim().is_empty()).unwrap_or(false) {
                     "unverified".into()
                 } else {
                     "not_configured".into()
                 },
-                endpoint: std::env::var("OPENSE_STT_URL").ok(),
-                note: Some("Set OPENSE_STT_URL to a whisper.cpp server endpoint".into()),
+                endpoint: std::env::var("OPENSENSE_STT_URL").ok(),
+                note: Some("Set OPENSENSE_STT_URL to a whisper.cpp server endpoint".into()),
             },
             managed_backend_status(
                 "local-managed VLM",
                 "vlm",
-                "OPENSE_LLAMA_SERVER",
+                "OPENSENSE_LLAMA_SERVER",
                 "llama-server",
                 "VLM",
                 local_models.counts.vlm,
-                "Add GGUF weights + mmproj to OPENSE_MODEL_DIRS or a local cache (see `opense models`).",
+                "Add GGUF weights + mmproj to OPENSENSE_MODEL_DIRS or a local cache (see `opensense models`).",
             ),
             managed_backend_status(
                 "local-managed STT",
                 "stt",
-                "OPENSE_WHISPER_SERVER",
+                "OPENSENSE_WHISPER_SERVER",
                 "whisper-server",
                 "whisper",
                 local_models.counts.whisper,
-                "Add a whisper.cpp ggml model to OPENSE_MODEL_DIRS or a local cache (see `opense models`).",
+                "Add a whisper.cpp ggml model to OPENSENSE_MODEL_DIRS or a local cache (see `opensense models`).",
             ),
         ],
         acceleration_matrix: matrix,

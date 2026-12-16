@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use tokio_util::sync::CancellationToken;
 
 use crate::core::capability::probe_capabilities;
-use crate::core::config::{opense_home, DeviceChoice, RuntimeConfig};
+use crate::core::config::{opensense_home, DeviceChoice, RuntimeConfig};
 use crate::core::error::{OvError, OvResult};
 use crate::core::events::{EventSink, JsonlSink, NullSink};
 use crate::core::types::{format_timestamp, parse_time, ObserveResult, TimelineEntry};
@@ -25,7 +25,7 @@ use crate::server::{serve, validate_bind, ServerOptions};
 
 #[derive(Debug, Parser)]
 #[command(
-    name = "opense",
+    name = "opensense",
     about = "Self-hosted, privacy-first AI vision tool for CLI and agents",
     disable_version_flag = true,
     arg_required_else_help = true
@@ -153,7 +153,7 @@ struct ObserveArgs {
     transcribe: bool,
     #[arg(long)]
     no_transcribe: bool,
-    /// STT provider: auto (OPENSE_STT_URL) or local-managed (launch whisper-server on a discovered model)
+    /// STT provider: auto (OPENSENSE_STT_URL) or local-managed (launch whisper-server on a discovered model)
     #[arg(long)]
     stt_provider: Option<String>,
     #[arg(long)]
@@ -259,7 +259,7 @@ struct AskArgs {
 struct TranscribeArgs {
     /// Path to video or audio file
     path: String,
-    /// STT provider: auto (OPENSE_STT_URL) or local-managed (launch whisper-server on a discovered model)
+    /// STT provider: auto (OPENSENSE_STT_URL) or local-managed (launch whisper-server on a discovered model)
     #[arg(long, short = 'p', default_value = "auto")]
     provider: String,
     #[arg(long, short = 'l')]
@@ -564,8 +564,8 @@ pub async fn run() -> i32 {
         model_dirs: cli.model_dir.clone(),
     };
     if cli.version {
-        let home = opense_home();
-        println!("opense {}", crate::VERSION);
+        let home = opensense_home();
+        println!("opensense {}", crate::VERSION);
         println!("home: {}", home.display());
         println!("observations: {}", home.join("observations").display());
         println!("downloads: {}", home.join("downloads").display());
@@ -664,7 +664,7 @@ async fn cmd_doctor(args: DoctorArgs, globals: GlobalOpts) -> OvResult<i32> {
         print_json(&report);
         return Ok(0);
     }
-    println!("OpenSense {} ({})", report.opense_version, report.schema_version);
+    println!("OpenSense {} ({})", report.opensense_version, report.schema_version);
     println!("OS: {} / {}  cores: {}", report.hardware.os, report.hardware.arch, report.hardware.logical_cores);
     if let Some(ram) = report.hardware.available_ram_mb {
         println!("Available RAM: {} MB", ram);
@@ -712,20 +712,20 @@ async fn resolve_input_path(
     }
     let cfg = globals.config().with_env();
     let opts = crate::media::download::DownloadOptions {
-        ytdlp: std::env::var("OPENSE_YTDLP")
+        ytdlp: std::env::var("OPENSENSE_YTDLP")
             .ok()
             .filter(|v| !v.trim().is_empty()),
         allowed_schemes: cfg.media.allowed_url_schemes.clone(),
         max_bytes: cfg.media.max_download_bytes,
         cookies: cookies.map(str::to_string).or_else(|| {
-            std::env::var("OPENSE_COOKIES")
+            std::env::var("OPENSENSE_COOKIES")
                 .ok()
                 .filter(|v| !v.trim().is_empty())
         }),
         cookies_from_browser: cookies_from_browser
             .map(str::to_string)
             .or_else(|| {
-                std::env::var("OPENSE_COOKIES_FROM_BROWSER")
+                std::env::var("OPENSENSE_COOKIES_FROM_BROWSER")
                     .ok()
                     .filter(|v| !v.trim().is_empty())
             }),
@@ -904,7 +904,7 @@ fn build_observe_config(args: &ObserveArgs, globals: &GlobalOpts) -> OvResult<Ru
     if let Some(v) = &args.stt_provider {
         cfg.stt_provider = v.clone();
     }
-    cfg.stt_model = std::env::var("OPENSE_STT_MODEL")
+    cfg.stt_model = std::env::var("OPENSENSE_STT_MODEL")
         .ok()
         .filter(|v| !v.trim().is_empty());
     if let Some(v) = &args.artifacts_dir {
@@ -1127,7 +1127,7 @@ fn display_observe_human(result: &ObserveResult) {
 }
 
 fn save_observation_ledger(source: &str, result: &ObserveResult) -> OvResult<PathBuf> {
-    let dir = opense_home().join("observations");
+    let dir = opensense_home().join("observations");
     std::fs::create_dir_all(&dir).map_err(|e| OvError::io(e.to_string()))?;
     let stem = Path::new(source)
         .file_stem()
@@ -1468,12 +1468,12 @@ async fn cmd_segment(args: SegmentArgs, globals: GlobalOpts) -> OvResult<i32> {
 
 #[cfg(feature = "onnx")]
 fn sam3_models_dir() -> PathBuf {
-    std::env::var("OPENSE_SAM3_MODELS_DIR")
+    std::env::var("OPENSENSE_SAM3_MODELS_DIR")
         .ok()
         .filter(|v| !v.trim().is_empty())
         .map(PathBuf::from)
         .unwrap_or_else(|| {
-            crate::core::config::opense_home()
+            crate::core::config::opensense_home()
                 .join("models")
                 .join("sam3")
         })
@@ -1868,7 +1868,7 @@ async fn cmd_transcribe(mut args: TranscribeArgs, globals: GlobalOpts) -> OvResu
     cfg.stt_provider = args.provider.clone();
     if let Some(m) = &args.model {
         cfg.stt_model = Some(m.clone());
-        std::env::set_var("OPENSE_STT_MODEL", m);
+        std::env::set_var("OPENSENSE_STT_MODEL", m);
     }
     let window_start = match &args.from {
         Some(v) => match parse_time(v) {
@@ -2027,7 +2027,7 @@ async fn cmd_memory(args: MemoryArgs, globals: GlobalOpts) -> OvResult<i32> {
                 return Ok(0);
             }
             if hits.is_empty() {
-                println!("No matching memory intervals. Run `opense observe VIDEO --memory` for higher visual coverage and transcript indexing.");
+                println!("No matching memory intervals. Run `opensense observe VIDEO --memory` for higher visual coverage and transcript indexing.");
                 return Ok(0);
             }
             for hit in &hits {
@@ -2067,7 +2067,7 @@ async fn cmd_memory(args: MemoryArgs, globals: GlobalOpts) -> OvResult<i32> {
                 return Ok(0);
             }
             if nodes.is_empty() {
-                println!("No memory found for this source. Run `opense observe VIDEO --memory` first.");
+                println!("No memory found for this source. Run `opensense observe VIDEO --memory` first.");
                 return Ok(0);
             }
             let source = nodes
@@ -2192,7 +2192,7 @@ async fn cmd_memory(args: MemoryArgs, globals: GlobalOpts) -> OvResult<i32> {
                 return Ok(0);
             }
             if notes.is_empty() {
-                println!("No agent notes yet. Write one with: opense memory note VIDEO \"...\" --at 1:23");
+                println!("No agent notes yet. Write one with: opensense memory note VIDEO \"...\" --at 1:23");
                 return Ok(0);
             }
             for note in &notes {
@@ -2240,7 +2240,7 @@ async fn cmd_memory(args: MemoryArgs, globals: GlobalOpts) -> OvResult<i32> {
                 return Ok(0);
             }
             if sources.is_empty() {
-                println!("No indexed videos yet. Run `opense observe VIDEO --memory` to analyze and index one.");
+                println!("No indexed videos yet. Run `opensense observe VIDEO --memory` to analyze and index one.");
                 return Ok(0);
             }
             println!("Indexed Videos");
@@ -2404,7 +2404,7 @@ async fn cmd_install(args: InstallArgs, globals: GlobalOpts) -> OvResult<i32> {
                     state
                 );
             }
-            println!("Install with: opense install <size>");
+            println!("Install with: opensense install <size>");
         }
         return Ok(0);
     }
@@ -2589,7 +2589,7 @@ async fn cmd_benchmark(args: BenchmarkArgs, globals: GlobalOpts) -> OvResult<i32
 
 async fn cmd_status(args: StatusArgs, globals: GlobalOpts) -> OvResult<i32> {
     let cfg = globals.config();
-    let home = opense_home();
+    let home = opensense_home();
     let paths = json!({
         "home": home.to_string_lossy(),
         "observations": home.join("observations").to_string_lossy(),
@@ -2682,7 +2682,7 @@ async fn cmd_status(args: StatusArgs, globals: GlobalOpts) -> OvResult<i32> {
 
 async fn cmd_observations(args: ObservationsArgs, globals: GlobalOpts) -> OvResult<i32> {
     let _ = globals;
-    let dir = opense_home().join("observations");
+    let dir = opensense_home().join("observations");
     let action = args.action.trim().to_ascii_lowercase();
     let name = args.name.or(args.positional_name);
     match action.as_str() {

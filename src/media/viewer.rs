@@ -1,6 +1,6 @@
 //! Self-contained HTML viewer for observation artifacts.
 //!
-//! Ports the legacy `opense.core.viewer` behavior without OpenCV: saved
+//! Ports the legacy `opensense.core.viewer` behavior without OpenCV: saved
 //! JPEG keyframes are embedded as base64 data URIs alongside the summary and
 //! transcript, producing one portable `viewer.html` file.
 

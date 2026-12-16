@@ -5,8 +5,8 @@
   "synthetic": true,
   "description": "Deterministic malformed input: a valid-looking MP4 ftyp header followed by 192 bytes of garbage; ffprobe reports a missing moov atom.",
   "commands": [
-    "opense probe benchmarks/fixtures/corrupted.mp4 --json",
-    "opense observe benchmarks/fixtures/corrupted.mp4 --raw-frames --json"
+    "opensense probe benchmarks/fixtures/corrupted.mp4 --json",
+    "opensense observe benchmarks/fixtures/corrupted.mp4 --raw-frames --json"
   ],
   "annotations": {
     "events": [],

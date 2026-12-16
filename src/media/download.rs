@@ -9,14 +9,14 @@
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use crate::core::config::opense_home;
+use crate::core::config::opensense_home;
 use crate::core::error::{OvError, OvResult};
 use crate::media::tool::{resolve_tool, run_with_timeout};
 use crate::memory::fingerprint::content_key;
 
 #[derive(Debug, Clone)]
 pub struct DownloadOptions {
-    /// Override path to the `yt-dlp` executable (`OPENSE_YTDLP`).
+    /// Override path to the `yt-dlp` executable (`OPENSENSE_YTDLP`).
     pub ytdlp: Option<String>,
     /// Allowed URL schemes (lowercase).
     pub allowed_schemes: Vec<String>,
@@ -27,7 +27,7 @@ pub struct DownloadOptions {
     /// Browser name to read cookies from (chrome, firefox, edge, safari).
     pub cookies_from_browser: Option<String>,
     pub timeout_ms: u64,
-    /// Override the download cache root (defaults to `$OPENSE_HOME/downloads`).
+    /// Override the download cache root (defaults to `$OPENSENSE_HOME/downloads`).
     pub download_dir: Option<PathBuf>,
 }
 
@@ -133,7 +133,7 @@ pub async fn download_url(url: &str, opts: &DownloadOptions) -> OvResult<Downloa
     let root = opts
         .download_dir
         .clone()
-        .unwrap_or_else(|| opense_home().join("downloads"));
+        .unwrap_or_else(|| opensense_home().join("downloads"));
     let work_dir = root.join(&key[..16]);
     std::fs::create_dir_all(&work_dir).map_err(|e| OvError::io(e.to_string()))?;
     let template = work_dir.join("source.%(ext)s");

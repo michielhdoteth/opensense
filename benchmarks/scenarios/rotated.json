@@ -20,9 +20,9 @@
     "estimated_processing_cost": "low"
   },
   "commands": [
-    "opense probe benchmarks/fixtures/rotated_phone.mp4 --json",
-    "opense observe benchmarks/fixtures/rotated_phone.mp4 --raw-frames --no-transcribe --json",
-    "opense benchmark --scenario rotated --mode balanced --repeats 5 --json"
+    "opensense probe benchmarks/fixtures/rotated_phone.mp4 --json",
+    "opensense observe benchmarks/fixtures/rotated_phone.mp4 --raw-frames --no-transcribe --json",
+    "opensense benchmark --scenario rotated --mode balanced --repeats 5 --json"
   ],
   "annotations": {
     "events": [

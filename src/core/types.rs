@@ -1,6 +1,6 @@
 //! Wire-compatible data types.
 //!
-//! Field names mirror the legacy Python Pydantic models (see `opense/models.py`)
+//! Field names mirror the legacy Python Pydantic models (see `opensense/models.py`)
 //! so existing JSON consumers keep working. New fields are additive and default
 //! when absent.
 
@@ -321,8 +321,8 @@ pub struct ObserveResult {
     pub cached: Option<bool>,
 }
 
-/// Result of a single image observation (`opense observe IMAGE` /
-/// `opense ask IMAGE QUESTION`), matching legacy `ImageResult`.
+/// Result of a single image observation (`opensense observe IMAGE` /
+/// `opensense ask IMAGE QUESTION`), matching legacy `ImageResult`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ImageResult {
     pub description: String,

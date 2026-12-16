@@ -196,8 +196,8 @@ fn choose_vlm_model(report: &ModelDiscoveryReport, selector: Option<&str>) -> Ov
         .ok_or_else(|| {
             OvError::backend_unavailable(
                 "No local VLM model with a paired mmproj/projector was found. Put GGUF weights \
-                 and the projector in OPENSE_MODEL_DIRS, ~/.opense/models, or an LM \
-                 Studio/llama.cpp cache (see `opense models`).",
+                 and the projector in OPENSENSE_MODEL_DIRS, ~/.opensense/models, or an LM \
+                 Studio/llama.cpp cache (see `opensense models`).",
             )
         })?;
     vlm_from_model(m)
@@ -261,8 +261,8 @@ fn choose_whisper_model(
         .ok_or_else(|| {
             OvError::backend_unavailable(
                 "No local whisper.cpp model (ggml-*.bin) was found. Put a model in \
-                 OPENSE_MODEL_DIRS, ~/.opense/models, or a whisper.cpp cache (see \
-                 `opense models`).",
+                 OPENSENSE_MODEL_DIRS, ~/.opensense/models, or a whisper.cpp cache (see \
+                 `opensense models`).",
             )
         })?;
     whisper_from_model(m)
@@ -385,7 +385,7 @@ fn log_tail(path: &Path) -> String {
 }
 
 fn startup_timeout() -> Duration {
-    let ms = std::env::var("OPENSE_SIDECAR_STARTUP_TIMEOUT_MS")
+    let ms = std::env::var("OPENSENSE_SIDECAR_STARTUP_TIMEOUT_MS")
         .ok()
         .and_then(|v| v.parse::<u64>().ok())
         .filter(|v| *v >= 1000)
@@ -697,7 +697,7 @@ async fn spawn_sidecar(
 ) -> OvResult<ManagedSidecar> {
     let endpoint = format!("http://127.0.0.1:{port}");
     let log_path = std::env::temp_dir().join(format!(
-        "opense-{kind}-{}-{port}.log",
+        "opensense-{kind}-{}-{port}.log",
         std::process::id()
     ));
     let log_file = File::create(&log_path).map_err(|e| {
@@ -747,7 +747,7 @@ async fn start_vlm_sidecar(
             model.id
         ))
     })?;
-    let binary = resolve_binary("OPENSE_LLAMA_SERVER", "llama-server", "VLM")?;
+    let binary = resolve_binary("OPENSENSE_LLAMA_SERVER", "llama-server", "VLM")?;
     let port = free_loopback_port()?;
     let ctx = model.context_length.unwrap_or(4096).clamp(512, 32_768);
     let args = llama_server_args(&model.path, &projector, port, ctx, threads_from(cfg), &cfg.device);
@@ -760,7 +760,7 @@ async fn start_whisper_sidecar(
     cfg: &RuntimeConfig,
     cancel: &CancellationToken,
 ) -> OvResult<ManagedSidecar> {
-    let binary = resolve_binary("OPENSE_WHISPER_SERVER", "whisper-server", "STT")?;
+    let binary = resolve_binary("OPENSENSE_WHISPER_SERVER", "whisper-server", "STT")?;
     let port = free_loopback_port()?;
     let args = whisper_server_args(&model.path, port, threads_from(cfg), &cfg.device);
     let model_id = model.id.clone();
@@ -981,7 +981,7 @@ mod tests {
                     model_path: PathBuf::from("models/b.gguf"),
                     endpoint: "http://127.0.0.1:19002".into(),
                     child: None,
-                    log_path: std::env::temp_dir().join("opense-test-b.log"),
+                    log_path: std::env::temp_dir().join("opensense-test-b.log"),
                 },
             );
             guard.insert(
@@ -992,7 +992,7 @@ mod tests {
                     model_path: PathBuf::from("models/a.gguf"),
                     endpoint: "http://127.0.0.1:19001".into(),
                     child: None,
-                    log_path: std::env::temp_dir().join("opense-test-a.log"),
+                    log_path: std::env::temp_dir().join("opensense-test-a.log"),
                 },
             );
         }

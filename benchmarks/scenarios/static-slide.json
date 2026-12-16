@@ -17,9 +17,9 @@
     "estimated_processing_cost": "low"
   },
   "commands": [
-    "opense probe benchmarks/fixtures/static_slide.mp4 --json",
-    "opense observe benchmarks/fixtures/static_slide.mp4 --raw-frames --no-transcribe --json",
-    "opense benchmark --scenario static-slide --mode balanced --repeats 5 --json"
+    "opensense probe benchmarks/fixtures/static_slide.mp4 --json",
+    "opensense observe benchmarks/fixtures/static_slide.mp4 --raw-frames --no-transcribe --json",
+    "opensense benchmark --scenario static-slide --mode balanced --repeats 5 --json"
   ],
   "annotations": {
     "events": [],

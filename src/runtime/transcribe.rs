@@ -77,7 +77,7 @@ async fn transcribe_core(
         crate::sidecar::prepare_managed_sidecars(&mut cfg, &cancel).await?;
     let Some(backend) = resolve_stt(&cfg) else {
         return Err(OvError::backend_unavailable(
-            "No STT endpoint configured. Set OPENSE_STT_URL to a whisper.cpp-compatible server \
+            "No STT endpoint configured. Set OPENSENSE_STT_URL to a whisper.cpp-compatible server \
              (or an OpenAI-compatible .../v1 base URL).",
         ));
     };

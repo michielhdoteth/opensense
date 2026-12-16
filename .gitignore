@@ -29,7 +29,7 @@ env/
 # OpenSense runtime (root-level data only; keep src/media and src/memory tracked)
 /runs/
 /memory/
-opense_test_output.json
+opensense_test_output.json
 .firecrawl/
 
 # Model files (downloaded on first use)

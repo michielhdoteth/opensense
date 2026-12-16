@@ -16,10 +16,10 @@
     "estimated_processing_cost": "low"
   },
   "commands": [
-    "opense observe benchmarks/fixtures/spoken_slides.mp4 --raw-frames --json",
-    "opense transcribe benchmarks/fixtures/spoken_slides.mp4 --json",
-    "opense observe benchmarks/fixtures/spoken_slides.mp4 --provider openai-compatible --base-url http://127.0.0.1:8080/v1 --model smolvlm --json",
-    "python -m opense observe benchmarks/fixtures/spoken_slides.mp4 --json"
+    "opensense observe benchmarks/fixtures/spoken_slides.mp4 --raw-frames --json",
+    "opensense transcribe benchmarks/fixtures/spoken_slides.mp4 --json",
+    "opensense observe benchmarks/fixtures/spoken_slides.mp4 --provider openai-compatible --base-url http://127.0.0.1:8080/v1 --model smolvlm --json",
+    "python -m opensense observe benchmarks/fixtures/spoken_slides.mp4 --json"
   ],
   "annotations": {
     "events": [

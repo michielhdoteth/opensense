@@ -17,9 +17,9 @@
     "estimated_processing_cost": "low"
   },
   "commands": [
-    "opense probe benchmarks/fixtures/screen_recording.mp4 --json",
-    "opense observe benchmarks/fixtures/screen_recording.mp4 --raw-frames --no-transcribe --json",
-    "opense benchmark --scenario screen-recording --mode balanced --repeats 5 --json"
+    "opensense probe benchmarks/fixtures/screen_recording.mp4 --json",
+    "opensense observe benchmarks/fixtures/screen_recording.mp4 --raw-frames --no-transcribe --json",
+    "opensense benchmark --scenario screen-recording --mode balanced --repeats 5 --json"
   ],
   "annotations": {
     "events": [

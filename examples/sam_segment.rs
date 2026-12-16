@@ -6,8 +6,8 @@
 
 use std::path::PathBuf;
 
-use opense::core::error::OvResult;
-use opense::inference::sam::SamModel;
+use opensense::core::error::OvResult;
+use opensense::inference::sam::SamModel;
 
 #[tokio::main]
 async fn main() -> OvResult<()> {
@@ -15,7 +15,7 @@ async fn main() -> OvResult<()> {
         .nth(1)
         .unwrap_or_else(|| "benchmarks/fixtures/still.png".to_string());
     let image = image::open(&source)
-        .map_err(|e| opense::core::error::OvError::media_error(format!("{source}: {e}")))?
+        .map_err(|e| opensense::core::error::OvError::media_error(format!("{source}: {e}")))?
         .to_rgb8();
     let (width, height) = image.dimensions();
     let model = SamModel::new(
@@ -29,12 +29,12 @@ async fn main() -> OvResult<()> {
     let mask = model.segment(&embedding, &center).await?;
 
     let out_dir = PathBuf::from(".workspace").join("sam");
-    std::fs::create_dir_all(&out_dir).map_err(|e| opense::core::error::OvError::io(e.to_string()))?;
+    std::fs::create_dir_all(&out_dir).map_err(|e| opensense::core::error::OvError::io(e.to_string()))?;
     let mask_path = out_dir.join("mask_center.png");
     let gray = image::GrayImage::from_raw(mask.width, mask.height, mask.mask.iter().map(|v| v * 255).collect())
-        .ok_or_else(|| opense::core::error::OvError::io("could not build mask image"))?;
+        .ok_or_else(|| opensense::core::error::OvError::io("could not build mask image"))?;
     gray.save(&mask_path)
-        .map_err(|e| opense::core::error::OvError::io(e.to_string()))?;
+        .map_err(|e| opensense::core::error::OvError::io(e.to_string()))?;
 
     println!("image: {width}x{height}");
     println!("mask: {}", mask_path.display());

@@ -1,7 +1,7 @@
-//! Native `opense` executable.
+//! Native `opensense` executable.
 
 #[tokio::main]
 async fn main() {
-    let code = opense::cli::run().await;
+    let code = opensense::cli::run().await;
     std::process::exit(code);
 }

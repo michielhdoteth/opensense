@@ -1,18 +1,18 @@
 [package]
-name = "opense"
+name = "opensense"
 description = "Local-first multimodal perception runtime for AI agents (OpenSense 2.0)"
 version = "2.0.0"
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/michielhdoteth/opense"
-default-run = "opense"
+repository = "https://github.com/michielhdoteth/opensense"
+default-run = "opensense"
 
 [lib]
-name = "opense"
+name = "opensense"
 path = "src/lib.rs"
 
 [[bin]]
-name = "opense"
+name = "opensense"
 path = "src/main.rs"
 
 [[example]]

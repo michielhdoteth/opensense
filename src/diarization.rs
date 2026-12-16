@@ -12,7 +12,7 @@ use sherpa_onnx::{
     FastClusteringConfig, OfflineSpeakerDiarization, OfflineSpeakerDiarizationConfig,
 };
 
-use crate::core::config::opense_home;
+use crate::core::config::opensense_home;
 use crate::core::error::{OvError, OvResult};
 use crate::media::audio::{extract_audio_wav, AudioOptions};
 
@@ -45,11 +45,11 @@ pub struct DiarizationOptions {
 
 /// Conventional local model directory under the OpenSense home.
 pub fn default_models_dir() -> PathBuf {
-    opense_home().join("models").join("diarization")
+    opensense_home().join("models").join("diarization")
 }
 
 /// Default segmentation and embedding model paths, overridable with
-/// `OPENSE_DIARIZATION_SEGMENTATION_MODEL` / `..._EMBEDDING_MODEL`.
+/// `OPENSENSE_DIARIZATION_SEGMENTATION_MODEL` / `..._EMBEDDING_MODEL`.
 pub fn resolve_default_models() -> (PathBuf, PathBuf) {
     let dir = default_models_dir();
     let read = |key: &str| {
@@ -58,11 +58,11 @@ pub fn resolve_default_models() -> (PathBuf, PathBuf) {
             .filter(|v| !v.trim().is_empty())
             .map(PathBuf::from)
     };
-    let segmentation = read("OPENSE_DIARIZATION_SEGMENTATION_MODEL").unwrap_or_else(|| {
+    let segmentation = read("OPENSENSE_DIARIZATION_SEGMENTATION_MODEL").unwrap_or_else(|| {
         dir.join("sherpa-onnx-pyannote-segmentation-3-0")
             .join("model.onnx")
     });
-    let embedding = read("OPENSE_DIARIZATION_EMBEDDING_MODEL")
+    let embedding = read("OPENSENSE_DIARIZATION_EMBEDDING_MODEL")
         .unwrap_or_else(|| dir.join("nemo_en_titanet_small.onnx"));
     (segmentation, embedding)
 }

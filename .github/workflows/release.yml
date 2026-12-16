@@ -65,11 +65,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export OPENSE_HOME="$RUNNER_TEMP/opense-home"
-          ./target/release/opense --version
-          ./target/release/opense doctor --json > "$RUNNER_TEMP/doctor.json"
-          ./target/release/opense status --json > "$RUNNER_TEMP/status.json"
-          ./target/release/opense observe benchmarks/fixtures/static_slide.mp4 --raw-frames --no-transcribe --json --force > "$RUNNER_TEMP/observe.json"
+          export OPENSENSE_HOME="$RUNNER_TEMP/opensense-home"
+          ./target/release/opensense --version
+          ./target/release/opensense doctor --json > "$RUNNER_TEMP/doctor.json"
+          ./target/release/opensense status --json > "$RUNNER_TEMP/status.json"
+          ./target/release/opensense observe benchmarks/fixtures/static_slide.mp4 --raw-frames --no-transcribe --json --force > "$RUNNER_TEMP/observe.json"
           grep -q '"schema_version": "2.0"' "$RUNNER_TEMP/doctor.json"
           grep -q '"schema_version": "2.0"' "$RUNNER_TEMP/observe.json"
           grep -q '"summary": "Raw frames extracted: 3 frames from static_slide.mp4"' "$RUNNER_TEMP/observe.json"
@@ -80,14 +80,14 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $env:OPENSE_HOME = Join-Path $env:RUNNER_TEMP "opense-home"
-          & .\target\release\opense.exe --version
-          if ($LASTEXITCODE -ne 0) { throw "opense --version failed" }
-          $doctor = & .\target\release\opense.exe doctor --json | ConvertFrom-Json
+          $env:OPENSENSE_HOME = Join-Path $env:RUNNER_TEMP "opensense-home"
+          & .\target\release\opensense.exe --version
+          if ($LASTEXITCODE -ne 0) { throw "opensense --version failed" }
+          $doctor = & .\target\release\opensense.exe doctor --json | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or $doctor.schema_version -ne "2.0") { throw "doctor smoke failed" }
-          $status = & .\target\release\opense.exe status --json | ConvertFrom-Json
+          $status = & .\target\release\opensense.exe status --json | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or $null -eq $status.providers) { throw "status smoke failed" }
-          $obs = & .\target\release\opense.exe observe benchmarks\fixtures\static_slide.mp4 --raw-frames --no-transcribe --json --force | ConvertFrom-Json
+          $obs = & .\target\release\opensense.exe observe benchmarks\fixtures\static_slide.mp4 --raw-frames --no-transcribe --json --force | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or $obs.schema_version -ne "2.0") { throw "observe smoke failed" }
           if ($obs.summary -ne "Raw frames extracted: 3 frames from static_slide.mp4") { throw "unexpected observe summary: $($obs.summary)" }
 
@@ -97,16 +97,16 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
-          NAME="opense-${VERSION}-${{ matrix.target }}"
+          NAME="opensense-${VERSION}-${{ matrix.target }}"
           mkdir -p "dist-native/$NAME"
-          cp target/release/opense "dist-native/$NAME/"
+          cp target/release/opensense "dist-native/$NAME/"
           cp README.md LICENSE "dist-native/$NAME/"
           (
             cd "dist-native/$NAME"
             if command -v sha256sum >/dev/null 2>&1; then
-              sha256sum opense > SHA256SUMS.txt
+              sha256sum opensense > SHA256SUMS.txt
             else
-              shasum -a 256 opense > SHA256SUMS.txt
+              shasum -a 256 opensense > SHA256SUMS.txt
             fi
           )
           tar -czf "dist-native/${NAME}.tar.gz" -C dist-native "$NAME"
@@ -119,13 +119,13 @@ jobs:
           $ErrorActionPreference = "Stop"
           $match = Select-String -Path Cargo.toml -Pattern '^version = "(.+)"$' | Select-Object -First 1
           $version = $match.Matches[0].Groups[1].Value
-          $name = "opense-$version-${{ matrix.target }}"
+          $name = "opensense-$version-${{ matrix.target }}"
           $stage = Join-Path "dist-native" $name
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item target\release\opense.exe $stage
+          Copy-Item target\release\opensense.exe $stage
           Copy-Item README.md,LICENSE $stage
-          $hash = (Get-FileHash (Join-Path $stage "opense.exe") -Algorithm SHA256).Hash.ToLower()
-          "$hash  opense.exe" | Set-Content -Encoding ASCII (Join-Path $stage "SHA256SUMS.txt")
+          $hash = (Get-FileHash (Join-Path $stage "opensense.exe") -Algorithm SHA256).Hash.ToLower()
+          "$hash  opensense.exe" | Set-Content -Encoding ASCII (Join-Path $stage "SHA256SUMS.txt")
           Compress-Archive -Path $stage -DestinationPath "dist-native\$name.zip"
           Get-Item "dist-native\$name.zip" | Select-Object FullName,Length
 

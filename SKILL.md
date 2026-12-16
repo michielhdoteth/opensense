@@ -1,4 +1,4 @@
-# opense -- Video Perception CLI for AI Agents
+# opensense -- Video Perception CLI for AI Agents
 
 OpenSense gives AI agents local video/audio perception and time-grounded retrieval. Local inference requires no API keys; optional hosted providers or remote source URLs use the network only when selected.
 
@@ -6,26 +6,26 @@ OpenSense gives AI agents local video/audio perception and time-grounded retriev
 
 | Command | Purpose |
 |---------|---------|
-| `opense probe <video>` | Video metadata (duration, fps, codec, resolution) |
-| `opense observe <video>` | Visual analysis + cross-modal timeline |
-| `opense ask <video> "question"` | Targeted visual Q&A |
-| `opense transcribe <video>` | Speech-to-text (Parakeet or Whisper) |
-| `opense segment <video> "prompt"` | Text-prompt object segmentation (SAM) |
-| `opense track <video> "prompt"` | Object tracking across frames |
-| `opense status` | GPU, VRAM, provider health, cache stats |
-| `opense status --doctor` | Full diagnostic checks (slow cold start, see Safety) |
-| `opense install parakeet` | Install Parakeet STT model (~350MB) |
-| `opense install whisper --model base` | Install Whisper model |
-| `opense install list-models` | Show all models and install status |
-| `opense observations list` | Saved observation ledgers |
-| `opense observations view --name <n>` | View a saved observation |
-| `opense memory sources` | List videos indexed in the shared local database |
-| `opense memory status` | Show indexed source and evidence counts |
-| `opense memory search "query"` | Search across all indexed videos |
-| `opense memory outline --video <path>` | Inspect a video's time hierarchy |
-| `opense memory ask <path> "question"` | Retrieve and VLM-check evidence for one video |
-| `opense memory import` | Re-index saved runs into memory (no re-analysis) |
-| `opense memory note <video> "what you saw" --at 1:23` | Write your own observation back into video memory |
+| `opensense probe <video>` | Video metadata (duration, fps, codec, resolution) |
+| `opensense observe <video>` | Visual analysis + cross-modal timeline |
+| `opensense ask <video> "question"` | Targeted visual Q&A |
+| `opensense transcribe <video>` | Speech-to-text (Parakeet or Whisper) |
+| `opensense segment <video> "prompt"` | Text-prompt object segmentation (SAM) |
+| `opensense track <video> "prompt"` | Object tracking across frames |
+| `opensense status` | GPU, VRAM, provider health, cache stats |
+| `opensense status --doctor` | Full diagnostic checks (slow cold start, see Safety) |
+| `opensense install parakeet` | Install Parakeet STT model (~350MB) |
+| `opensense install whisper --model base` | Install Whisper model |
+| `opensense install list-models` | Show all models and install status |
+| `opensense observations list` | Saved observation ledgers |
+| `opensense observations view --name <n>` | View a saved observation |
+| `opensense memory sources` | List videos indexed in the shared local database |
+| `opensense memory status` | Show indexed source and evidence counts |
+| `opensense memory search "query"` | Search across all indexed videos |
+| `opensense memory outline --video <path>` | Inspect a video's time hierarchy |
+| `opensense memory ask <path> "question"` | Retrieve and VLM-check evidence for one video |
+| `opensense memory import` | Re-index saved runs into memory (no re-analysis) |
+| `opensense memory note <video> "what you saw" --at 1:23` | Write your own observation back into video memory |
 
 ## Global Flags
 
@@ -50,7 +50,7 @@ OpenSense gives AI agents local video/audio perception and time-grounded retriev
 | `--cookies <file>` | Netscape cookie file for authenticated videos |
 | `--cookies-from-browser <name>` | Extract cookies from browser (chrome, firefox, etc.) |
 | `--dnn-model <path>` | ONNX model for inline DNN inference during extraction |
-| `--save-observations` | Save observation ledger to ~/.opense/observations/ |
+| `--save-observations` | Save observation ledger to ~/.opensense/observations/ |
 | `--memory` | Increase long-video coverage; transcribe, diarize, and sample segmentation |
 
 ## Backend Selection
@@ -84,14 +84,14 @@ any other backend; a `describe_video` API path accepts a video URI directly.
 ### Basic video analysis
 
 ```bash
-opense observe video.mp4
-opense observe video.mp4 --json
+opensense observe video.mp4
+opensense observe video.mp4 --json
 ```
 
 ### Vision-capable agent (recommended)
 
 ```bash
-opense observe video.mp4 --raw-frames --transcribe --json
+opensense observe video.mp4 --raw-frames --transcribe --json
 ```
 
 Returns frame paths + audio timeline. Your agent reads the frames directly.
@@ -99,7 +99,7 @@ Returns frame paths + audio timeline. Your agent reads the frames directly.
 ### Text-only agent
 
 ```bash
-opense observe video.mp4 --json
+opensense observe video.mp4 --json
 ```
 
 OpenSense runs a local VLM and returns structured observations.
@@ -107,8 +107,8 @@ OpenSense runs a local VLM and returns structured observations.
 ### Targeted Q&A
 
 ```bash
-opense ask video.mp4 "what color is the car?"
-opense ask video.mp4 "is there a dog in this video?" --json
+opensense ask video.mp4 "what color is the car?"
+opensense ask video.mp4 "is there a dog in this video?" --json
 ```
 
 ### Typed decisions (cheap, no output tokens)
@@ -119,19 +119,19 @@ the request `state`; only the *answer space* has to be declared:
 
 ```bash
 # truth claim -> probability
-opense ask video.mp4 "is a person wearing a helmet?" --decision noul
+opensense ask video.mp4 "is a person wearing a helmet?" --decision noul
 
 # any open question, as candidate answers
-opense ask video.mp4 "what is the person doing?" \
+opensense ask video.mp4 "what is the person doing?" \
   --decision choice --choices "walking,running,sitting,standing"
 
 # ordered severity / intensity
-opense ask video.mp4 "how bad is the panel damage?" \
+opensense ask video.mp4 "how bad is the panel damage?" \
   --decision score --levels "none,mild,moderate,severe"
 
 # explicit backend; --tier auto already picks the decision tier when
 # --decision/--choices/--levels is present
-opense ask video.mp4 "is the door open?" --decision noul --provider clef
+opensense ask video.mp4 "is the door open?" --decision noul --provider clef
 ```
 
 - Answer shapes: `noul`, `choice` (labels), `score` (ordered levels). `--choices`
@@ -158,13 +158,13 @@ opense ask video.mp4 "is the door open?" --decision noul --provider clef
 ### Transcription
 
 ```bash
-opense transcribe video.mp4
-opense transcribe video.mp4 --diarize
-opense transcribe video.mp4 --from 1:30 --to 2:00
+opensense transcribe video.mp4
+opensense transcribe video.mp4 --diarize
+opensense transcribe video.mp4 --from 1:30 --to 2:00
 ```
 
 Transcripts are written to the run cache (runs.db) on every run, so they
-survive the process and are recoverable with `opense memory search` or a
+survive the process and are recoverable with `opensense memory search` or a
 direct query against the transcripts table. Use `--no-run` to skip that write.
 
 **Redirect, do not over-read stdout.** `--jsonl` emits one JSON event per line
@@ -173,7 +173,7 @@ print. Plain output and `--json` are one large block; a truncated middle
 cannot be recovered from the run cache if `--no-run` was passed.
 
 ```bash
-opense transcribe video.mp4 --jsonl > .workspace/transcript.jsonl
+opensense transcribe video.mp4 --jsonl > .workspace/transcript.jsonl
 ```
 
 `--save <file>` writes a plain-text transcript to the exact path you give.
@@ -184,14 +184,14 @@ segments.
 ### Contact sheet
 
 ```bash
-opense observe video.mp4 --grid
-opense observe video.mp4 --grid --grid-size 4
+opensense observe video.mp4 --grid
+opensense observe video.mp4 --grid --grid-size 4
 ```
 
 ### HTML viewer
 
 ```bash
-opense observe video.mp4 --viewer --transcribe
+opensense observe video.mp4 --viewer --transcribe
 ```
 
 Opens in any browser -- no server needed.
@@ -199,7 +199,7 @@ Opens in any browser -- no server needed.
 ### Streaming for pipelines
 
 ```bash
-opense observe video.mp4 --jsonl --transcribe
+opensense observe video.mp4 --jsonl --transcribe
 ```
 
 Each event is a single JSON line: start, probe, frame, transcript, summary, done.
@@ -207,8 +207,8 @@ Each event is a single JSON line: start, probe, frame, transcript, summary, done
 ### YouTube videos
 
 ```bash
-opense observe "https://youtube.com/watch?v=..."
-opense observe "https://youtube.com/watch?v=..." --cookies-from-browser chrome
+opensense observe "https://youtube.com/watch?v=..."
+opensense observe "https://youtube.com/watch?v=..." --cookies-from-browser chrome
 ```
 
 ### Cross-video search
@@ -216,14 +216,14 @@ opense observe "https://youtube.com/watch?v=..." --cookies-from-browser chrome
 ```bash
 # Successful observe runs are automatically indexed in the local SQLite database.
 # transcribe runs are persisted to the same runs.db (see Transcription above),
-# and only become searchable memory rows after `opense memory import`.
-opense observe video1.mp4 --json
-opense observe video2.mp4 --json
-opense memory sources
-opense memory search "the red dial"
-opense memory search "the red dial" --video video1.mp4
-opense memory outline --video video1.mp4
-opense memory ask video1.mp4 "What happens when the dial turns?"
+# and only become searchable memory rows after `opensense memory import`.
+opensense observe video1.mp4 --json
+opensense observe video2.mp4 --json
+opensense memory sources
+opensense memory search "the red dial"
+opensense memory search "the red dial" --video video1.mp4
+opensense memory outline --video video1.mp4
+opensense memory ask video1.mp4 "What happens when the dial turns?"
 ```
 
 `--save-observations` writes a readable Markdown ledger; it is separate from the SQLite run and memory database. Use `observe --memory` for denser long-video coverage. Raw-frame mode is an agent handoff: transcript evidence may be indexed, but the frames are not searchable visually until a vision-capable agent analyzes them.
@@ -231,18 +231,18 @@ opense memory ask video1.mp4 "What happens when the dial turns?"
 ### Connecting to a non-default VLM endpoint
 
 LM Studio (or any OpenAI-compatible server) may run on a port other than 1234.
-`opense` finds it automatically — no URL knowledge required:
+`opensense` finds it automatically — no URL knowledge required:
 
 ```bash
 # Just use the provider name. Auto-detection scans common ports (1234, 1235, 8080).
-opense observe image.png --provider lmstudio
-opense observe image.png --provider auto
+opensense observe image.png --provider lmstudio
+opensense observe image.png --provider auto
 ```
 
 For a non-standard port, configure it once in settings:
 
 ```yaml
-# ~/.opense/config.yaml
+# ~/.opensense/config.yaml
 models:
   vlm:
     provider: lmstudio
@@ -251,7 +251,7 @@ models:
     model: google/gemma-4-e2b
 ```
 
-Power users and CI can also set `OPENSE_VLM_BASE_URL` and `OPENSE_VLM_MODEL`.
+Power users and CI can also set `OPENSENSE_VLM_BASE_URL` and `OPENSENSE_VLM_MODEL`.
 The agent should never need to know or pass a URL.
 
 ### Images and text-only models
@@ -275,18 +275,18 @@ the images itself and writes back what it saw with `memory note`.
 ### Diagnose issues
 
 ```bash
-opense status --doctor
+opensense status --doctor
 ```
 
 ## Data Paths
 
 | Path | Default |
 |------|---------|
-| Home | `~/.opense` (`OPENSE_HOME` env var) |
-| Models | `~/.opense/models/` (`OPENSE_MODELS_DIR` env var, or `paths.models` in config) |
-| Observations | `~/.opense/observations/videos` |
-| Downloads | `~/.opense/downloads` |
-| Runs and video memory (SQLite) | `~/.opense/runs/runs.db` (or configured cache directory) |
+| Home | `~/.opensense` (`OPENSENSE_HOME` env var) |
+| Models | `~/.opensense/models/` (`OPENSENSE_MODELS_DIR` env var, or `paths.models` in config) |
+| Observations | `~/.opensense/observations/videos` |
+| Downloads | `~/.opensense/downloads` |
+| Runs and video memory (SQLite) | `~/.opensense/runs/runs.db` (or configured cache directory) |
 
 ### Model cache and bring-your-own models
 
@@ -296,7 +296,7 @@ Nothing is re-downloaded when the files already exist. Point at your own
 model directory to skip downloads entirely:
 
 ```yaml
-# ~/.opense/config.yaml
+# ~/.opensense/config.yaml
 models:
   parakeet:
     model_dir: "/absolute/path/to/parakeet-tdt-0.6b-v3-int8"
@@ -337,7 +337,7 @@ rejected with an explanation rather than failing on a missing text method.
 ## Safety
 
 1. **Provider must be running.** Start your VLM backend first (LM Studio, llama.cpp, ...), set a hosted provider key, or use `--raw-frames` to skip the VLM.
-2. **Models are cached once.** Parakeet/Whisper download into `~/.opense/models/` and are reused (interrupted downloads leave no partial files).
+2. **Models are cached once.** Parakeet/Whisper download into `~/.opensense/models/` and are reused (interrupted downloads leave no partial files).
 3. **YouTube cookies.** Some videos require authentication. Use `--cookies-from-browser chrome`.
 4. **`--jsonl` is streaming.** Events emit as they happen. Pipe to `jq` for pretty-printing.
 5. **`--raw-frames` skips the VLM.** Fastest mode for vision-capable agents -- and you can write what you see back with `memory note`.
@@ -351,10 +351,10 @@ If your agent can see frames itself, use `--raw-frames` and hand back what it
 observed so it joins the searchable global picture instead of staying in chat:
 
 ```bash
-opense observe video.mp4 --raw-frames --json
-opense memory note video.mp4 "red dial on the left panel" --at 1:23 --frame frames/f_0042.jpg
-opense memory search "red dial"
-opense memory note video.mp4 "operator turns it clockwise" --at 2:10
+opensense observe video.mp4 --raw-frames --json
+opensense memory note video.mp4 "red dial on the left panel" --at 1:23 --frame frames/f_0042.jpg
+opensense memory search "red dial"
+opensense memory note video.mp4 "operator turns it clockwise" --at 2:10
 ```
 
 Notes land in the matching 30-second chunk as agent evidence, are full-text

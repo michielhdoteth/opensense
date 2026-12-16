@@ -6,7 +6,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [2.0.0] - 2026-12-16
 
-OpenSense 2.0. The project was renamed from Open Vision to OpenSense (binary `opense`).
+OpenSense 2.0. The project was renamed from Open Vision to OpenSense (binary `opensense`).
 
 OpenVision 2.0 is the Rust-native runtime. The legacy Python implementation is removed.
 
