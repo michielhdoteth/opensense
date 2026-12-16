@@ -22,7 +22,7 @@ for the legacy baseline. Linux and macOS builds were not run here.
 
 | Target | Build | Test suite | Notes |
 |--------|-------|------------|-------|
-| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (78 tests total: 64 unit + 14 integration) locally and in CI | Local smoke/package checks also executed on Windows; release packaging verified in run 49683486720 |
+| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (82 tests total: 68 unit + 14 integration) locally and in CI | Local smoke/package checks also executed on Windows; release packaging verified in run 49683486720 |
 | Linux x86_64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (ubuntu-latest, linux-x64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
 | macOS ARM64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (macos-latest, macos-arm64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
 | Other targets | Not run | Not run | Unsupported claims withheld |
@@ -57,7 +57,7 @@ and package layout were executed locally before that run.
 |---------|--------|------------------|
 | `doctor` (`--json`) | Validated | Reports tools, GPU detected state, backends configured, cache paths |
 | `probe` (`--json`, `--jsonl`) | Validated | JSONL emits `probe` then `done {"type":"probe"}` |
-| `observe` (`--json`, `--jsonl`, `--force`, `--no-transcribe`, `--start/--end`, `--timestamps`, `--max-frames`, `--raw-frames`, `--memory`, `--detail`, `--mode`, `-d/--device`, `--max-tokens`, `--read-text` on images, `--provider`, `--stt-provider`, `--model-dir`) | Validated | Legacy aliases accepted; video result includes additive 2.0 fields; still images emit legacy `ImageResult` in JSON and legacy image JSONL order. `--provider local-managed` / `--stt-provider local-managed` launch local loopback sidecars from discovered models for the run |
+| `observe` (`--json`, `--jsonl`, `--force`, `--no-transcribe`, `--start/--end`, `--timestamps`, `--max-frames`, `--raw-frames`, `--memory`, `--detail`, `--mode`, `-d/--device`, `--max-tokens`, `--read-text` on images, `--provider`, `--stt-provider`, `--model-dir`, `--grid`, `--grid-size`, `--keep-audio`, `--report`) | Validated | Legacy aliases accepted; video result includes additive 2.0 fields; still images emit legacy `ImageResult` in JSON and legacy image JSONL order. `--provider local-managed` / `--stt-provider local-managed` launch local loopback sidecars from discovered models for the run. `--grid` (1-12) writes `contact_sheet.jpg`, `--keep-audio` writes `audio.m4a`, and `--report` writes `selection-report.md` into the run artifacts directory, each reported in `stages`; these options bypass the observation cache. Validated on `screen_recording.mp4`: 2x2 sheet (27,775 bytes), AAC audio 20.0 s, report listing 5 selected frames and 35 `no_change` drops |
 | `ask <video> <question>` (`--raw-frames`, mock VLM, `--tier`) and still-image `ask` | Validated with mock VLM; real VLM on still image | Video result preserves legacy `AskResult` fields; still images emit legacy `ImageResult`. Real SmolVLM-500M `ask` on `ocr_card.png` ran (exit 0) but failed the OCR/answer gate (`ERROR 503` missing); see real-model section. `--tier decision` returns `NOT_SUPPORTED` |
 | `transcribe` (`--json`, `--jsonl`, `--from/--to`, `--provider`, `--model`, whisper.cpp and OpenAI-style endpoints) | Validated with mock servers, real local Parakeet via whisper.cpp-compatible `/inference`, real `whisper-server` b5907 (direct HTTP and `local-managed` sidecar) | Returns `BACKEND_UNAVAILABLE` exit 1 when no STT endpoint is configured or managed models/binaries are missing; real OpenAI-style endpoint not run |
 | `memory` (`search`, `outline`, `ask`, `import`, `note`, `notes`, `status`, `sources`) | Validated (mock VLM for `ask`) | SQLite + FTS5; `memory ask` verifies against saved frames via configured VLM |
@@ -70,7 +70,7 @@ and package layout were executed locally before that run.
 | `observations` (`list`, `view`) | Implemented | Basic legacy JSON-shape compatibility; not exhaustively tested |
 | `segment`, `track`, `ground` | Not supported natively | CLI returns `NOT_SUPPORTED`; legacy Python CLI available |
 | `skill`, `install` | Not supported natively | Legacy Python CLI available |
-| `--grid`, `--viewer`, `--keep-audio`, `--report`, `--dnn-model`, `--cookies`, `--diarize`, `--read-text` | Accepted as legacy flags; some note-only | `--read-text` rejected with `--raw-frames` (exit 2); unimplemented legacy side outputs are surfaced as notes rather than silently claimed |
+| `--viewer`, `--dnn-model`, `--cookies`, `--diarize`, `--read-text` | Accepted as legacy flags; some note-only | `--read-text` rejected with `--raw-frames` (exit 2); unimplemented legacy side outputs are surfaced as notes rather than silently claimed. `--grid`/`--grid-size`/`--keep-audio`/`--report` are now implemented natively |
 
 ## Backends and model configurations
 
