@@ -1,0 +1,227 @@
+{
+  "evaluation_note": "OCR gate checks whether each expected string appears (case-insensitive) in the read-text description or text_detected list; answer gate checks expected substrings in each ask description. Both thresholds are 1.0 in the scenario.",
+  "evaluator": "examples/evaluate_ocr.rs",
+  "fixture": "benchmarks/fixtures/ocr_card.png",
+  "generated_at": "2026-12-16T00:30:22.720345200+00:00",
+  "model": "SmolVLM-500M-Instruct-Q8_0 + mmproj-Q8_0 via llama-server build 12211",
+  "overall": {
+    "legacy_answer_gate_passed": false,
+    "legacy_ocr_gate_passed": false,
+    "native_answer_gate_passed": false,
+    "native_ocr_gate_passed": false,
+    "note": "Filled from variant gates below; see per-variant quality_gate fields for computed values.",
+    "passed": false
+  },
+  "scenario": "ocr-card",
+  "variants": {
+    "legacy": {
+      "answer_accuracy": 0.5,
+      "answer_passed": 1,
+      "answer_total": 2,
+      "ocr_string_accuracy": 0.0,
+      "ocr_strings": [
+        {
+          "in_description": false,
+          "in_text_detected": false,
+          "matched": false,
+          "ocr_string": "ERROR 503"
+        },
+        {
+          "in_description": false,
+          "in_text_detected": false,
+          "matched": false,
+          "ocr_string": "SERVER DOWN"
+        }
+      ],
+      "quality_gate": {
+        "answer_accuracy_min": 1.0,
+        "answer_gate_passed": false,
+        "ocr_gate_passed": false,
+        "ocr_string_accuracy_min": 1.0,
+        "passed": false
+      },
+      "questions": [
+        {
+          "answer": "The server is down.",
+          "expected_substrings": [
+            {
+              "matched": false,
+              "substring": "ERROR"
+            },
+            {
+              "matched": false,
+              "substring": "503"
+            }
+          ],
+          "file": "ask-ocr-q1-legacy.json",
+          "id": "error_code",
+          "passed": false,
+          "question": "What exact error text and status code are shown in the image?"
+        },
+        {
+          "answer": "The server is down.",
+          "expected_substrings": [
+            {
+              "matched": true,
+              "substring": "SERVER"
+            },
+            {
+              "matched": true,
+              "substring": "DOWN"
+            }
+          ],
+          "file": "ask-ocr-q2-legacy.json",
+          "id": "secondary_message",
+          "passed": true,
+          "question": "What message appears on the lower line of the image?"
+        }
+      ],
+      "runs": [
+        {
+          "file": "ask-ocr-q1-legacy.json",
+          "kind": "ask",
+          "text": "The server is down.",
+          "tokens": {
+            "completion_tokens": 6,
+            "prompt_tokens": 257,
+            "reasoning_tokens": 0,
+            "total_tokens": 263
+          }
+        },
+        {
+          "file": "ask-ocr-q2-legacy.json",
+          "kind": "ask",
+          "text": "The server is down.",
+          "tokens": {
+            "completion_tokens": 6,
+            "prompt_tokens": 255,
+            "reasoning_tokens": 0,
+            "total_tokens": 261
+          }
+        },
+        {
+          "file": "observe-readtext-ocr-legacy.json",
+          "kind": "observe_read_text",
+          "text": "The server is down.",
+          "tokens": {
+            "completion_tokens": 6,
+            "prompt_tokens": 295,
+            "reasoning_tokens": 0,
+            "total_tokens": 301
+          }
+        }
+      ],
+      "text_detected": []
+    },
+    "native": {
+      "answer_accuracy": 0.5,
+      "answer_passed": 1,
+      "answer_total": 2,
+      "ocr_string_accuracy": 0.5,
+      "ocr_strings": [
+        {
+          "in_description": false,
+          "in_text_detected": false,
+          "matched": false,
+          "ocr_string": "ERROR 503"
+        },
+        {
+          "in_description": true,
+          "in_text_detected": false,
+          "matched": true,
+          "ocr_string": "SERVER DOWN"
+        }
+      ],
+      "quality_gate": {
+        "answer_accuracy_min": 1.0,
+        "answer_gate_passed": false,
+        "ocr_gate_passed": false,
+        "ocr_string_accuracy_min": 1.0,
+        "passed": false
+      },
+      "questions": [
+        {
+          "answer": "Server Down.",
+          "expected_substrings": [
+            {
+              "matched": false,
+              "substring": "ERROR"
+            },
+            {
+              "matched": false,
+              "substring": "503"
+            }
+          ],
+          "file": "ask-ocr-q1-native.json",
+          "id": "error_code",
+          "passed": false,
+          "question": "What exact error text and status code are shown in the image?"
+        },
+        {
+          "answer": "Server Down.",
+          "expected_substrings": [
+            {
+              "matched": true,
+              "substring": "SERVER"
+            },
+            {
+              "matched": true,
+              "substring": "DOWN"
+            }
+          ],
+          "file": "ask-ocr-q2-native.json",
+          "id": "secondary_message",
+          "passed": true,
+          "question": "What message appears on the lower line of the image?"
+        }
+      ],
+      "runs": [
+        {
+          "file": "ask-ocr-q1-native.json",
+          "kind": "ask",
+          "text": "Server Down.",
+          "tokens": {
+            "completion_tokens": 4,
+            "prompt_tokens": 234,
+            "reasoning_tokens": 0,
+            "total_tokens": 238
+          }
+        },
+        {
+          "file": "ask-ocr-q2-native.json",
+          "kind": "ask",
+          "text": "Server Down.",
+          "tokens": {
+            "completion_tokens": 4,
+            "prompt_tokens": 232,
+            "reasoning_tokens": 0,
+            "total_tokens": 236
+          }
+        },
+        {
+          "file": "observe-readtext-ocr-native.json",
+          "kind": "observe_read_text",
+          "text": "Server down.",
+          "tokens": {
+            "completion_tokens": 4,
+            "prompt_tokens": 272,
+            "reasoning_tokens": 0,
+            "total_tokens": 276
+          }
+        },
+        {
+          "file": "observe-ocr-native.json",
+          "kind": "observe",
+          "text": "Server down.",
+          "tokens": {
+            "completion_tokens": 4,
+            "prompt_tokens": 246,
+            "reasoning_tokens": 0,
+            "total_tokens": 250
+          }
+        }
+      ],
+      "text_detected": []
+    }
+  }
+}

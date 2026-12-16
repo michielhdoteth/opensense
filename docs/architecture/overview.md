@@ -11,9 +11,9 @@ package under `openvision/` is untouched and remains callable as a baseline.
   probing and CPU decode. No media library is linked into the binary.
 - Model inference stays behind a backend trait. The beta ships remote/HTTP
   adapters (`openai-compatible`, `whisper.cpp`-compatible and OpenAI-style
-  transcription) plus a `raw` raw-frames backend. Reference local VLM/STT
-  model execution was not validated on test hardware; see
-  `docs/compatibility-matrix.md`.
+  transcription) plus a `raw` raw-frames backend. Local HTTP servers were
+  validated with real SmolVLM-500M, Parakeet and whisper.cpp runs on Windows;
+  no in-process model runtime is included. See `docs/compatibility-matrix.md`.
 - No paid service or cloud dependency is required. Endpoints are configured by
   the user through environment variables or CLI flags.
 
@@ -37,7 +37,7 @@ src/
 | `core` | Shared serde types, structured `OvError` codes, JSONL event sink with schema version, `RuntimeConfig` resolution (flags > env > defaults), `doctor` capability probe. |
 | `media` | `probe` via ffprobe JSON (duration, dimensions, rotation/display dimensions, VFR detection, stream presence, cost estimate); decode to PNG frames or in-memory RGB for novelty via ffmpeg; optional audio extraction. |
 | `perception` | Decode downscaled frames incrementally, compute cheap features (luma histogram, grayscale thumbnail difference), novelty scores, and select frames with coverage anchors and a bounded max-frame budget. Modes: `balanced`, `fast`, `accurate`, `transcript`. |
-| `inference` | `Backend` trait (`analyze_frames`, `transcribe`) with capability metadata. `Scheduler` bounds concurrent model work using a semaphore and memory admission estimate (`admit_memory`), with cancellation tokens. |
+| `inference` | `InferenceBackend` trait (`capabilities`, `estimate_resources`, `health`, `load`, `submit`, `unload`) with capability metadata, model specs and typed inputs. `Scheduler` bounds concurrent model work using a semaphore and memory admission estimate, with cancellation tokens. |
 | `backends` | `raw` returns frame evidence without a model; `openai_compatible` sends base64 data-URL images to `/chat/completions`; `whisper_server` supports whisper.cpp `/inference` and OpenAI `/v1/audio/transcriptions` (multipart). |
 | `memory` | SQLite database at `$OPENVISION_HOME/runs/runs.db` using the legacy schema and FTS5 index; builds hierarchical root / 5-minute section / 30-second chunk nodes from visual observations, transcript segments and notes; `search`, `outline`, `ask`, `note`. |
 | `runtime` | `observe` orchestrates probe, sampling, optional VLM and overlapping STT stages, caches results by fingerprint+options+backend, emits result/summary/done. `ask_video` and `ask_memory` answer with evidence frames verified by a VLM when configured. `benchmark_fixture` measures probe and decode/select stages separately. |

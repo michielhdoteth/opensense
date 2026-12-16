@@ -89,9 +89,10 @@ Legacy comparison recorded for `screen-recording`:
 | Native `probe` median (ms) | 50.1 (same fixture) |
 | Scope caveat | Probe-only legacy subprocess wall time including Python startup; not comparable to a full observe run or model inference |
 
-No legacy `observe` baseline was captured in this environment; the PRD's
-legacy end-to-end baseline remains an open item (the legacy Python CLI is
-preserved and callable for anyone reproducing it).
+A legacy `observe` baseline was captured separately on the synthetic
+`spoken_slides.mp4` fixture with the same local VLM/STT servers; see
+`benchmarks/reports/legacy-baseline.json` and the real-model section below. It
+is a single-machine synthetic baseline, not a real-world corpus baseline.
 
 ## Selection quality check (measured frame timestamps)
 
@@ -281,10 +282,17 @@ Python CLI (`--provider llamacpp --json`, `OPENVISION_VLM_BASE_URL`). Commands:
 |-----|--------|-------------------------|------|
 | Native ask Q1 "What exact error text and status code are shown in the image?" | `ask-ocr-q1-native.json` | `description: "Server Down."`, 238 total tokens | FAIL: expected `ERROR`, `503`; neither present |
 | Native ask Q2 "What message appears on the lower line of the image?" | `ask-ocr-q2-native.json` | `description: "Server Down."`, 236 total tokens | PASS for `SERVER`/`DOWN` (case-insensitive) but misses Q1 gate; answer accuracy 1/2 |
-| Native `observe --read-text` | `observe-readtext-ocr-native.json` | `description: "Server down."`, `text_detected: []`, `stages.text_reading = completed (vlm_prompt)`, 276 total tokens | FAIL: OCR strings 0/2 (`ERROR 503`, `SERVER DOWN`) |
+| Native `observe --read-text` | `observe-readtext-ocr-native.json` | `description: "Server down."`, `text_detected: []`, `stages.text_reading = completed (vlm_prompt)`, 276 total tokens | FAIL: OCR strings 1/2 (case-insensitive `SERVER DOWN` appears in the description as "Server down."; `ERROR 503` missing) |
 | Native plain `observe` | `observe-ocr-native.json` | `description: "Server down."`, 250 total tokens | n/a (no read-text) |
 | Legacy ask Q1 / Q2 | `ask-ocr-q1-legacy.json`, `ask-ocr-q2-legacy.json` | both `"The server is down."` (263 / 261 total tokens) | FAIL Q1 (`ERROR`/`503` missing); PASS Q2 (`server`/`down` present); legacy `text_detected` empty |
-| Legacy `observe --read-text` | `observe-readtext-ocr-legacy.json` | `"The server is down."`, `text_detected: []`, 301 total tokens | FAIL: OCR strings 0/2 |
+| Legacy `observe --read-text` | `observe-readtext-ocr-legacy.json` | `"The server is down."`, `text_detected: []`, 301 total tokens | FAIL: OCR strings 0/2 ("The server is down." does not contain the contiguous strings `ERROR 503` or `SERVER DOWN`) |
+
+Machine-readable gate evaluation: `cargo run --locked --example evaluate_ocr`
+reads `benchmarks/scenarios/ocr-card.json` and the reports above and writes
+`benchmarks/reports/real/quality-ocr-card.json` (pure Rust, no network/model
+needed). It computes answer accuracy 1/2 (0.5) and OCR string accuracy 0.5 for
+native, and answer accuracy 1/2 (0.5) and OCR string accuracy 0.0 for legacy;
+both variants fail the 1.0 thresholds and `overall.passed` is `false`.
 
 Interpretation: the 500M SmolVLM model ignored the large synthetic `ERROR 503`
 line in all native and legacy prompts; this is a model-capability failure on

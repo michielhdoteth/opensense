@@ -1,5 +1,8 @@
 # Compatibility Matrix (OpenVision 2.0 beta)
 
+See `docs/beta-readiness.md` for the PRD beta definition-of-done checklist and
+the explicitly deferred scope.
+
 Status legend:
 
 - **Validated** - exercised by automated tests or recorded CLI runs in this
@@ -40,7 +43,7 @@ and package layout were executed locally before that run.
 | VFR capture (mixed 10/30 fps, 240 frames, 18 s) | Validated | Validated | `vfr_mode: "vfr"`; timestamps monotonic |
 | Short silent clip (8 s) | Validated | Validated | |
 | PNG still image (1280x720) | Validated | Validated | Single frame selected, duration 0; `observe --json` and `ask --json` emit the legacy `ImageResult` shape (`description`, `objects`, `text_detected`, `confidence`, `tokens`, `stages`) |
-| OCR card PNG (`ocr_card.png`, 1280x720, `ERROR 503` / `SERVER DOWN`) | Validated (`0.0` duration, `png`, `1280x720`) | Validated with mock VLM; real SmolVLM-500M ran but failed OCR quality gate | Both native and legacy CLIs answered "Server down." and missed `ERROR 503`; `text_detected` was empty under `--read-text`. Raw reports in `benchmarks/reports/real/*-ocr-*.json` |
+| OCR card PNG (`ocr_card.png`, 1280x720, `ERROR 503` / `SERVER DOWN`) | Validated (`0.0` duration, `png`, `1280x720`) | Validated with mock VLM; real SmolVLM-500M ran but failed OCR quality gate | Both native and legacy CLIs missed `ERROR 503`; `text_detected` was empty under `--read-text`. Evaluator `examples/evaluate_ocr.rs` reports OCR string accuracy 0.5 (native) / 0.0 (legacy) and answer accuracy 0.5 for both against 1.0 gates in `benchmarks/reports/real/quality-ocr-card.json`; raw reports in `benchmarks/reports/real/*-ocr-*.json` |
 | Spoken synthetic slides (`spoken_slides.mp4`, 16.9 s, 640x360, SAPI TTS audio + timed red/green/blue boxes) | Validated | Validated with real VLM + real STT | Critical event recall 3/3, visual keyword accuracy 3/3, STT WER 0.0 (number-normalized) |
 | Audio-only AAC `.m4a` (12 s) | Validated | Fails with `MEDIA_ERROR` ("No video stream found") | `transcribe` is the applicable command; no STT endpoint was configured in recorded runs |
 | Corrupted MP4 (missing moov atom) | Fails with `PROBE_FAILED`, exit 1 | Fails with `PROBE_FAILED`, error+done JSONL, exit 1 | Structured error, no hang |
