@@ -1201,12 +1201,33 @@ async fn cmd_ask(mut args: AskArgs, globals: GlobalOpts) -> OvResult<i32> {
         eprintln!("Error: --tier must be auto, vlm, or decision.");
         return Ok(1);
     }
-    if tier == "decision" || args.decision.is_some() || args.choices.is_some() || args.levels.is_some() {
-        let err = OvError::not_supported(
-            "the decision tier is not available in the native runtime; use --tier vlm or the legacy Python CLI",
-        );
-        return Ok(print_error(&err, args.json));
-    }
+    let min_confidence = args.min_confidence.unwrap_or(0.6).clamp(0.0, 1.0);
+    let decision_kind = match crate::decision::normalize_kind(
+        args.decision.as_deref(),
+        args.choices.as_deref(),
+        args.levels.as_deref(),
+    ) {
+        Ok(k) => k,
+        Err(e) => return Ok(print_error(&e, args.json)),
+    };
+    let decision = if tier == "decision" || decision_kind.is_some() {
+        let kind = decision_kind.unwrap_or(crate::decision::DecisionKind::Noul);
+        match crate::decision::build_instruction(
+            kind,
+            args.choices.as_deref(),
+            args.levels.as_deref(),
+            min_confidence,
+        ) {
+            Ok(instruction) => Some((kind, instruction)),
+            Err(e) => return Ok(print_error(&e, args.json)),
+        }
+    } else {
+        None
+    };
+    let question = match &decision {
+        Some((_, instruction)) => format!("{}\n\n{instruction}", args.question),
+        None => args.question.clone(),
+    };
 
     let mut cfg = globals.config();
     let mode = match ask_policy_mode(args.mode.as_deref()) {
@@ -1274,10 +1295,15 @@ async fn cmd_ask(mut args: AskArgs, globals: GlobalOpts) -> OvResult<i32> {
 
     let job_id = uuid::Uuid::new_v4().to_string();
     let null_sink: Arc<dyn EventSink> = Arc::new(NullSink::new(job_id));
-    let result = match ask_video(cfg, &args.path, &args.question, Some(null_sink), CancellationToken::new()).await {
+    let mut result = match ask_video(cfg, &args.path, &question, Some(null_sink), CancellationToken::new()).await {
         Ok(r) => r,
         Err(e) => return Ok(print_error(&e, args.json)),
     };
+    if let Some((kind, _)) = decision {
+        let (answer, confidence) = crate::decision::format_answer(kind, &result.answer, min_confidence);
+        result.answer = answer;
+        result.confidence = confidence;
+    }
     if args.jsonl {
         let job_id = uuid::Uuid::new_v4().to_string();
         let sink = JsonlSink::new(std::io::stdout(), job_id);
