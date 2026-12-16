@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Security Vulnerability
-    url: https://github.com/michielhdoteth/openvision/blob/main/SECURITY.md
-    about: Do not open a public issue for security bugs. See our security policy.
+    url: https://github.com/michielhdoteth/openvision/security/advisories/new
+    about: Do not open a public issue for security bugs. Report them privately here.
   - name: Documentation
     url: https://github.com/michielhdoteth/openvision#readme
     about: Check the README for setup instructions and usage examples

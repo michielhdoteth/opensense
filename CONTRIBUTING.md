@@ -87,4 +87,4 @@ cargo test --locked --test rust_runtime      # Integration tests only
 
 ## Security
 
-If you discover a security vulnerability, do not open a public issue. See [SECURITY.md](SECURITY.md) for reporting instructions.
+If you discover a security vulnerability, do not open a public issue. Report it privately through GitHub security advisories: https://github.com/michielhdoteth/openvision/security/advisories/new
