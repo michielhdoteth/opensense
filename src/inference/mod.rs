@@ -8,6 +8,8 @@ pub mod backend;
 #[cfg(feature = "onnx")]
 pub mod onnx;
 pub mod preprocess;
+#[cfg(feature = "onnx")]
+pub mod sam;
 pub mod scheduler;
 pub mod session_pool;
 
