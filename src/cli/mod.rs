@@ -1336,10 +1336,10 @@ async fn cmd_segment(args: SegmentArgs, globals: GlobalOpts) -> OvResult<i32> {
             }
         }
     }
-    if points.is_empty() {
-        let err = OvError::not_supported(
-            "text-prompted segmentation needs the legacy SAM 3 path; pass --point x,y to use the native SAM ONNX pipeline",
-        );
+    if points.is_empty()
+        && args.prompt.as_deref().map(str::trim).unwrap_or("").is_empty()
+    {
+        let err = OvError::not_supported("segmentation needs --point x,y prompts or a text prompt");
         return Ok(print_error(&err, args.json));
     }
     if !Path::new(&args.path).exists() {
@@ -1370,6 +1370,19 @@ async fn cmd_segment(args: SegmentArgs, globals: GlobalOpts) -> OvResult<i32> {
                 ))
             }
         };
+        if points.is_empty() {
+            let cfg = globals.config().with_env();
+            let out_dir = cfg.cache_dir.join("segmentation");
+            std::fs::create_dir_all(&out_dir).map_err(|e| OvError::io(e.to_string()))?;
+            let prompt = args.prompt.clone().unwrap_or_default();
+            return run_sam3_on_frames(
+                &[(0.0, args.path.clone(), image)],
+                &prompt,
+                &out_dir,
+                args.json,
+            )
+            .await;
+        }
         let encoder = args
             .encoder
             .clone()
@@ -1439,6 +1452,80 @@ async fn cmd_segment(args: SegmentArgs, globals: GlobalOpts) -> OvResult<i32> {
 }
 
 #[cfg(feature = "onnx")]
+fn sam3_models_dir() -> PathBuf {
+    std::env::var("OPENVISION_SAM3_MODELS_DIR")
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            crate::core::config::openvision_home()
+                .join("models")
+                .join("sam3")
+        })
+}
+
+#[cfg(feature = "onnx")]
+async fn run_sam3_on_frames(
+    frames: &[(f64, String, image::RgbImage)],
+    prompt: &str,
+    out_dir: &Path,
+    json_mode: bool,
+) -> OvResult<i32> {
+    if prompt.trim().is_empty() {
+        return Ok(print_error(
+            &OvError::config("Text-prompted segmentation needs a non-empty prompt"),
+            json_mode,
+        ));
+    }
+    let model = crate::inference::sam3::Sam3Model::new(sam3_models_dir());
+    let mut results: Vec<Value> = Vec::new();
+    for (timestamp, frame_path, image) in frames {
+        let detections = match model.segment_text(image, prompt).await {
+            Ok(d) => d,
+            Err(e) => return Ok(print_error(&e, json_mode)),
+        };
+        for (index, detection) in detections.iter().enumerate() {
+            let mask_path = out_dir.join(format!(
+                "sam3_{:010}_{index:03}_mask.png",
+                (*timestamp * 100.0) as u64
+            ));
+            let pixels: Vec<u8> = detection.mask.iter().map(|v| v * 255).collect();
+            image::GrayImage::from_raw(detection.width, detection.height, pixels)
+                .ok_or_else(|| OvError::io("mask size mismatch"))?
+                .save(&mask_path)
+                .map_err(|e| OvError::io(e.to_string()))?;
+            results.push(json!({
+                "timestamp": timestamp,
+                "frame_path": frame_path,
+                "score": detection.score,
+                "bbox": detection.bbox,
+                "area": detection.area(),
+                "mask_path": mask_path.to_string_lossy(),
+            }));
+        }
+    }
+    let payload = json!({
+        "schema_version": crate::core::events::SCHEMA_VERSION,
+        "prompt": prompt,
+        "detections": results,
+    });
+    if json_mode {
+        print_json(&payload);
+    } else {
+        println!("{} detection(s) for '{prompt}'", results.len());
+        for entry in &results {
+            println!(
+                "[{:.2}s] score {:.3} bbox {}",
+                entry["timestamp"].as_f64().unwrap_or(0.0),
+                entry["score"].as_f64().unwrap_or(0.0),
+                entry["bbox"]
+            );
+        }
+    }
+    Ok(0)
+}
+
+#[cfg(feature = "onnx")]
 async fn segment_video(
     args: &SegmentArgs,
     points: &[(f32, f32, bool)],
@@ -1485,6 +1572,17 @@ async fn segment_video(
     }
 
     let mut entries: Vec<Value> = Vec::new();
+    if points.is_empty() {
+        let mut loaded: Vec<(f64, String, image::RgbImage)> = Vec::new();
+        for frame in &frames {
+            match image::open(&frame.path) {
+                Ok(image) => loaded.push((frame.timestamp, frame.path.clone(), image.to_rgb8())),
+                Err(e) => eprintln!("Warning: could not read frame {}: {e}", frame.path),
+            }
+        }
+        let prompt = args.prompt.clone().unwrap_or_default();
+        return run_sam3_on_frames(&loaded, &prompt, &out_dir, args.json).await;
+    }
     for frame in &frames {
         let path = &frame.path;
         let image = match image::open(path) {
