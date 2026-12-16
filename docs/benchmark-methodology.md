@@ -28,6 +28,7 @@ in `benchmarks/fixtures/CHECKSUMS.txt` and verified by a Rust integration test.
 | `vfr_capture.mp4` | 18 s 640x360 variable frame rate (10 fps then 30 fps), 240 frames, boxes at 3 s and 9 s, no audio |
 | `silent_clip.mp4` | 8 s 640x360 30 fps with brief colored boxes, no audio |
 | `still.png` | 1280x720 PNG still |
+| `ocr_card.png` | 1280x720 PNG still rendered in Rust with bitmap text: white `ERROR 503` on the upper line and amber `SERVER DOWN` below on a dark background; ground truth and gates in `benchmarks/scenarios/ocr-card.json` |
 | `audio_only.m4a` | 12 s AAC tone, no video (probe succeeds; observe fails with `MEDIA_ERROR` as expected) |
 | `corrupted.mp4` | Malformed MP4 missing moov atom (fails with `PROBE_FAILED`, exit 1) |
 | `spoken_slides.mp4` | 16.89 s 640x360 30 fps H.264 + AAC 16 kHz: pre-generated synthetic English narration and red/green/blue boxes at 2 s / 6 s / 11 s. Committed binary fixture with ground truth in `benchmarks/scenarios/spoken-slides.json`; left untouched by `generate_fixtures`. |
@@ -256,6 +257,44 @@ with `OPENVISION_STT_URL` set, `--force` (no cache). 3 repeats:
   benefits from a persistent model server here; it does not prove faster
   in-process inference.
 
+### Result 4: real-model `ask` / OCR card (`ocr_card.png`)
+
+Fine-tuned fixture `benchmarks/fixtures/ocr_card.png` (synthetic 1280x720 PNG,
+white `ERROR 503` upper line, amber `SERVER DOWN` lower line; ground truth and
+gates in `benchmarks/scenarios/ocr-card.json`) was run against the same
+SmolVLM-500M-Instruct `llama-server` on `127.0.0.1:8080/v1` with the debug
+native binary (fresh, `--force --json --max-frames 1`) and the untouched legacy
+Python CLI (`--provider llamacpp --json`, `OPENVISION_VLM_BASE_URL`). Commands:
+
+- Native: `openvision ask benchmarks/fixtures/ocr_card.png "<question>"
+  --provider openai-compatible --base-url http://127.0.0.1:8080/v1 --model
+  smolvlm --force --json --max-frames 1`
+- Native read-text: `openvision observe benchmarks/fixtures/ocr_card.png
+  --read-text --no-transcribe --provider openai-compatible --base-url
+  http://127.0.0.1:8080/v1 --model smolvlm --force --json`
+- Legacy: `python -m openvision ask benchmarks/fixtures/ocr_card.png
+  "<question>" --provider llamacpp --json` and `python -m openvision observe
+  benchmarks/fixtures/ocr_card.png --provider llamacpp --read-text
+  --no-transcribe --json`
+
+| Run | Report | Result (exit 0 for all) | Gate |
+|-----|--------|-------------------------|------|
+| Native ask Q1 "What exact error text and status code are shown in the image?" | `ask-ocr-q1-native.json` | `description: "Server Down."`, 238 total tokens | FAIL: expected `ERROR`, `503`; neither present |
+| Native ask Q2 "What message appears on the lower line of the image?" | `ask-ocr-q2-native.json` | `description: "Server Down."`, 236 total tokens | PASS for `SERVER`/`DOWN` (case-insensitive) but misses Q1 gate; answer accuracy 1/2 |
+| Native `observe --read-text` | `observe-readtext-ocr-native.json` | `description: "Server down."`, `text_detected: []`, `stages.text_reading = completed (vlm_prompt)`, 276 total tokens | FAIL: OCR strings 0/2 (`ERROR 503`, `SERVER DOWN`) |
+| Native plain `observe` | `observe-ocr-native.json` | `description: "Server down."`, 250 total tokens | n/a (no read-text) |
+| Legacy ask Q1 / Q2 | `ask-ocr-q1-legacy.json`, `ask-ocr-q2-legacy.json` | both `"The server is down."` (263 / 261 total tokens) | FAIL Q1 (`ERROR`/`503` missing); PASS Q2 (`server`/`down` present); legacy `text_detected` empty |
+| Legacy `observe --read-text` | `observe-readtext-ocr-legacy.json` | `"The server is down."`, `text_detected: []`, 301 total tokens | FAIL: OCR strings 0/2 |
+
+Interpretation: the 500M SmolVLM model ignored the large synthetic `ERROR 503`
+line in all native and legacy prompts; this is a model-capability failure on
+the OCR gate, not a runtime crash (all commands exited 0, produced the legacy
+JSON shape, and `--read-text` correctly parsed `Visible text:` when a mock VLM
+emitted one, as covered by the image integration test). The OCR/answer gate in
+`benchmarks/scenarios/ocr-card.json` remains failed with this model; stronger
+VLMs were not tested. No token or latency speedup claim is derived from these
+single runs.
+
 ### What these results do and do not establish
 
 - Established on this machine: real local VLM (SmolVLM-500M Q8 via llama.cpp
@@ -264,13 +303,16 @@ with `OPENVISION_STT_URL` set, `--force` (no cache). 3 repeats:
   on CPU over `/inference`) complete end-to-end through the native release binary with
   measured latency, call counts, tokens, frame coverage and quality on one
   synthetic annotated fixture; the native runtime's perception/selection and
-  raw media pipeline outperform the legacy default on this fixture set.
+  raw media pipeline outperform the legacy default on this fixture set. Real
+  VLM `ask`/`observe --read-text` on a still image executes and returns the
+  legacy `ImageResult` shape, but the 500M model failed the synthetic OCR
+  quality gate documented above.
 - Not established: general VLM/STT accuracy, WER on real speech corpora,
-  answer-correctness benchmarks beyond 3 keyword hits, OCR accuracy, long
-  videos, multiple models/backends, Linux/macOS builds, FFmpeg hardware decode,
-  whisper.cpp GPU builds or hosted OpenAI-style STT, real VLM `ask`, or
-  MCP/Python bindings. Do not generalize these numbers beyond the recorded
-  synthetic set.
+  answer-correctness benchmarks beyond 3 keyword hits, OCR accuracy with
+  capable VLMs, long videos, multiple models/backends, Linux/macOS local runs,
+  FFmpeg hardware decode, whisper.cpp GPU builds or hosted OpenAI-style STT,
+  real VLM `ask` on video, or MCP/Python bindings. Do not generalize these
+  numbers beyond the recorded synthetic set.
 
 ## Limitations and honesty notes
 

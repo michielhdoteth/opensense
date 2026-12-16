@@ -746,12 +746,75 @@ fn build_observe_config(args: &ObserveArgs, globals: &GlobalOpts) -> OvResult<Ru
     cfg.report = args.report;
     cfg.save_frames = true;
     if args.read_text {
-        cfg.extra_prompt_text = Some(
-            "Transcribe clearly legible on-screen text verbatim where it matters.".to_string(),
-        );
+        cfg.extra_prompt_text = Some(crate::runtime::READ_TEXT_PROMPT_SUFFIX.to_string());
     }
     cfg.validate()?;
     Ok(cfg)
+}
+
+/// Run a still-image `observe`/`ask` command and emit the legacy
+/// `ImageResult` shape (plus legacy JSONL events: start, probe, stage,
+/// text_reading stage, result, done).
+async fn run_image_command(
+    cfg: RuntimeConfig,
+    path: &str,
+    json: bool,
+    jsonl: bool,
+    read_text: bool,
+) -> OvResult<i32> {
+    let job_id = uuid::Uuid::new_v4().to_string();
+    let null_sink: Arc<dyn EventSink> = Arc::new(NullSink::new(job_id.clone()));
+    let sink = if jsonl {
+        Some(JsonlSink::new(std::io::stdout(), job_id.clone()))
+    } else {
+        None
+    };
+    if let Some(s) = &sink {
+        s.emit("start", json!({"video": path, "mode": "balanced"}));
+        s.emit("probe", json!({"type": "image", "path": path}));
+    }
+    let observed = match observe(cfg, path, null_sink, CancellationToken::new()).await {
+        Ok(r) => r,
+        Err(e) => {
+            if let Some(s) = &sink {
+                s.emit("error", json!({"message": e.message, "code": e.code}));
+                s.emit("done", json!({"status": "error", "code": e.code}));
+                return Ok(1);
+            }
+            return Ok(print_error(&e, json));
+        }
+    };
+    let result = crate::runtime::image_result_from_observe(&observed, read_text);
+    if let Some(s) = &sink {
+        s.emit("stage", json!({"name": "visual", "status": "completed"}));
+        let tr = if read_text {
+            json!({"name": "text_reading", "status": "completed", "method": "vlm_prompt"})
+        } else {
+            json!({"name": "text_reading", "status": "skipped", "method": null})
+        };
+        s.emit("stage", tr);
+        s.emit("result", serde_json::to_value(&result).unwrap_or(Value::Null));
+        s.emit("done", json!({"type": "image", "has_text": !result.text_detected.is_empty()}));
+        return Ok(0);
+    }
+    if json {
+        print_json(&result);
+        return Ok(0);
+    }
+    println!("{}", result.description);
+    if !result.text_detected.is_empty() {
+        println!("Visible text:");
+        for line in &result.text_detected {
+            println!("  {line}");
+        }
+    }
+    if let Some(t) = &result.tokens {
+        println!(
+            "Tokens: prompt {}, completion {}, reasoning {}, total {}",
+            t.prompt_tokens, t.completion_tokens, t.reasoning_tokens, t.total_tokens
+        );
+    }
+    Ok(0)
 }
 
 async fn cmd_observe(args: ObserveArgs, globals: GlobalOpts) -> OvResult<i32> {
@@ -801,6 +864,9 @@ async fn cmd_observe(args: ObserveArgs, globals: GlobalOpts) -> OvResult<i32> {
         Err(e) => return Ok(print_error(&e, args.json)),
     };
     cfg.ensure_dirs().ok();
+    if crate::runtime::is_image_source(Path::new(&args.path)) {
+        return run_image_command(cfg, &args.path, args.json, args.jsonl, args.read_text).await;
+    }
 
     let job_id = uuid::Uuid::new_v4().to_string();
     let sink: Arc<dyn EventSink> = if args.jsonl {
@@ -955,6 +1021,9 @@ async fn cmd_ask(args: AskArgs, globals: GlobalOpts) -> OvResult<i32> {
     cfg.force = args.force;
     cfg.validate()?;
     cfg.ensure_dirs().ok();
+    if crate::runtime::is_image_source(Path::new(&args.path)) {
+        return run_image_command(cfg, &args.path, args.json, args.jsonl, false).await;
+    }
 
     if args.raw_frames {
         let job_id = uuid::Uuid::new_v4().to_string();
@@ -1008,11 +1077,7 @@ async fn cmd_ask(args: AskArgs, globals: GlobalOpts) -> OvResult<i32> {
     println!("{} CONFIDENCE", confidence_str(result.confidence).to_ascii_uppercase());
     println!("{}", result.answer);
     for ev in &result.evidence {
-        println!(
-            "  [{}] {}",
-            ev.interval[0],
-            if ev.visual_evidence.is_empty() { &ev.answer } else { &ev.visual_evidence }
-        );
+        println!("  [{}] {}", ev.timestamp, ev.answer);
     }
     Ok(0)
 }

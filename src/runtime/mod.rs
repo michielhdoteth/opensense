@@ -9,7 +9,8 @@ pub mod benchmark;
 pub mod observe;
 pub mod transcribe;
 
-pub use ask::{ask_memory, ask_video, AskEvidence, AskResult};
+pub use ask::{ask_memory, ask_video, AskEvidence, AskResult, VideoAskEvidence, VideoAskResult};
+pub use observe::{image_result_from_observe, is_image_source, visible_text_lines, READ_TEXT_PROMPT_SUFFIX};
 pub use benchmark::{benchmark_fixture, BenchmarkEnvironment, BenchmarkMetrics, BenchmarkReport};
 pub use observe::{observe, observe_with_default_sink, ObserveOptions};
 pub use transcribe::{transcribe, TranscribeResult};

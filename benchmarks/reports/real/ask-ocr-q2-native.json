@@ -1,0 +1,21 @@
+{
+  "description": "Server Down.",
+  "objects": [],
+  "text_detected": [],
+  "confidence": "medium",
+  "tokens": {
+    "prompt_tokens": 232,
+    "completion_tokens": 4,
+    "reasoning_tokens": 0,
+    "total_tokens": 236
+  },
+  "stages": {
+    "text_reading": {
+      "method": null,
+      "status": "skipped"
+    },
+    "visual": {
+      "status": "completed"
+    }
+  }
+}

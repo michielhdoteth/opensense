@@ -5,8 +5,8 @@
 //!
 //! Requires `ffmpeg` on PATH (override with `OPENVISION_FFMPEG`). Set
 //! `OPENVISION_FIXTURE_DIR` to write somewhere other than `benchmarks/fixtures`.
-//! Every clip is built from FFmpeg lavfi sources, so no third-party media is
-//! redistributed.
+//! Every clip is built from FFmpeg lavfi sources and the OCR card is rendered
+//! with a built-in bitmap font, so no third-party media is redistributed.
 //! `spoken_slides.mp4` is a pre-generated synthetic narration fixture committed
 //! alongside the ground truth in `benchmarks/scenarios/spoken-slides.json` and
 //! is left untouched by this generator.
@@ -220,7 +220,102 @@ fn generate(dir: &Path) -> Result<(), String> {
     std::fs::write(dir.join("corrupted.mp4"), &corrupt)
         .map_err(|e| format!("failed to write corrupted.mp4: {e}"))?;
 
+    // 9. OCR card: deterministic 1280x720 PNG with large high-contrast bitmap
+    //    text (rendered in Rust, no external fonts) for OCR/VLM text checks.
+    generate_ocr_card(&dir.join("ocr_card.png"))?;
+
     Ok(())
+}
+
+/// 5x7 bitmap glyph rows (five least-significant bits, top row first).
+fn glyph(c: char) -> Option<[u8; 7]> {
+    Some(match c {
+        'A' => [0b01110, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001],
+        'B' => [0b11110, 0b10001, 0b10001, 0b11110, 0b10001, 0b10001, 0b11110],
+        'C' => [0b01110, 0b10001, 0b10000, 0b10000, 0b10000, 0b10001, 0b01110],
+        'D' => [0b11110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b11110],
+        'E' => [0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b11111],
+        'F' => [0b11111, 0b10000, 0b10000, 0b11110, 0b10000, 0b10000, 0b10000],
+        'G' => [0b01110, 0b10001, 0b10000, 0b10111, 0b10001, 0b10001, 0b01111],
+        'H' => [0b10001, 0b10001, 0b10001, 0b11111, 0b10001, 0b10001, 0b10001],
+        'I' => [0b01110, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110],
+        'J' => [0b00111, 0b00010, 0b00010, 0b00010, 0b00010, 0b10010, 0b01100],
+        'K' => [0b10001, 0b10010, 0b10100, 0b11000, 0b10100, 0b10010, 0b10001],
+        'L' => [0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b10000, 0b11111],
+        'M' => [0b10001, 0b11011, 0b10101, 0b10101, 0b10001, 0b10001, 0b10001],
+        'N' => [0b10001, 0b11001, 0b10101, 0b10011, 0b10001, 0b10001, 0b10001],
+        'O' => [0b01110, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110],
+        'P' => [0b11110, 0b10001, 0b10001, 0b11110, 0b10000, 0b10000, 0b10000],
+        'Q' => [0b01110, 0b10001, 0b10001, 0b10001, 0b10101, 0b10010, 0b01101],
+        'R' => [0b11110, 0b10001, 0b10001, 0b11110, 0b10100, 0b10010, 0b10001],
+        'S' => [0b01111, 0b10000, 0b10000, 0b01110, 0b00001, 0b00001, 0b11110],
+        'T' => [0b11111, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100, 0b00100],
+        'U' => [0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01110],
+        'V' => [0b10001, 0b10001, 0b10001, 0b10001, 0b10001, 0b01010, 0b00100],
+        'W' => [0b10001, 0b10001, 0b10001, 0b10101, 0b10101, 0b11011, 0b10001],
+        'X' => [0b10001, 0b10001, 0b01010, 0b00100, 0b01010, 0b10001, 0b10001],
+        'Y' => [0b10001, 0b10001, 0b01010, 0b00100, 0b00100, 0b00100, 0b00100],
+        'Z' => [0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b10000, 0b11111],
+        '0' => [0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110],
+        '1' => [0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110],
+        '2' => [0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b01000, 0b11111],
+        '3' => [0b11110, 0b00001, 0b00001, 0b01110, 0b00001, 0b00001, 0b11110],
+        '4' => [0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010],
+        '5' => [0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110],
+        '6' => [0b01110, 0b10000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110],
+        '7' => [0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000],
+        '8' => [0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110],
+        '9' => [0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00001, 0b01110],
+        _ => return None,
+    })
+}
+
+fn draw_text(
+    img: &mut image::RgbImage,
+    x: u32,
+    y: u32,
+    text: &str,
+    scale: u32,
+    color: image::Rgb<u8>,
+) {
+    let mut cursor = x;
+    for ch in text.chars() {
+        if let Some(rows) = glyph(ch) {
+            for (row_idx, row) in rows.iter().enumerate() {
+                for col in 0..5u32 {
+                    if row & (1 << (4 - col)) != 0 {
+                        for dy in 0..scale {
+                            for dx in 0..scale {
+                                let px = cursor + col * scale + dx;
+                                let py = y + row_idx as u32 * scale + dy;
+                                if px < img.width() && py < img.height() {
+                                    img.put_pixel(px, py, color);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        cursor += 6 * scale;
+    }
+}
+
+fn generate_ocr_card(path: &Path) -> Result<(), String> {
+    let mut img = image::RgbImage::from_pixel(1280, 720, image::Rgb([14, 22, 32]));
+    let white = image::Rgb([255, 255, 255]);
+    let amber = image::Rgb([255, 209, 102]);
+    // Thin accent bars and two large high-contrast text lines.
+    for y in 0..12u32 {
+        for x in 0..1280u32 {
+            img.put_pixel(x, y, image::Rgb([204, 34, 34]));
+            img.put_pixel(x, 719 - y, image::Rgb([58, 143, 90]));
+        }
+    }
+    draw_text(&mut img, 120, 170, "ERROR 503", 14, white);
+    draw_text(&mut img, 120, 430, "SERVER DOWN", 10, amber);
+    img.save_with_format(path, image::ImageFormat::Png)
+        .map_err(|e| format!("failed to write ocr_card.png: {e}"))
 }
 
 fn main() {

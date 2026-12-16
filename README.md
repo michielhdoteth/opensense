@@ -205,8 +205,8 @@ All data lives in `~/.openvision` (override with `OPENVISION_HOME`).
 The native Rust runtime is an additive beta on branch `feat/openvision-rust-runtime`. It builds as one binary (`openvision`) from a single crate at the repository root, preserves legacy command names, flags, JSON field names, JSONL event semantics and exit codes for the ported commands, and leaves the Python CLI untouched and callable. It requires `ffmpeg` and `ffprobe` on PATH and does not require Python.
 
 ```powershell
-# Build (Rust stable, Windows x86_64 was the platform validated locally for the beta report;
-# CI/release workflows define Linux x86_64 and macOS ARM64 builds, not yet run on GitHub)
+# Build (Rust stable; Windows x86_64 was the platform validated locally for the beta report,
+# and the CI test workflow also passed the Rust test/smoke jobs on Linux x86_64 and macOS ARM64)
 cargo build --release --locked
 
 # Capability check
@@ -236,7 +236,7 @@ $env:OPENVISION_STT_URL = "http://127.0.0.1:8081/v1"
 .\target\release\openvision.exe mcp
 .\target\release\openvision.exe benchmark --scenario screen-recording --repeats 5 --json --output benchmarks\reports
 
-# Tests (59 total: 50 unit + 9 integration using local mock servers and synthetic fixtures)
+# Tests (60 total: 50 unit + 10 integration using local mock servers and synthetic fixtures)
 cargo test --locked
 ```
 
@@ -266,7 +266,7 @@ Sample (abridged) `observe --raw-frames --no-transcribe --json` result fields on
 
 Measured on Windows x86_64 (FFmpeg 9.0.1 CPU decode, no VLM/STT calls), release build, 5 repeats, `balanced` mode: median total time was 504.0 ms for the 20 s screen-recording fixture (probe 50.1 ms + decode/select 452.3 ms), selecting 5 frames from 40 observed with 97.5% coverage. Full tables, methodology and caveats are in `docs/benchmark-methodology.md` and `benchmarks/reports/`.
 
-Hardware support is deliberately narrow in the beta: Windows x86_64 with CPU FFmpeg decode was built and validated locally; Linux/macOS builds are defined in the CI/release workflows but were not executed here, and GPU media decoding was not validated. Vision and speech run through HTTP-compatible backends validated by automated tests against in-process mock servers and by recorded local runs against a real SmolVLM-500M-Instruct `llama-server` (CUDA offload on RTX 4050), a real Parakeet TDT 0.6B v3 local HTTP STT harness, and a real whisper.cpp `whisper-server.exe` b5907 + `ggml-base.en-q5_1.bin` CPU server. On the synthetic `spoken_slides.mp4` fixture the native full `observe` run selected all 3 critical events (3/3 recall) and transcribed with WER 0.0; see `docs/benchmark-methodology.md`, `benchmarks/reports/legacy-baseline.json`, and `benchmarks/reports/real/whisper-server-validation.json`. There is no in-process model runtime and no real-model validation on other platforms. `segment`, `track`, `ground`, remote URL ingestion and Python bindings are not ported to Rust; use the Python CLI for those. `openvision mcp` is a stdio MCP adapter exposing probe, observe, transcribe, ask, memory, interval-inspection, and localhost job status/cancellation tools; see `docs/agent-quickstart.md`. See `docs/compatibility-matrix.md`, `docs/migration.md`, and `docs/architecture/overview.md`.
+Hardware support is deliberately narrow in the beta: Windows x86_64 with CPU FFmpeg decode was built and validated locally; the CI test workflow passed the Rust test/smoke jobs on Ubuntu (linux-x64), Windows (windows-x64) and macOS (macos-arm64), but no real-model validation was run on Linux or macOS and GPU media decoding was not validated. Still-image `observe`/`ask` runs emit the legacy `ImageResult` shape (`description`, `objects`, `text_detected`, `confidence`, `tokens`, `stages`). Vision and speech run through HTTP-compatible backends validated by automated tests against in-process mock servers and by recorded local runs against a real SmolVLM-500M-Instruct `llama-server` (CUDA offload on RTX 4050), a real Parakeet TDT 0.6B v3 local HTTP STT harness, and a real whisper.cpp `whisper-server.exe` b5907 + `ggml-base.en-q5_1.bin` CPU server. On the synthetic `spoken_slides.mp4` fixture the native full `observe` run selected all 3 critical events (3/3 recall) and transcribed with WER 0.0. On the synthetic `ocr_card.png` fixture (`ERROR 503` / `SERVER DOWN`) the same 500M model failed the OCR and answer gates for both native and legacy CLIs (it answered "Server down." without the status code); stronger VLMs are untested. See `docs/benchmark-methodology.md`, `benchmarks/reports/legacy-baseline.json`, and `benchmarks/reports/real/whisper-server-validation.json`. There is no in-process model runtime and no real-model validation on other platforms. `segment`, `track`, `ground`, remote URL ingestion and Python bindings are not ported to Rust; use the Python CLI for those. `openvision mcp` is a stdio MCP adapter exposing probe, observe, transcribe, ask, memory, interval-inspection, and localhost job status/cancellation tools; see `docs/agent-quickstart.md`. See `docs/compatibility-matrix.md`, `docs/migration.md`, and `docs/architecture/overview.md`.
 
 `cargo install --path .` works for local installation once FFmpeg is present. Release-tag CI packages `openvision-<version>-<target>` archives (binary, README, LICENSE, `SHA256SUMS.txt`) for linux-x64, windows-x64 and macos-arm64; see `docs/compatibility-matrix.md`.
 

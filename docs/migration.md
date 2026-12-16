@@ -43,17 +43,20 @@ smoke checks on `ubuntu-latest` (linux-x64), `windows-latest` (windows-x64)
 and `macos-latest` (macos-arm64). `.github/workflows/release.yml` additionally
 packages `openvision-<version>-<target>.tar.gz` (Linux/macOS) or `.zip`
 (Windows) containing the binary, `README.md`, `LICENSE` and `SHA256SUMS.txt`,
-and attaches them to the GitHub release for `v*` tags. Only the Windows x86_64
-steps were executed locally so far; the workflow jobs have not yet run on
-GitHub.
+and attaches them to the GitHub release for `v*` tags. Locally, only the
+Windows x86_64 steps were executed before CI; GitHub Actions run `49680668711`
+(push commit `610b1b6`) then completed with success for all six `test.yml`
+jobs: the Rust jobs on Ubuntu, Windows and macOS and the legacy Python jobs on
+Ubuntu, Windows and macOS. The release workflow packaging job is verified
+separately and its status is recorded in `docs/compatibility-matrix.md`.
 
 ## Command mapping
 
 | Legacy Python | Native Rust | Notes |
 |---------------|-------------|-------|
 | `openvision probe <video> --json` | `openvision probe <video> --json` | Same core fields; JSONL emits `probe` + `done {"type":"probe"}` |
-| `openvision observe <video> ...` | `openvision observe <video> ...` | Legacy flags and aliases accepted; result has additive `schema_version`, `job_id`, `timings`, `cached` |
-| `openvision ask <video> <question>` | `openvision ask <video> <question>` | `--tier decision` returns `NOT_SUPPORTED` natively; use `--tier vlm` or legacy |
+| `openvision observe <video> ...` | `openvision observe <video> ...` | Legacy flags and aliases accepted; result has additive `schema_version`, `job_id`, `timings`, `cached`. Still images emit legacy `ImageResult` JSON and JSONL (`start`, `probe`, `stage`, `result`, `done`) |
+| `openvision ask <video> <question>` | `openvision ask <video> <question>` | Video result uses legacy `AskResult` (`answer`, `evidence` items with `timestamp`/`time_seconds`/`answer`/`confidence`, `confidence`, `tokens`). Still images use the same legacy `ImageResult` path as `observe`; `--tier decision` returns `NOT_SUPPORTED` natively |
 | `openvision transcribe <video>` | `openvision transcribe <video>` | Requires an STT endpoint (`OPENVISION_STT_URL`); legacy JSON shape preserved |
 | `openvision memory ...` | `openvision memory ...` | Same SQLite/FTS5 database; can open legacy databases |
 | `openvision status --json` | `openvision status --json` | |

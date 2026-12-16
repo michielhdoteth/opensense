@@ -19,15 +19,16 @@ for the legacy baseline. Linux and macOS builds were not run here.
 
 | Target | Build | Test suite | Notes |
 |--------|-------|------------|-------|
-| Windows x86_64 (MSVC) | Validated (`cargo build --release`) | Validated (59 tests total: 50 unit + 9 integration) | Only platform built and executed locally for this report; CI/release workflow includes it |
-| Linux x86_64 | CI workflow defined, not run here | CI workflow defined, not run here | `.github/workflows/test.yml` and `release.yml` build/test/smoke/package on `ubuntu-latest`; no local run recorded |
-| macOS ARM64 | CI workflow defined, not run here | CI workflow defined, not run here | CI matrix uses `macos-latest` (ARM64 runner); no local run recorded |
+| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (60 tests total: 50 unit + 10 integration) locally and in CI | Local smoke/package checks also executed on Windows |
+| Linux x86_64 | CI (test + release build + smoke) | CI (test + release build + smoke) | `rust (ubuntu-latest, linux-x64)` passed in GitHub Actions run 49680668711; no local or real-model run recorded |
+| macOS ARM64 | CI (test + release build + smoke) | CI (test + release build + smoke) | `rust (macos-latest, macos-arm64)` passed in GitHub Actions run 49680668711; no local or real-model run recorded |
 | Other targets | Not run | Not run | Unsupported claims withheld |
 
-CI matrix entries above are workflow definitions added on 2026-12-15; they
-have not been executed on GitHub in this session because the branch has not
-been pushed. Only the Windows x86_64 build, tests, smoke steps and package
-layout were executed locally.
+GitHub Actions run `49680668711` (push commit `610b1b6`, branch
+`feat/openvision-rust-runtime`) completed with success for all six `test.yml`
+jobs: Rust tests/smoke on Ubuntu, Windows and macOS, and legacy Python tests on
+Ubuntu, Windows and macOS. Only the Windows x86_64 build, tests, smoke steps
+and package layout were executed locally before that run.
 
 ## Media formats and inputs
 
@@ -38,7 +39,8 @@ layout were executed locally.
 | Rotated phone capture (rotation 270, display 360x640) | Validated | Validated | `probe` reports coded vs display dimensions and rotation |
 | VFR capture (mixed 10/30 fps, 240 frames, 18 s) | Validated | Validated | `vfr_mode: "vfr"`; timestamps monotonic |
 | Short silent clip (8 s) | Validated | Validated | |
-| PNG still image (1280x720) | Validated | Validated | Single frame selected, duration 0 |
+| PNG still image (1280x720) | Validated | Validated | Single frame selected, duration 0; `observe --json` and `ask --json` emit the legacy `ImageResult` shape (`description`, `objects`, `text_detected`, `confidence`, `tokens`, `stages`) |
+| OCR card PNG (`ocr_card.png`, 1280x720, `ERROR 503` / `SERVER DOWN`) | Validated (`0.0` duration, `png`, `1280x720`) | Validated with mock VLM; real SmolVLM-500M ran but failed OCR quality gate | Both native and legacy CLIs answered "Server down." and missed `ERROR 503`; `text_detected` was empty under `--read-text`. Raw reports in `benchmarks/reports/real/*-ocr-*.json` |
 | Spoken synthetic slides (`spoken_slides.mp4`, 16.9 s, 640x360, SAPI TTS audio + timed red/green/blue boxes) | Validated | Validated with real VLM + real STT | Critical event recall 3/3, visual keyword accuracy 3/3, STT WER 0.0 (number-normalized) |
 | Audio-only AAC `.m4a` (12 s) | Validated | Fails with `MEDIA_ERROR` ("No video stream found") | `transcribe` is the applicable command; no STT endpoint was configured in recorded runs |
 | Corrupted MP4 (missing moov atom) | Fails with `PROBE_FAILED`, exit 1 | Fails with `PROBE_FAILED`, error+done JSONL, exit 1 | Structured error, no hang |
@@ -52,8 +54,8 @@ layout were executed locally.
 |---------|--------|------------------|
 | `doctor` (`--json`) | Validated | Reports tools, GPU detected state, backends configured, cache paths |
 | `probe` (`--json`, `--jsonl`) | Validated | JSONL emits `probe` then `done {"type":"probe"}` |
-| `observe` (`--json`, `--jsonl`, `--force`, `--no-transcribe`, `--start/--end`, `--timestamps`, `--max-frames`, `--raw-frames`, `--memory`, `--detail`, `--mode`, `-d/--device`, `--max-tokens`) | Validated | Legacy aliases accepted; result includes additive 2.0 fields |
-| `ask <video> <question>` (`--raw-frames`, mock VLM, `--tier`) | Validated with mock VLM | Real VLM `ask` not recorded for this report; `observe` was validated with a real local VLM; `--tier decision` returns `NOT_SUPPORTED` |
+| `observe` (`--json`, `--jsonl`, `--force`, `--no-transcribe`, `--start/--end`, `--timestamps`, `--max-frames`, `--raw-frames`, `--memory`, `--detail`, `--mode`, `-d/--device`, `--max-tokens`, `--read-text` on images) | Validated | Legacy aliases accepted; video result includes additive 2.0 fields; still images emit legacy `ImageResult` in JSON and legacy image JSONL order |
+| `ask <video> <question>` (`--raw-frames`, mock VLM, `--tier`) and still-image `ask` | Validated with mock VLM; real VLM on still image | Video result preserves legacy `AskResult` fields; still images emit legacy `ImageResult`. Real SmolVLM-500M `ask` on `ocr_card.png` ran (exit 0) but failed the OCR/answer gate (`ERROR 503` missing); see real-model section. `--tier decision` returns `NOT_SUPPORTED` |
 | `transcribe` (`--json`, `--jsonl`, `--from/--to`, whisper.cpp and OpenAI-style endpoints) | Validated with mock servers and real local Parakeet via whisper.cpp-compatible `/inference` | Returns `BACKEND_UNAVAILABLE` exit 1 when no STT endpoint is configured; real OpenAI-style endpoint not run |
 | `memory` (`search`, `outline`, `ask`, `import`, `note`, `notes`, `status`, `sources`) | Validated (mock VLM for `ask`) | SQLite + FTS5; `memory ask` verifies against saved frames via configured VLM |
 | `serve` (`--host`, `--port`, `--token`) | Validated (integration test) | Loopback default; refuses non-loopback without token |
@@ -130,7 +132,7 @@ Interpretation constraints:
 
 - The native runtime is clearly faster on raw media extraction and selects event-bearing frames where the legacy default misses them on these synthetic fixtures; on warm equal-evidence forced-timestamp VLM calls the native client was slightly slower than legacy (different prompts and token counts), so no blanket VLM speedup claim is made.
 - Legacy first runs were several times slower than warm runs (model/server warmup), and legacy transcribe timings varied widely under concurrent local servers; medians with ranges are reported rather than a single cherry-picked number.
-- The real VLM validation covers one small 500M model via llama.cpp; stronger vision models, `ask` with a real VLM, multi-image batching, and long/real-world videos are not validated.
+- The real VLM validation covers one small 500M model via llama.cpp; stronger vision models, real VLM `ask` on video, multi-image batching, and long/real-world videos are not validated. On still-image `ask`/`observe --read-text` the same 500M model failed the synthetic OCR card gate (`ERROR 503` / `SERVER DOWN`: native and legacy answers omitted `ERROR 503`, `text_detected` empty), so OCR accuracy is not established.
 - The Parakeet STT validation used a local HTTP harness (1 whole-clip segment); the whisper.cpp validation used the real `whisper-server.exe` binary (5 sentence segments). OpenAI hosted STT and the OpenAI-style `/v1/audio/transcriptions` route were not validated against a real server.
 - No real-model validation was run on Linux or macOS. `docs/architecture/overview.md` ADR-003/ADR-008 still apply to the in-process adapters and automated tests.
 

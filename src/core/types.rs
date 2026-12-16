@@ -321,6 +321,22 @@ pub struct ObserveResult {
     pub cached: Option<bool>,
 }
 
+/// Result of a single image observation (`openvision observe IMAGE` /
+/// `openvision ask IMAGE QUESTION`), matching legacy `ImageResult`.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct ImageResult {
+    pub description: String,
+    #[serde(default)]
+    pub objects: Vec<String>,
+    #[serde(default)]
+    pub text_detected: Vec<String>,
+    pub confidence: Confidence,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tokens: Option<TokenUsage>,
+    #[serde(default)]
+    pub stages: std::collections::BTreeMap<String, serde_json::Value>,
+}
+
 /// Format seconds as legacy `MM:SS` (or `HH:MM:SS` for hours).
 pub fn format_timestamp(seconds: f64) -> String {
     let total = if seconds.is_finite() && seconds > 0.0 { seconds.round() as u64 } else { 0 };

@@ -17,7 +17,7 @@ use crate::core::config::{BudgetConfig, RuntimeConfig};
 use crate::core::error::{OvError, OvResult};
 use crate::core::events::{EventSink, NullSink};
 use crate::core::types::{
-    format_timestamp, AudioSegment, Confidence, ObserveResult, ProbeResult, RawFrame,
+    format_timestamp, AudioSegment, Confidence, ImageResult, ObserveResult, ProbeResult, RawFrame,
     SamplingCoverage, StageReport, TimelineEntry, TokenUsage,
 };
 use crate::inference::{InferenceInput, InferenceRequest, ModelSpec, Scheduler};
@@ -98,14 +98,7 @@ async fn observe_core(
     if !source_path.exists() {
         return Err(OvError::video_not_found(source));
     }
-    let is_image = matches!(
-        source_path
-            .extension()
-            .and_then(|e| e.to_str())
-            .map(|s| s.to_ascii_lowercase())
-            .as_deref(),
-        Some("png") | Some("jpg") | Some("jpeg")
-    );
+    let is_image = is_image_source(&source_path);
 
     let mut timings: BTreeMap<String, f64> = BTreeMap::new();
 
@@ -433,12 +426,24 @@ async fn observe_core(
     // ---------------------------------------------------------- inference
     let vlm = resolve_vlm(&cfg)?;
     let raw_backend = is_raw(&vlm) || raw_mode;
-    let prompt_template = build_frame_prompt(&cfg);
+    let prompt_template = build_frame_prompt(&cfg, is_image);
     let model_id = cfg.model.clone().unwrap_or_else(|| "local-model".to_string());
 
     let requests: Vec<InferenceRequest> = retained
         .iter()
         .map(|frame| {
+            let prompt = if is_image {
+                // Legacy image observations send the prompt without a video
+                // frame-timestamp suffix.
+                prompt_template.clone()
+            } else {
+                format!(
+                    "{}\nFrame timestamp: {} ({:.3}s).",
+                    prompt_template,
+                    format_timestamp(frame.timestamp),
+                    frame.timestamp
+                )
+            };
             let mut req = InferenceRequest::new(
                 frame.seq,
                 ModelSpec::new(model_id.clone()),
@@ -447,12 +452,7 @@ async fn observe_core(
                     width: frame.width,
                     height: frame.height,
                     timestamp: frame.timestamp,
-                    prompt: format!(
-                        "{}\nFrame timestamp: {} ({:.3}s).",
-                        prompt_template,
-                        format_timestamp(frame.timestamp),
-                        frame.timestamp
-                    ),
+                    prompt,
                     max_tokens: cfg.max_tokens,
                 },
             );
@@ -922,21 +922,139 @@ fn image_probe(path: &Path) -> OvResult<ProbeResult> {
     })
 }
 
-fn build_frame_prompt(cfg: &RuntimeConfig) -> String {
+/// Still images handled by `observe`/`ask` (legacy image extensions).
+pub fn is_image_source(path: &Path) -> bool {
+    matches!(
+        path.extension()
+            .and_then(|e| e.to_str())
+            .map(|s| s.to_ascii_lowercase())
+            .as_deref(),
+        Some("png") | Some("jpg") | Some("jpeg")
+    )
+}
+
+/// Legacy read-text suffix appended to the visual prompt by `--read-text`.
+pub const READ_TEXT_PROMPT_SUFFIX: &str = "Also transcribe only clearly legible text visible in this frame. \
+Quote it exactly under a 'Visible text:' label, preserve line breaks where useful, \
+and mark uncertain characters as [unclear]. Do not guess obscured or unreadable text.";
+
+/// Parse the `Visible text:` section emitted under `--read-text`, mirroring
+/// legacy `_visible_text_lines` in `openvision/cli/commands/observe.py`.
+pub fn visible_text_lines(description: &str) -> Vec<String> {
+    let lines: Vec<&str> = description.lines().collect();
+    let mut found: Option<(usize, String)> = None;
+    for (i, line) in lines.iter().enumerate() {
+        let trimmed = line.trim_start();
+        let lower = trimmed.to_ascii_lowercase();
+        if lower.starts_with("visible text:") {
+            let rest = trimmed["visible text:".len()..].trim().to_string();
+            found = Some((i, rest));
+            break;
+        }
+    }
+    let Some((idx, first)) = found else {
+        return vec![];
+    };
+    let mut parts: Vec<String> = Vec::new();
+    if !first.is_empty() {
+        parts.push(first);
+    }
+    for line in lines.iter().skip(idx + 1) {
+        let trimmed = line.trim();
+        // Stop at the next short "Label:" section header.
+        if let Some(colon) = trimmed.find(':') {
+            let prefix = &trimmed[..colon];
+            if !prefix.is_empty()
+                && prefix.chars().count() <= 40
+                && !prefix.chars().any(|c| c.is_whitespace() && false)
+                && prefix.chars().all(|c| c != ':' && c != '\n')
+            {
+                break;
+            }
+        }
+        parts.push(trimmed.to_string());
+    }
+    let value = parts.join("\n").trim().to_string();
+    if value.is_empty()
+        || matches!(
+            value.to_ascii_lowercase().as_str(),
+            "none" | "none visible" | "no legible text" | "[none]"
+        )
+    {
+        return vec![];
+    }
+    value
+        .lines()
+        .map(|line| line.trim_matches(|c| c == ' ' || c == '-' || c == '*' || c == '\t').to_string())
+        .filter(|line| !line.is_empty())
+        .collect()
+}
+
+/// Convert an image `observe()` run into the legacy `ImageResult` wire shape.
+pub fn image_result_from_observe(observed: &ObserveResult, read_text: bool) -> ImageResult {
+    let description = observed
+        .timeline
+        .iter()
+        .find(|entry| entry.modality == "visual")
+        .map(|entry| entry.observation.clone())
+        .unwrap_or_default();
+    let text_detected = if read_text { visible_text_lines(&description) } else { vec![] };
+    let mut stages: BTreeMap<String, Value> = BTreeMap::new();
+    stages.insert("visual".into(), json!({"status": "completed"}));
+    if read_text {
+        stages.insert(
+            "text_reading".into(),
+            json!({"status": "completed", "method": "vlm_prompt"}),
+        );
+    } else {
+        stages.insert(
+            "text_reading".into(),
+            json!({"status": "skipped", "method": null}),
+        );
+    }
+    ImageResult {
+        description,
+        objects: vec![],
+        text_detected,
+        confidence: observed.confidence,
+        tokens: observed.tokens.clone(),
+        stages,
+    }
+}
+
+fn build_frame_prompt(cfg: &RuntimeConfig, is_image: bool) -> String {
+    let read_text = cfg
+        .extra_prompt_text
+        .as_ref()
+        .map(|e| e.contains("Visible text:"))
+        .unwrap_or(false);
     let mut prompt = if let Some(p) = cfg.prompt.as_ref().filter(|p| !p.trim().is_empty()) {
         p.trim().to_string()
     } else if let Some(q) = cfg.question.as_ref().filter(|q| !q.trim().is_empty()) {
-        format!(
-            "Answer this question using the video frame as evidence: {q}\n\
-             State only what is visible or legible; say when the frame does not show enough to answer."
-        )
+        if is_image {
+            format!("Answer this question about the image: {q}\nBe concise and specific.")
+        } else {
+            format!(
+                "Answer this question using the video frame as evidence: {q}\n\
+                 State only what is visible or legible; say when the frame does not show enough to answer."
+            )
+        }
+    } else if is_image {
+        if read_text {
+            "Describe important objects, people, and actions in this image.".to_string()
+        } else {
+            "Describe this image in detail. If it contains a chart, graph, or data visualization, \
+             read ALL numbers, labels, axis values, and data points precisely. \
+             List the main objects visible."
+                .to_string()
+        }
     } else {
         "Describe what this video frame shows. Note visible text, UI state, people, and actions concisely. \
          Mark any small on-screen change (new dialog, message, error, cursor, value) explicitly."
             .to_string()
     };
     if let Some(extra) = cfg.extra_prompt_text.as_ref().filter(|e| !e.trim().is_empty()) {
-        prompt.push('\n');
+        prompt.push_str("\n\n");
         prompt.push_str(extra.trim());
     }
     prompt

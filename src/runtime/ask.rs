@@ -30,11 +30,30 @@ pub struct AskEvidence {
     pub source: String,
 }
 
-/// Legacy `AskResult` shape.
+/// Legacy `AskResult` shape (used by memory-grounded ask).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct AskResult {
     pub answer: String,
     pub evidence: Vec<AskEvidence>,
+    pub confidence: Confidence,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tokens: Option<TokenUsage>,
+}
+
+/// Evidence item emitted by legacy `openvision ask VIDEO QUESTION --json`.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VideoAskEvidence {
+    pub timestamp: String,
+    pub time_seconds: f64,
+    pub answer: String,
+    pub confidence: Confidence,
+}
+
+/// Legacy `openvision ask VIDEO QUESTION --json` result shape.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct VideoAskResult {
+    pub answer: String,
+    pub evidence: Vec<VideoAskEvidence>,
     pub confidence: Confidence,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tokens: Option<TokenUsage>,
@@ -211,46 +230,93 @@ pub async fn ask_memory(
     Ok(AskResult { answer, evidence: checked, confidence, tokens: Some(tokens) })
 }
 
+fn is_uncertain(answer: &str) -> bool {
+    let lower = answer.to_lowercase();
+    const PHRASES: &[&str] = &[
+        "i cannot",
+        "i can't",
+        "unable to",
+        "no information",
+        "not visible",
+        "cannot determine",
+        "not clear",
+        "i don't know",
+        "there is no",
+        "does not appear",
+        "insufficient",
+        "unclear",
+        "not enough",
+        "could not connect",
+        "timed out after",
+        "returned http ",
+        "unexpected error contacting",
+        "inference failed",
+    ];
+    PHRASES.iter().any(|phrase| lower.contains(phrase))
+}
+
 /// Ask a direct question about one video by running the query sampling policy.
+///
+/// Mirrors the legacy video-ask selection: keep up to three non-empty,
+/// non-uncertain frame answers, use the longest as the final answer, append
+/// observed timestamps when more than one frame contributed, and report `high`
+/// confidence when at least two frames agreed.
 pub async fn ask_video(
     cfg: RuntimeConfig,
     source: &str,
     question: &str,
     sink: Option<Arc<dyn EventSink>>,
     cancel: CancellationToken,
-) -> OvResult<AskResult> {
+) -> OvResult<VideoAskResult> {
     let mut cfg = cfg;
     cfg.question = Some(question.to_string());
     let sink = sink.unwrap_or_else(|| Arc::new(NullSink::new(uuid::Uuid::new_v4().to_string())));
     let observed = observe(cfg, source, sink, cancel).await?;
-    let evidence: Vec<AskEvidence> = observed
-        .timeline
-        .iter()
-        .filter(|e| e.modality == "visual")
-        .map(|e| AskEvidence {
-            interval: [e.timestamp.clone(), e.timestamp.clone()],
-            answer: e.observation.clone(),
-            speech_evidence: String::new(),
-            visual_evidence: e.observation.clone(),
-            speakers: vec![],
-            identity_link: "unverified".to_string(),
-            visual_frame_verified: e.frame_path.is_some(),
-            source: observed.source_path.clone().unwrap_or_else(|| source.to_string()),
-        })
-        .collect();
-    let answer = if evidence.is_empty() {
-        observed.summary.clone()
+    let mut evidence: Vec<VideoAskEvidence> = Vec::new();
+    for entry in observed.timeline.iter().filter(|e| e.modality == "visual") {
+        let answer = entry.observation.trim().to_string();
+        if answer.len() > 5 && !is_uncertain(&answer) {
+            evidence.push(VideoAskEvidence {
+                timestamp: entry.timestamp.clone(),
+                time_seconds: entry.time_seconds,
+                answer,
+                confidence: Confidence::Medium,
+            });
+        }
+        if evidence.len() >= 3 {
+            break;
+        }
+    }
+    let (answer, confidence) = if evidence.is_empty() {
+        (
+            format!("Could not find evidence in the video to answer: {question}"),
+            Confidence::Low,
+        )
     } else {
-        evidence
-            .iter()
-            .map(|e| format!("[{}] {}", e.interval[0], e.answer))
-            .collect::<Vec<_>>()
-            .join("\n")
+        let mut best_idx = 0usize;
+        let mut best_len = 0usize;
+        for (idx, item) in evidence.iter().enumerate() {
+            if item.answer.len() > best_len {
+                best_len = item.answer.len();
+                best_idx = idx;
+            }
+        }
+        let mut final_answer = evidence[best_idx].answer.clone();
+        let confidence = if evidence.len() >= 2 {
+            Confidence::High
+        } else {
+            Confidence::Medium
+        };
+        if evidence.len() > 1 {
+            let timestamps: Vec<&str> = evidence.iter().map(|e| e.timestamp.as_str()).collect();
+            final_answer.push_str(&format!(" (observed at {})", timestamps.join(", ")));
+        }
+        (final_answer, confidence)
     };
-    Ok(AskResult {
+    Ok(VideoAskResult {
         answer,
         evidence,
-        confidence: observed.confidence,
+        confidence,
         tokens: observed.tokens,
     })
 }

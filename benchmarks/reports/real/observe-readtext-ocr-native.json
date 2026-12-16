@@ -1,0 +1,21 @@
+{
+  "description": "Server down.",
+  "objects": [],
+  "text_detected": [],
+  "confidence": "medium",
+  "tokens": {
+    "prompt_tokens": 272,
+    "completion_tokens": 4,
+    "reasoning_tokens": 0,
+    "total_tokens": 276
+  },
+  "stages": {
+    "text_reading": {
+      "method": "vlm_prompt",
+      "status": "completed"
+    },
+    "visual": {
+      "status": "completed"
+    }
+  }
+}

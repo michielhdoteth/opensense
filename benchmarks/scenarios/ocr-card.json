@@ -1,0 +1,48 @@
+{
+  "name": "ocr-card",
+  "fixture": "benchmarks/fixtures/ocr_card.png",
+  "generator": "examples/generate_fixtures.rs",
+  "synthetic": true,
+  "description": "Deterministic 1280x720 PNG with large high-contrast bitmap text rendered in Rust: white 'ERROR 503' on the upper line and amber 'SERVER DOWN' below, on a dark background with red/green accent bars. Used for real-model ask/--read-text OCR and answer-grounding checks.",
+  "expected_probe": {
+    "duration_seconds": 0.0,
+    "width": 1280,
+    "height": 720,
+    "codec": "png",
+    "fps": 25.0,
+    "frame_count": 0,
+    "vfr_mode": "cfr",
+    "has_audio": false,
+    "has_video": true,
+    "estimated_processing_cost": "low"
+  },
+  "commands": [
+    "openvision probe benchmarks/fixtures/ocr_card.png --json",
+    "openvision ask benchmarks/fixtures/ocr_card.png \"What exact text is shown in the image?\" --json",
+    "openvision observe benchmarks/fixtures/ocr_card.png --read-text --no-transcribe --json"
+  ],
+  "annotations": {
+    "ocr_strings": [
+      "ERROR 503",
+      "SERVER DOWN"
+    ],
+    "questions": [
+      {
+        "id": "error_code",
+        "question": "What exact error text and status code are shown in the image?",
+        "expected_answer_substrings": ["ERROR", "503"]
+      },
+      {
+        "id": "secondary_message",
+        "question": "What message appears on the lower line of the image?",
+        "expected_answer_substrings": ["SERVER", "DOWN"]
+      }
+    ],
+    "speech": "none (still image)"
+  },
+  "quality_gate": {
+    "ocr_string_accuracy_min": 1.0,
+    "answer_accuracy_min": 1.0,
+    "note": "Both legible strings must be reported (case-insensitive) for OCR and each recorded question must contain its expected substrings in the model answer. Results against the small SmolVLM-500M model are recorded separately, including any failure."
+  }
+}

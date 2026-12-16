@@ -87,7 +87,7 @@ async fn vlm_chat(State(state): State<Arc<VlmCapture>>, Json(body): Json<Value>)
             "index": 0,
             "message": {
                 "role": "assistant",
-                "content": "Mock VLM: a red error box appears at 00:12 and a green box at 00:14."
+                "content": "Mock VLM: a red error box appears at 00:12 and a green box at 00:14.\nVisible text:\nERROR 503\nSERVER DOWN"
             },
             "finish_reason": "stop"
         }],
@@ -250,9 +250,71 @@ async fn ask_with_mock_vlm_returns_answer_and_evidence() {
     let json = stdout_json(&out);
     assert!(json["answer"].as_str().unwrap_or("").contains("Mock VLM"));
     let evidence = json["evidence"].as_array().expect("evidence array");
-    assert!(!evidence.is_empty(), "ask should return verified evidence");
-    assert_eq!(evidence[0]["visual_frame_verified"], json!(true));
+    assert!(!evidence.is_empty(), "ask should return evidence");
+    for key in ["timestamp", "time_seconds", "answer", "confidence"] {
+        assert!(evidence[0].get(key).is_some(), "missing evidence field {key}: {evidence:?}");
+    }
+    assert!(evidence[0]["answer"].as_str().unwrap_or("").contains("Mock VLM: a red error box"));
     assert!(capture.call_count.load(Ordering::SeqCst) >= 1);
+    server.abort();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn image_observe_and_ask_return_legacy_image_result_shape() {
+    let home = TempDir::new().unwrap();
+    let (app, capture) = vlm_mock();
+    let (url, server) = spawn_router(app).await;
+    let envs = [("OPENVISION_HOME", home.path().to_str().unwrap())];
+    let base = [
+        "observe",
+        &fixture("still.png"),
+        "--provider",
+        "openai-compatible",
+        "--base-url",
+        &url,
+        "--model",
+        "mock-vlm",
+        "--force",
+    ];
+
+    // observe IMAGE --read-text --json returns ImageResult with parsed text.
+    let mut obs_args = base.to_vec();
+    obs_args.extend(["--read-text", "--json"]);
+    let out = run_cli(&obs_args, &envs).await;
+    assert!(out.status.success(), "image observe failed: {}", String::from_utf8_lossy(&out.stderr));
+    let json = stdout_json(&out);
+    assert!(json["description"].as_str().unwrap_or("").contains("Mock VLM"));
+    assert_eq!(json["objects"], json!([]));
+    assert_eq!(json["text_detected"], json!(["ERROR 503", "SERVER DOWN"]));
+    assert_eq!(json["confidence"], json!("medium"));
+    assert_eq!(json["stages"]["visual"], json!({"status": "completed"}));
+    assert_eq!(json["stages"]["text_reading"], json!({"status": "completed", "method": "vlm_prompt"}));
+    assert!(json["tokens"]["total_tokens"].as_u64().unwrap_or(0) > 0);
+
+    // ask IMAGE QUESTION --json uses the same legacy ImageResult shape.
+    let out = run_cli(
+        &[
+            "ask",
+            &fixture("still.png"),
+            "What error is shown?",
+            "--provider",
+            "openai-compatible",
+            "--base-url",
+            &url,
+            "--model",
+            "mock-vlm",
+            "--force",
+            "--json",
+        ],
+        &envs,
+    )
+    .await;
+    assert!(out.status.success(), "image ask failed: {}", String::from_utf8_lossy(&out.stderr));
+    let json = stdout_json(&out);
+    assert!(json["description"].as_str().unwrap_or("").contains("Mock VLM"));
+    assert_eq!(json["text_detected"], json!([]));
+    assert_eq!(json["stages"]["text_reading"], json!({"status": "skipped", "method": null}));
+    assert!(capture.call_count.load(Ordering::SeqCst) >= 2);
     server.abort();
 }
 
@@ -799,5 +861,5 @@ fn fixture_checksums_match_manifest() {
         assert_eq!(actual_hash, expected_hash, "{name} SHA-256");
         count += 1;
     }
-    assert!(count >= 9, "expected at least 9 checksummed fixtures, found {count}");
+    assert!(count >= 10, "expected at least 10 checksummed fixtures, found {count}");
 }
