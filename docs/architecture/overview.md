@@ -142,9 +142,9 @@ multi-tenant deployment is claimed.
 
 `src/mcp.rs` implements `openvision mcp` as a newline-delimited JSON-RPC 2.0
 server (MCP protocol `2024-11-05`) on stdio. `probe`, `observe`, `transcribe`,
-`ask`, memory search/ask and `inspect_interval` spawn the same executable's CLI
-with `--json` and return its output as text content; `job_status` and
-`job_cancel` call the localhost service HTTP API. The adapter has no access to
+`ask`, memory search/ask, `inspect_interval` and `models` spawn the same
+executable's CLI with `--json` and return its output as text content;
+`job_status` and `job_cancel` call the localhost service HTTP API. The adapter has no access to
 internal runtime state and does not add dependencies to the core. Stdout is
 reserved for protocol messages. Tool failures are returned as `isError: true`
 content, and malformed requests/unknown methods use JSON-RPC errors.

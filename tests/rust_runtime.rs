@@ -739,12 +739,55 @@ async fn mcp_stdio_lists_tools_runs_probe_and_job_tools() {
         "memory_search",
         "memory_ask",
         "inspect_interval",
+        "models",
         "job_status",
         "job_cancel",
     ] {
         assert!(names.contains(&required), "missing MCP tool {required}: {names:?}");
     }
     assert!(tools.iter().all(|t| t["inputSchema"]["type"] == "object"));
+
+    // Model discovery tool returns the models report JSON for explicit directories.
+    let model_root = TempDir::new().unwrap();
+    std::fs::write(model_root.path().join("ggml-test.bin"), b"placeholder whisper model").unwrap();
+    mcp_send(
+        &mut stdin,
+        &json!({
+            "jsonrpc": "2.0",
+            "id": 30,
+            "method": "tools/call",
+            "params": {
+                "name": "models",
+                "arguments": {
+                    "directories": [model_root.path().to_string_lossy()]
+                }
+            }
+        }),
+    )
+    .await;
+    let models = mcp_next(&mut reader).await;
+    assert_eq!(models["id"], json!(30));
+    assert_eq!(models["result"]["isError"], json!(false), "models failed: {models}");
+    let models_json: Value =
+        serde_json::from_str(models["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert_eq!(models_json["counts"]["total"], json!(1));
+    assert_eq!(models_json["counts"]["whisper"], json!(1));
+    assert_eq!(models_json["models"][0]["id"], json!("ggml-test"));
+
+    // Invalid directories type is reported as a tool error, not a transport error.
+    mcp_send(
+        &mut stdin,
+        &json!({
+            "jsonrpc": "2.0",
+            "id": 31,
+            "method": "tools/call",
+            "params": {"name": "models", "arguments": {"directories": "not-an-array"}}
+        }),
+    )
+    .await;
+    let bad_models = mcp_next(&mut reader).await;
+    assert_eq!(bad_models["id"], json!(31));
+    assert_eq!(bad_models["result"]["isError"], json!(true));
 
     mcp_send(
         &mut stdin,

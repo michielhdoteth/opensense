@@ -2,10 +2,10 @@
 //!
 //! `openvision mcp` speaks newline-delimited JSON-RPC 2.0 on stdin/stdout and
 //! exposes OpenVision's public CLI and localhost service as agent tools. It is
-//! a thin adapter: analysis runs through the existing `openvision` binary (or
-//! the localhost HTTP API for job status/cancellation), so the core is not
-//! coupled to any agent framework. Stdout carries protocol messages only;
-//! diagnostics belong on stderr.
+//! a thin adapter: analysis and model discovery run through the existing
+//! `openvision` binary (or the localhost HTTP API for job
+//! status/cancellation), so the core is not coupled to any agent framework.
+//! Stdout carries protocol messages only; diagnostics belong on stderr.
 
 use std::process::Stdio;
 use std::time::Duration;
@@ -143,6 +143,22 @@ fn tool_defs() -> Vec<Value> {
                     "force": {"type": "boolean"}
                 },
                 "required": ["path", "start", "end"],
+                "additionalProperties": false
+            }
+        }),
+        json!({
+            "name": "models",
+            "description": "List local model files (GGUF LLMs/VLMs with paired mmproj projectors, and whisper.cpp ggml models) discovered read-only in OpenVision, LM Studio, llama.cpp, whisper.cpp and Hugging Face caches. Optional directories override the default cache roots. No files are downloaded, copied or launched.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "directories": {
+                        "type": "array",
+                        "items": {"type": "string"},
+                        "maxItems": 32,
+                        "description": "Optional directories to scan instead of the default cache roots"
+                    }
+                },
                 "additionalProperties": false
             }
         }),
@@ -300,6 +316,27 @@ fn cli_args_for_tool(name: &str, args: &Value) -> Result<Option<Vec<String>>, St
             push_str_arg(&mut v, "--provider", args, "provider");
             push_str_arg(&mut v, "--base-url", args, "base_url");
             push_str_arg(&mut v, "--model", args, "model");
+            v
+        }
+        "models" => {
+            let mut v = vec!["models".into(), "--json".into()];
+            match args.get("directories") {
+                None | Some(Value::Null) => {}
+                Some(Value::Array(items)) => {
+                    if items.len() > 32 {
+                        return Err("directories accepts at most 32 entries".into());
+                    }
+                    for item in items {
+                        let dir = item
+                            .as_str()
+                            .map(str::trim)
+                            .filter(|s| !s.is_empty())
+                            .ok_or_else(|| "directories entries must be non-empty strings".to_string())?;
+                        v.push(format!("--root={dir}"));
+                    }
+                }
+                Some(_) => return Err("directories must be an array of strings".into()),
+            }
             v
         }
         "job_status" | "job_cancel" => return Ok(None),

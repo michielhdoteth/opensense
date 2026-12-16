@@ -2,7 +2,7 @@
 
 The native `openvision` binary can act as a Model Context Protocol (MCP) server
 over stdio, so agent hosts can call local media perception, transcription,
-memory, and localhost job tools without an OpenVision-specific SDK. The adapter
+memory, local model discovery, and localhost job tools without an OpenVision-specific SDK. The adapter
 is a thin layer over the public CLI and localhost HTTP API; the core runtime is
 not tied to any agent framework.
 
@@ -66,6 +66,7 @@ stored; the default is `~/.openvision`.
 | `memory_search` | Search indexed audiovisual memory | **query**, `video`, `limit` | `openvision memory search <query> --json ...` |
 | `memory_ask` | Retrieved-memory Q&A verified against saved frames | **video**, **question**, `limit`, `provider`, `base_url`, `model` | `openvision memory ask <video> <question> --json ...` |
 | `inspect_interval` | Re-examine a time range at higher detail (default `deep` mode) | **path**, **start**, **end**, `question`, `mode`, `max_frames`, `raw_frames`, `transcribe`, `force` | `openvision observe <path> --start <start> --end <end> --json ...` |
+| `models` | Read-only discovery of local GGUF/whisper model caches | `directories` (optional array of paths overriding default roots) | `openvision models --json ...` |
 | `job_status` | Status/events of a localhost server job | **server_url**, **job_id**, `token` | `GET {server_url}/v1/jobs/{id}` |
 | `job_cancel` | Request cancellation of a server job | **server_url**, **job_id**, `token` | `POST {server_url}/v1/jobs/{id}/cancel` |
 
@@ -99,6 +100,7 @@ openvision.exe observe video.mp4 --start 0:10 --end 0:20 --json
 openvision.exe ask video.mp4 "When did the error first appear?" --json
 openvision.exe transcribe video.mp4 --json
 openvision.exe memory search "error dialog" --json
+openvision.exe models --json
 ```
 
 JSONL `observe` streams events in the order `start`, `probe`, `stage`,
@@ -120,8 +122,10 @@ openvision.exe serve --host 127.0.0.1 --port 8765
 - Automated: `cargo test --locked --test rust_runtime
   mcp_stdio_lists_tools_runs_probe_and_job_tools` starts `openvision mcp` over
   stdio, checks initialization and `tools/list`, runs `probe` on
-  `benchmarks/fixtures/still.png`, checks a tool-error response, and exercises
-  `job_status` / `job_cancel` against an in-process HTTP mock server.
+  `benchmarks/fixtures/still.png`, checks a tool-error response, exercises
+  `models` on a temporary model directory (and rejects an invalid `directories`
+  argument), and exercises `job_status` / `job_cancel` against an in-process
+  HTTP mock server.
 - The other tools forward to the same CLI/HTTP paths tested by the CLI
   integration tests (mock VLM/STT servers) and the recorded local validations;
   the MCP wrapper itself was not re-run with real model servers on this host.
