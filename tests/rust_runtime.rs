@@ -415,6 +415,7 @@ async fn server_health_job_lifecycle_and_remote_source_rejection() {
         port: 0,
         token: None,
         max_active_jobs: 1,
+        reuse_managed_sidecars: true,
     };
     let app = make_app(cfg, opts);
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -430,6 +431,8 @@ async fn server_health_job_lifecycle_and_remote_source_rejection() {
     assert_eq!(health["python_required"], json!(false));
     assert_eq!(health["auth_required"], json!(false));
     assert_eq!(health["remote_ingestion"], json!(false));
+    assert_eq!(health["reuse_managed_sidecars"], json!(true));
+    assert_eq!(health["managed_sidecars"], json!([]));
 
     // Remote URL sources are rejected outright.
     let resp = client

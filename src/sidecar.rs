@@ -6,6 +6,7 @@
 //! run, routing the existing HTTP adapters to it. The child is killed when the
 //! run ends or is cancelled. No models are downloaded, copied or modified.
 
+use std::collections::HashMap;
 use std::fs::File;
 use std::net::TcpListener;
 use std::path::{Path, PathBuf};
@@ -14,6 +15,7 @@ use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tokio::process::{Child, Command};
+use tokio::sync::Mutex as AsyncMutex;
 use tokio_util::sync::CancellationToken;
 
 use crate::core::config::RuntimeConfig;
@@ -434,6 +436,15 @@ impl ManagedSidecar {
         }
         let _ = std::fs::remove_file(&self.log_path);
     }
+
+    /// Returns true while the child process has not exited. A sidecar whose
+    /// child exited is treated as stale by the persistent server pool.
+    fn is_running(&mut self) -> bool {
+        match self.child.as_mut() {
+            Some(child) => matches!(child.try_wait(), Ok(None)),
+            None => false,
+        }
+    }
 }
 
 impl Drop for ManagedSidecar {
@@ -474,6 +485,151 @@ impl ManagedSidecars {
         }
         if let Some(s) = self.stt.as_mut() {
             s.shutdown().await;
+        }
+    }
+}
+
+fn pool_key(kind: &str, model: &SidecarModel, cfg: &RuntimeConfig) -> String {
+    let projector = model
+        .projector
+        .as_ref()
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_default();
+    format!(
+        "{kind}|{}|{}|{}|{}|{}",
+        model.id,
+        model.path.display(),
+        projector,
+        cfg.device.trim().to_ascii_lowercase(),
+        threads_from(cfg)
+    )
+}
+
+/// Persistent pool of managed local sidecars for the localhost service.
+///
+/// Unlike per-run sidecars, a pool keeps a healthy child process alive across
+/// jobs so warm model load latency is paid once per model/device/thread
+/// combination. A job that selects a different model for the same modality
+/// replaces the old child, and a dead child is restarted on demand. All
+/// children are killed when the pool is shut down or dropped.
+#[derive(Default)]
+pub struct ManagedSidecarPool {
+    inner: AsyncMutex<HashMap<String, ManagedSidecar>>,
+}
+
+impl ManagedSidecarPool {
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    async fn shutdown_existing(&self, guard: &mut HashMap<String, ManagedSidecar>, prefix: &str) {
+        let stale: Vec<String> = guard
+            .keys()
+            .filter(|k| k.starts_with(prefix))
+            .cloned()
+            .collect();
+        for key in stale {
+            if let Some(mut old) = guard.remove(&key) {
+                old.shutdown().await;
+            }
+        }
+    }
+
+    /// Ensure sidecars required by `cfg` are running and inject their loopback
+    /// endpoints into `cfg`. Existing healthy sidecars that match the selected
+    /// model, device and thread count are reused without restarting.
+    pub async fn prepare(
+        &self,
+        cfg: &mut RuntimeConfig,
+        cancel: &CancellationToken,
+    ) -> OvResult<()> {
+        if cfg.managed_started {
+            return Ok(());
+        }
+        let want_vlm = !cfg.raw_frames && is_managed_provider(&cfg.provider);
+        let want_stt = cfg.transcribe && is_managed_provider(&cfg.stt_provider);
+        if !want_vlm && !want_stt {
+            return Ok(());
+        }
+
+        let report = discover_models(&cfg.model_dirs);
+        let chosen_vlm = if want_vlm {
+            Some(choose_vlm_model(&report, cfg.model.as_deref())?)
+        } else {
+            None
+        };
+        let chosen_stt = if want_stt {
+            Some(choose_whisper_model(&report, cfg.stt_model.as_deref())?)
+        } else {
+            None
+        };
+
+        let mut guard = self.inner.lock().await;
+        let mut added: Vec<String> = Vec::new();
+
+        let outcome: OvResult<()> = async {
+            if let Some(model) = chosen_vlm {
+                let key = pool_key("vlm", &model, cfg);
+                let healthy = guard.get_mut(&key).map(|s| s.is_running()).unwrap_or(false);
+                if !healthy {
+                    self.shutdown_existing(&mut guard, "vlm|").await;
+                    let sidecar = start_vlm_sidecar(model, cfg, cancel).await?;
+                    guard.insert(key.clone(), sidecar);
+                    added.push(key.clone());
+                }
+                let endpoint = guard
+                    .get(&key)
+                    .map(|s| s.endpoint().to_string())
+                    .ok_or_else(|| OvError::backend_error("Managed VLM sidecar disappeared"))?;
+                cfg.base_url = Some(endpoint);
+            }
+            if let Some(model) = chosen_stt {
+                let key = pool_key("stt", &model, cfg);
+                let healthy = guard.get_mut(&key).map(|s| s.is_running()).unwrap_or(false);
+                if !healthy {
+                    self.shutdown_existing(&mut guard, "stt|").await;
+                    let sidecar = start_whisper_sidecar(model, cfg, cancel).await?;
+                    guard.insert(key.clone(), sidecar);
+                    added.push(key.clone());
+                }
+                let endpoint = guard
+                    .get(&key)
+                    .map(|s| s.endpoint().to_string())
+                    .ok_or_else(|| OvError::backend_error("Managed STT sidecar disappeared"))?;
+                cfg.stt_url = Some(endpoint);
+            }
+            Ok(())
+        }
+        .await;
+
+        if let Err(err) = outcome {
+            for key in added {
+                if let Some(mut sidecar) = guard.remove(&key) {
+                    sidecar.shutdown().await;
+                }
+            }
+            return Err(err);
+        }
+        cfg.managed_started = true;
+        Ok(())
+    }
+
+    pub async fn statuses(&self) -> Vec<SidecarStatus> {
+        let guard = self.inner.lock().await;
+        let mut statuses: Vec<SidecarStatus> = guard.values().map(|s| s.status()).collect();
+        statuses.sort_by(|a, b| {
+            a.kind
+                .cmp(&b.kind)
+                .then_with(|| a.model_id.cmp(&b.model_id))
+                .then_with(|| a.endpoint.cmp(&b.endpoint))
+        });
+        statuses
+    }
+
+    pub async fn shutdown(&self) {
+        let mut guard = self.inner.lock().await;
+        for (_, mut sidecar) in guard.drain() {
+            sidecar.shutdown().await;
         }
     }
 }
@@ -791,5 +947,74 @@ mod tests {
     fn loopback_port_allocates_nonzero_port() {
         let port = free_loopback_port().unwrap();
         assert!(port > 0);
+    }
+
+    #[test]
+    fn pool_key_changes_with_model_device_and_threads() {
+        let model = SidecarModel {
+            id: "vision".into(),
+            path: PathBuf::from("models/vision.gguf"),
+            projector: Some(PathBuf::from("models/mmproj-vision.gguf")),
+            context_length: Some(4096),
+        };
+        let mut cfg = RuntimeConfig::default();
+        let base = pool_key("vlm", &model, &cfg);
+        cfg.device = "cpu".into();
+        let cpu = pool_key("vlm", &model, &cfg);
+        assert_ne!(base, cpu);
+        let threads = cfg.budgets.cpu_threads;
+        cfg.budgets.cpu_threads = threads.saturating_add(1);
+        assert_ne!(cpu, pool_key("vlm", &model, &cfg));
+        assert_ne!(base, pool_key("stt", &model, &RuntimeConfig::default()));
+    }
+
+    #[tokio::test]
+    async fn pool_reports_sorted_statuses_and_shuts_down_all_slots() {
+        let pool = ManagedSidecarPool::new();
+        {
+            let mut guard = pool.inner.lock().await;
+            guard.insert(
+                "vlm|b".into(),
+                ManagedSidecar {
+                    kind: "vlm".into(),
+                    model_id: "vision-b".into(),
+                    model_path: PathBuf::from("models/b.gguf"),
+                    endpoint: "http://127.0.0.1:19002".into(),
+                    child: None,
+                    log_path: std::env::temp_dir().join("openvision-test-b.log"),
+                },
+            );
+            guard.insert(
+                "vlm|a".into(),
+                ManagedSidecar {
+                    kind: "vlm".into(),
+                    model_id: "vision-a".into(),
+                    model_path: PathBuf::from("models/a.gguf"),
+                    endpoint: "http://127.0.0.1:19001".into(),
+                    child: None,
+                    log_path: std::env::temp_dir().join("openvision-test-a.log"),
+                },
+            );
+        }
+        let statuses = pool.statuses().await;
+        assert_eq!(statuses.len(), 2);
+        assert_eq!(statuses[0].model_id, "vision-a");
+        assert_eq!(statuses[1].model_id, "vision-b");
+        assert_eq!(statuses[0].schema_version, "2.0");
+        assert!(statuses[0].pid.is_none());
+        pool.shutdown().await;
+        assert!(pool.statuses().await.is_empty());
+    }
+
+    #[tokio::test]
+    async fn pool_prepare_is_noop_without_managed_provider() {
+        let pool = ManagedSidecarPool::new();
+        let mut cfg = RuntimeConfig::default();
+        cfg.provider = "openai-compatible".into();
+        cfg.transcribe = false;
+        let before = cfg.base_url.clone();
+        pool.prepare(&mut cfg, &CancellationToken::new()).await.unwrap();
+        assert_eq!(cfg.base_url, before);
+        assert!(!cfg.managed_started);
     }
 }

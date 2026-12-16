@@ -29,6 +29,7 @@ use crate::core::events::MemorySink;
 use crate::core::types::{parse_time, ObserveResult};
 use crate::perception::{PolicyMode, SamplingPolicy};
 use crate::runtime::observe;
+use crate::sidecar::ManagedSidecarPool;
 
 #[derive(Debug, Clone)]
 pub struct ServerOptions {
@@ -37,6 +38,9 @@ pub struct ServerOptions {
     pub token: Option<String>,
     /// Maximum number of jobs executing at once.
     pub max_active_jobs: usize,
+    /// Keep `local-managed` sidecars alive across jobs so warm model load
+    /// latency is paid once until server shutdown.
+    pub reuse_managed_sidecars: bool,
 }
 
 impl Default for ServerOptions {
@@ -46,6 +50,7 @@ impl Default for ServerOptions {
             port: 8765,
             token: None,
             max_active_jobs: 2,
+            reuse_managed_sidecars: true,
         }
     }
 }
@@ -122,6 +127,7 @@ struct AppState {
     active: AtomicUsize,
     max_active: usize,
     max_jobs: usize,
+    managed_pool: Option<Arc<ManagedSidecarPool>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -295,6 +301,10 @@ fn build_job_config(base: &RuntimeConfig, req: &CreateJobRequest) -> OvResult<Ru
 
 async fn health(State(state): State<Arc<AppState>>) -> Response {
     let active = state.active.load(Ordering::SeqCst);
+    let managed_sidecars = match &state.managed_pool {
+        Some(pool) => pool.statuses().await,
+        None => Vec::new(),
+    };
     Json(json!({
         "status": "ok",
         "service": "openvision",
@@ -305,6 +315,8 @@ async fn health(State(state): State<Arc<AppState>>) -> Response {
         "max_active_jobs": state.max_active,
         "auth_required": state.token.is_some(),
         "remote_ingestion": false,
+        "reuse_managed_sidecars": state.managed_pool.is_some(),
+        "managed_sidecars": managed_sidecars,
         "vlm_configured": std::env::var("OPENVISION_VLM_BASE_URL").map(|v| !v.trim().is_empty()).unwrap_or(false),
         "stt_configured": std::env::var("OPENVISION_STT_URL").map(|v| !v.trim().is_empty()).unwrap_or(false),
     }))
@@ -408,6 +420,7 @@ async fn create_job(
     let state_clone = state.clone();
     let record_clone = record.clone();
     let sink: Arc<dyn crate::core::events::EventSink> = events;
+    let managed_pool = state.managed_pool.clone();
     tokio::spawn(async move {
         {
             let mut inner = record_clone.inner.lock().unwrap_or_else(|e| e.into_inner());
@@ -415,7 +428,14 @@ async fn create_job(
             inner.started_at = Some(chrono::Utc::now().to_rfc3339());
         }
         record_clone.notify.notify_waiters();
-        let outcome = observe(cfg, &req.source, sink, cancel).await;
+        let mut cfg = cfg;
+        let outcome = match &managed_pool {
+            Some(pool) => match pool.prepare(&mut cfg, &cancel).await {
+                Ok(()) => observe(cfg, &req.source, sink, cancel).await,
+                Err(err) => Err(err),
+            },
+            None => observe(cfg, &req.source, sink, cancel).await,
+        };
         {
             let mut inner = record_clone.inner.lock().unwrap_or_else(|e| e.into_inner());
             inner.finished_at = Some(chrono::Utc::now().to_rfc3339());
@@ -564,10 +584,9 @@ fn build_router(state: Arc<AppState>) -> Router {
         .with_state(state)
 }
 
-/// Build the router without binding, for tests and embedding.
-pub fn make_app(base_cfg: RuntimeConfig, opts: ServerOptions) -> Router {
+fn make_state(base_cfg: RuntimeConfig, opts: ServerOptions) -> Arc<AppState> {
     let token = opts.token.filter(|t| !t.trim().is_empty());
-    let state = Arc::new(AppState {
+    Arc::new(AppState {
         base_cfg,
         token,
         jobs: Mutex::new(HashMap::new()),
@@ -575,8 +594,17 @@ pub fn make_app(base_cfg: RuntimeConfig, opts: ServerOptions) -> Router {
         active: AtomicUsize::new(0),
         max_active: opts.max_active_jobs.max(1),
         max_jobs: 128,
-    });
-    build_router(state)
+        managed_pool: if opts.reuse_managed_sidecars {
+            Some(Arc::new(ManagedSidecarPool::new()))
+        } else {
+            None
+        },
+    })
+}
+
+/// Build the router without binding, for tests and embedding.
+pub fn make_app(base_cfg: RuntimeConfig, opts: ServerOptions) -> Router {
+    build_router(make_state(base_cfg, opts))
 }
 
 async fn shutdown_signal() {
@@ -591,11 +619,51 @@ async fn shutdown_signal() {
             sig.recv().await;
         }
     };
-    #[cfg(not(unix))]
+    #[cfg(windows)]
+    let terminate = async {
+        // CTRL_BREAK_EVENT can be delivered to a process group, unlike
+        // CTRL_C_EVENT, which makes service shutdown scriptable.
+        if let Ok(mut sig) = tokio::signal::windows::ctrl_break() {
+            sig.recv().await;
+        }
+    };
+    #[cfg(not(any(unix, windows)))]
     let terminate = std::future::pending::<()>();
     tokio::select! {
         _ = ctrl_c => {},
         _ = terminate => {},
+    }
+}
+
+/// Cancel active jobs and give them a bounded window to release per-run
+/// resources before the managed sidecar pool is torn down.
+async fn drain_active_jobs(state: &AppState) {
+    let records: Vec<Arc<JobRecord>> = state
+        .jobs
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .values()
+        .cloned()
+        .collect();
+    let mut cancelled = false;
+    for job in &records {
+        let terminal = job
+            .inner
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .state
+            .is_terminal();
+        if !terminal {
+            job.cancel.cancel();
+            cancelled = true;
+        }
+    }
+    if !cancelled {
+        return;
+    }
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+    while state.active.load(Ordering::SeqCst) > 0 && tokio::time::Instant::now() < deadline {
+        tokio::time::sleep(Duration::from_millis(50)).await;
     }
 }
 
@@ -618,17 +686,23 @@ pub async fn serve(
         )));
     }
     let opts = ServerOptions { token, ..opts };
-    let app = make_app(base_cfg, opts.clone());
+    let state = make_state(base_cfg, opts.clone());
+    let app = build_router(state.clone());
     let addr = format!("{}:{}", opts.host, opts.port);
     let listener = tokio::net::TcpListener::bind(&addr)
         .await
         .map_err(|e| OvError::server(format!("failed to bind {addr}: {e}")))?;
     let local = listener.local_addr().map_err(|e| OvError::server(e.to_string()))?;
     on_bound(local);
-    axum::serve(listener, app)
+    let result = axum::serve(listener, app)
         .with_graceful_shutdown(shutdown_signal())
         .await
-        .map_err(|e| OvError::server(format!("server error: {e}")))
+        .map_err(|e| OvError::server(format!("server error: {e}")));
+    drain_active_jobs(&state).await;
+    if let Some(pool) = &state.managed_pool {
+        pool.shutdown().await;
+    }
+    result
 }
 
 /// Validate a candidate bind host without binding.

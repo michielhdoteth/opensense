@@ -28,7 +28,7 @@ src/
   backends/    raw, openai-compatible VLM, whisper.cpp / OpenAI STT adapters
   memory/      fingerprinting, artifact cache, SQLite + FTS5 video memory
   models.rs    read-only local model cache discovery (GGUF + whisper.cpp)
-  sidecar.rs   managed local llama-server / whisper-server lifecycle
+  sidecar.rs   managed local llama-server / whisper-server lifecycle + serve pool
   sbom.rs      deterministic CycloneDX SBOM + license inventory generator
   runtime/     observe, ask, transcribe, benchmark pipelines
   server/      axum localhost HTTP API
@@ -209,3 +209,18 @@ native release archives; the release-assets job also attaches them on tagged
 releases. External tools (FFmpeg, llama.cpp/whisper.cpp servers) and model
 weights are not redistributed and therefore intentionally excluded from the
 inventory.
+
+### ADR-013: Server-scoped managed sidecar pool
+
+`openvision serve` keeps a `ManagedSidecarPool` in the axum application state
+instead of starting and stopping `local-managed` children for every job. The
+pool is keyed by modality, selected model id/path, projector, device and CPU
+thread count; a job that matches a healthy child reuses its loopback endpoint,
+while a job that selects a different model for the same modality shuts the old
+child down and starts the new one. A child that exited is detected with
+`try_wait` and restarted on demand. On graceful shutdown (Ctrl-C, SIGTERM, or
+CTRL_BREAK on Windows) the server cancels active jobs, waits up to 10 seconds
+for them to release resources, then kills every pooled child. `--no-reuse-managed`
+disables the pool and restores per-job startup. The pool is per server process:
+it is not a cross-process daemon, and a hard-killed server can orphan children,
+which is documented rather than hidden.

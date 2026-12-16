@@ -381,6 +381,10 @@ struct ServeArgs {
     max_active_jobs: usize,
     #[arg(long, short = 'd', default_value = "auto")]
     device: String,
+    /// Start and stop `local-managed` sidecars per job instead of keeping them
+    /// alive across jobs until server shutdown
+    #[arg(long)]
+    no_reuse_managed: bool,
 }
 
 #[derive(Debug, Args)]
@@ -1637,6 +1641,7 @@ async fn cmd_serve(args: ServeArgs, globals: GlobalOpts) -> OvResult<i32> {
         port: args.port,
         token: args.token.clone(),
         max_active_jobs: args.max_active_jobs,
+        reuse_managed_sidecars: !args.no_reuse_managed,
     };
     let result = serve(cfg, opts, |addr| {
         println!("OpenVision server listening on http://{addr}");

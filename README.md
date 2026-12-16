@@ -243,6 +243,8 @@ $env:OPENVISION_STT_MODEL = "ggml-base.en-q5_1.bin"
 $env:OPENVISION_STT_URL = "http://127.0.0.1:8081/v1"
 
 # Localhost service, stdio MCP agent adapter, and offline benchmark
+# Localhost job service. With --provider local-managed jobs it keeps sidecars
+# warm across jobs until shutdown; pass --no-reuse-managed to restart per job.
 .\target\release\openvision.exe serve --host 127.0.0.1 --port 8765
 .\target\release\openvision.exe mcp
 .\target\release\openvision.exe benchmark --scenario screen-recording --repeats 5 --json --output benchmarks\reports
@@ -251,7 +253,7 @@ $env:OPENVISION_STT_URL = "http://127.0.0.1:8081/v1"
 .\target\release\openvision.exe sbom --json
 .\target\release\openvision.exe sbom --licenses
 
-# Tests (75 total: 61 unit + 14 integration using local mock servers and synthetic fixtures)
+# Tests (78 total: 64 unit + 14 integration using local mock servers and synthetic fixtures)
 cargo test --locked
 ```
 

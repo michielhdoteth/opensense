@@ -95,7 +95,7 @@ locally. Tag-gated `release-assets` and `publish` jobs were skipped; see
 | `openvision memory ...` | `openvision memory ...` | Same SQLite/FTS5 database; can open legacy databases |
 | `openvision status --json` | `openvision status --json` | |
 | `openvision observations list/view` | `openvision observations list/view` | Basic compatibility |
-| `openvision serve` / HTTP API | `openvision serve` (new route set) | Localhost job API; see below. Legacy `openvision.api` Python module remains |
+| `openvision serve` / HTTP API | `openvision serve` (new route set) | Localhost job API; see below. Managed-provider sidecars are kept warm across jobs until shutdown (`--no-reuse-managed` disables). Legacy `openvision.api` Python module remains |
 | Agent skill / MCP | `openvision mcp` (new) | Stdio MCP adapter over the public CLI and localhost job API; see `docs/agent-quickstart.md`. Legacy `SKILL.md` and `openvision skill` remain available |
 | Local model cache inspection | `openvision models [DIR...] [--root DIR] [--json]` (new) | Read-only discovery of GGUF/whisper models already on disk in OpenVision, LM Studio, llama.cpp, whisper.cpp and Hugging Face caches (plus `OPENVISION_MODEL_DIRS`). Reports paths/metadata only; does not download, copy or modify models |
 | SBOM / license inventory | `openvision sbom [--json] [--licenses]` (new) | Embedded CycloneDX 1.5 SBOM and Markdown third-party license inventory generated deterministically from `cargo metadata --locked` + `Cargo.lock`; `cargo run --locked --example generate_sbom -- --check` verifies committed files |
