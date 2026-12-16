@@ -12,6 +12,8 @@ pub mod onnx;
 pub mod preprocess;
 #[cfg(feature = "onnx")]
 pub mod sam;
+#[cfg(feature = "onnx")]
+pub mod sam3;
 pub mod scheduler;
 pub mod session_pool;
 pub mod tracking;
