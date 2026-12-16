@@ -80,9 +80,9 @@ enum Command {
     Status(StatusArgs),
     /// Manage saved markdown observation ledgers
     Observations(ObservationsArgs),
+    /// Segment an image with point prompts using the native SAM ONNX pipeline
+    Segment(SegmentArgs),
     /// Run a delegated command (not ported to the native runtime yet)
-    #[command(hide = true)]
-    Segment(UnsupportedArgs),
     #[command(hide = true)]
     Track(UnsupportedArgs),
     #[command(hide = true)]
@@ -471,6 +471,28 @@ struct ObservationsArgs {
 }
 
 #[derive(Debug, Args)]
+struct SegmentArgs {
+    /// Image to segment (video segmentation is not ported yet)
+    path: String,
+    /// Object description; text-prompted segmentation still needs the legacy SAM 3 path
+    prompt: Option<String>,
+    /// Positive point prompt x,y (repeatable, source pixels)
+    #[arg(long = "point", value_name = "X,Y")]
+    points: Vec<String>,
+    /// Negative point prompt x,y (repeatable, source pixels)
+    #[arg(long = "negative-point", value_name = "X,Y")]
+    negative_points: Vec<String>,
+    /// MobileSAM encoder ONNX path
+    #[arg(long)]
+    encoder: Option<String>,
+    /// MobileSAM decoder ONNX path
+    #[arg(long)]
+    decoder: Option<String>,
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
 struct UnsupportedArgs {
     #[arg(trailing_var_arg = true, allow_hyphen_values = true)]
     rest: Vec<String>,
@@ -552,9 +574,10 @@ async fn dispatch(command: Command, globals: GlobalOpts) -> OvResult<i32> {
         Command::Benchmark(a) => cmd_benchmark(a, globals).await,
         Command::Status(a) => cmd_status(a, globals).await,
         Command::Observations(a) => cmd_observations(a, globals).await,
-        Command::Segment(_) | Command::Track(_) | Command::Ground(_) => {
+        Command::Segment(a) => cmd_segment(a, globals).await,
+        Command::Track(_) | Command::Ground(_) => {
             let err = OvError::not_supported(
-                "segment, track and ground are not ported to the native runtime yet; the legacy Python CLI remains available",
+                "track and ground are not ported to the native runtime yet; the legacy Python CLI remains available",
             );
             eprintln!("Error: [{}] {}", err.code, err.message);
             Ok(1)
@@ -1225,6 +1248,128 @@ fn confidence_str(c: crate::core::types::Confidence) -> &'static str {
         crate::core::types::Confidence::Low => "low",
         crate::core::types::Confidence::Medium => "medium",
         crate::core::types::Confidence::High => "high",
+    }
+}
+
+async fn cmd_segment(args: SegmentArgs, globals: GlobalOpts) -> OvResult<i32> {
+    let mut points: Vec<(f32, f32, bool)> = Vec::new();
+    for (raw, positive) in args
+        .points
+        .iter()
+        .map(|p| (p, true))
+        .chain(args.negative_points.iter().map(|p| (p, false)))
+    {
+        let parsed: Vec<&str> = raw.split(',').collect();
+        let point = if parsed.len() == 2 {
+            match (
+                parsed[0].trim().parse::<f32>(),
+                parsed[1].trim().parse::<f32>(),
+            ) {
+                (Ok(x), Ok(y)) => Some((x, y, positive)),
+                _ => None,
+            }
+        } else {
+            None
+        };
+        match point {
+            Some(p) => points.push(p),
+            None => {
+                return Ok(print_error(
+                    &OvError::config(format!("Invalid point '{raw}'; expected x,y")),
+                    args.json,
+                ))
+            }
+        }
+    }
+    if points.is_empty() {
+        let err = OvError::not_supported(
+            "text-prompted segmentation needs the legacy SAM 3 path; pass --point x,y to use the native SAM ONNX pipeline",
+        );
+        return Ok(print_error(&err, args.json));
+    }
+    if !Path::new(&args.path).exists() {
+        return Ok(print_error(&OvError::video_not_found(&args.path), args.json));
+    }
+    if !crate::runtime::is_image_source(Path::new(&args.path)) {
+        let err = OvError::not_supported(
+            "native segmentation currently supports images; video segmentation is not ported yet",
+        );
+        return Ok(print_error(&err, args.json));
+    }
+
+    #[cfg(feature = "onnx")]
+    {
+        let image = match image::open(&args.path) {
+            Ok(image) => image.to_rgb8(),
+            Err(e) => {
+                return Ok(print_error(
+                    &OvError::media_error(format!("Could not decode {}: {e}", args.path)),
+                    args.json,
+                ))
+            }
+        };
+        let encoder = args
+            .encoder
+            .clone()
+            .unwrap_or_else(|| "models/mobile-sam/encoder.onnx".to_string());
+        let decoder = args
+            .decoder
+            .clone()
+            .unwrap_or_else(|| "models/mobile-sam/decoder.onnx".to_string());
+        let model = crate::inference::sam::SamModel::new(encoder, decoder, 2);
+        let embedding = match model.embed(&image).await {
+            Ok(e) => e,
+            Err(e) => return Ok(print_error(&e, args.json)),
+        };
+        let mask = match model.segment(&embedding, &points).await {
+            Ok(m) => m,
+            Err(e) => return Ok(print_error(&e, args.json)),
+        };
+        let cfg = globals.config().with_env();
+        let out_dir = cfg.cache_dir.join("segmentation");
+        std::fs::create_dir_all(&out_dir).map_err(|e| OvError::io(e.to_string()))?;
+        let stem = Path::new(&args.path)
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or("image");
+        let mask_path = out_dir.join(format!("{stem}_mask.png"));
+        let gray = image::GrayImage::from_raw(
+            mask.width,
+            mask.height,
+            mask.mask.iter().map(|v| v * 255).collect(),
+        )
+        .ok_or_else(|| OvError::io("could not build mask image"))?;
+        gray.save(&mask_path).map_err(|e| OvError::io(e.to_string()))?;
+        let payload = json!({
+            "schema_version": crate::core::events::SCHEMA_VERSION,
+            "source": args.path,
+            "prompt": args.prompt,
+            "points": points.iter().map(|(x, y, positive)| json!({"x": x, "y": y, "positive": positive})).collect::<Vec<_>>(),
+            "width": mask.width,
+            "height": mask.height,
+            "score": mask.score,
+            "bbox": mask.bbox,
+            "area": mask.area(),
+            "mask_path": mask_path.to_string_lossy(),
+        });
+        if args.json {
+            print_json(&payload);
+        } else {
+            println!(
+                "Mask: {} (score {:.3}, area {}, bbox {:?})",
+                mask_path.display(),
+                mask.score,
+                mask.area(),
+                mask.bbox
+            );
+        }
+        Ok(0)
+    }
+    #[cfg(not(feature = "onnx"))]
+    {
+        let _ = (&points, &globals);
+        let err = OvError::not_supported("native segmentation requires a build with --features onnx");
+        Ok(print_error(&err, args.json))
     }
 }
 
