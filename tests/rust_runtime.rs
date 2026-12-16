@@ -837,6 +837,127 @@ async fn mcp_stdio_lists_tools_runs_probe_and_job_tools() {
     server.abort();
 }
 
+fn write_gguf_fixture(path: &std::path::Path, entries: &[(&str, &str, &str)]) {
+    let mut buf = Vec::new();
+    buf.extend_from_slice(b"GGUF");
+    buf.extend_from_slice(&3u32.to_le_bytes());
+    buf.extend_from_slice(&0u64.to_le_bytes());
+    buf.extend_from_slice(&(entries.len() as u64).to_le_bytes());
+    let push_str = |buf: &mut Vec<u8>, s: &str| {
+        buf.extend_from_slice(&(s.len() as u64).to_le_bytes());
+        buf.extend_from_slice(s.as_bytes());
+    };
+    for (key, kind, value) in entries {
+        push_str(&mut buf, key);
+        match *kind {
+            "str" => {
+                buf.extend_from_slice(&8u32.to_le_bytes());
+                push_str(&mut buf, value);
+            }
+            "u32" => {
+                buf.extend_from_slice(&4u32.to_le_bytes());
+                buf.extend_from_slice(&value.parse::<u32>().unwrap().to_le_bytes());
+            }
+            other => panic!("unsupported fixture kv type {other}"),
+        }
+    }
+    std::fs::write(path, buf).unwrap();
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn models_command_discovers_cached_gguf_and_whisper_models() {
+    let root = TempDir::new().unwrap();
+    let smol = root.path().join("lm-studio").join("smolvlm");
+    std::fs::create_dir_all(&smol).unwrap();
+    write_gguf_fixture(
+        &smol.join("SmolVLM-500M-Instruct-Q8_0.gguf"),
+        &[
+            ("general.architecture", "str", "llama"),
+            ("general.type", "str", "model"),
+            ("general.name", "str", "SmolVLM 500M Instruct"),
+            ("general.license", "str", "apache-2.0"),
+            ("general.file_type", "u32", "7"),
+            ("llama.context_length", "u32", "8192"),
+        ],
+    );
+    write_gguf_fixture(
+        &smol.join("mmproj-SmolVLM-500M-Instruct-Q8_0.gguf"),
+        &[
+            ("general.architecture", "str", "clip"),
+            ("general.type", "str", "clip-vision"),
+            ("general.name", "str", "SmolVLM 500M Instruct"),
+        ],
+    );
+    write_gguf_fixture(
+        &root.path().join("Qwen2.5-7B-Instruct-Q4_K_M.gguf"),
+        &[
+            ("general.architecture", "str", "qwen2"),
+            ("general.name", "str", "Qwen2.5 7B Instruct"),
+            ("general.file_type", "u32", "15"),
+        ],
+    );
+    std::fs::write(
+        root.path().join("ggml-base.en-q5_1.bin"),
+        b"synthetic whisper model placeholder",
+    )
+    .unwrap();
+
+    let root_arg = root.path().to_string_lossy().to_string();
+    let out = run_cli(&["models", "--json", &root_arg], &[]).await;
+    assert!(
+        out.status.success(),
+        "models command failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let report = stdout_json(&out);
+    assert_eq!(report["schema_version"], json!("2.0"));
+    assert_eq!(report["counts"]["total"], json!(4));
+    assert_eq!(report["counts"]["vlm"], json!(1));
+    assert_eq!(report["counts"]["llm"], json!(1));
+    assert_eq!(report["counts"]["projector"], json!(1));
+    assert_eq!(report["counts"]["whisper"], json!(1));
+
+    let models = report["models"].as_array().expect("models array");
+    let vlm = models.iter().find(|m| m["kind"] == json!("vlm")).expect("vlm entry");
+    assert_eq!(vlm["name"], json!("SmolVLM 500M Instruct"));
+    assert_eq!(vlm["architecture"], json!("llama"));
+    assert_eq!(vlm["quantization"], json!("Q8_0"));
+    assert_eq!(vlm["context_length"], json!(8192));
+    assert_eq!(vlm["license"], json!("apache-2.0"));
+    assert!(vlm["projector_path"]
+        .as_str()
+        .unwrap()
+        .ends_with("mmproj-SmolVLM-500M-Instruct-Q8_0.gguf"));
+
+    let llm = models.iter().find(|m| m["kind"] == json!("llm")).expect("llm entry");
+    assert_eq!(llm["quantization"], json!("Q4_K_M"));
+    assert!(llm.get("projector_path").is_none());
+
+    let whisper = models
+        .iter()
+        .find(|m| m["kind"] == json!("whisper"))
+        .expect("whisper entry");
+    assert_eq!(whisper["id"], json!("ggml-base.en-q5_1"));
+    assert_eq!(whisper["format"], json!("whisper-ggml"));
+
+    // Human output and --root spelling also work.
+    let human = run_cli(&["models", "--root", &root_arg], &[]).await;
+    assert!(human.status.success());
+    let text = String::from_utf8_lossy(&human.stdout);
+    assert!(text.contains("Models: 4 (vlm 1, llm 1, projector 1, whisper 1)"), "stdout: {text}");
+    assert!(text.contains("SmolVLM 500M Instruct"), "stdout: {text}");
+    assert!(text.contains("projector:"), "stdout: {text}");
+
+    // A missing explicit root is reported as a warning without failing.
+    let missing = root.path().join("does-not-exist");
+    let missing_arg = missing.to_string_lossy().to_string();
+    let out = run_cli(&["models", "--json", &missing_arg], &[]).await;
+    assert!(out.status.success());
+    let report = stdout_json(&out);
+    assert_eq!(report["counts"]["total"], json!(0));
+    assert_eq!(report["warnings"].as_array().unwrap().len(), 1);
+}
+
 #[test]
 fn fixture_checksums_match_manifest() {
     use sha2::{Digest, Sha256};

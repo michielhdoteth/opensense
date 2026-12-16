@@ -8,6 +8,7 @@
 //! - [`inference`]: backend contract and bounded, resource-aware scheduler
 //! - [`backends`]: feature adapters (raw evidence, OpenAI-compatible VLM, whisper.cpp server)
 //! - [`memory`]: content-addressed cache and SQLite/FTS5 audiovisual memory
+//! - [`models`]: local model cache discovery for GGUF/llama.cpp/LM Studio and whisper.cpp
 //! - [`runtime`]: pipeline orchestration, streaming events, ask/transcribe/benchmark
 //! - [`server`]: optional localhost HTTP service
 //! - [`mcp`]: stdio Model Context Protocol adapter over the public CLI/service
@@ -18,6 +19,7 @@ pub mod core;
 pub mod inference;
 pub mod media;
 pub mod memory;
+pub mod models;
 pub mod perception;
 pub mod runtime;
 pub mod server;

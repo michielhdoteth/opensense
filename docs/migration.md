@@ -67,6 +67,7 @@ locally. Tag-gated `release-assets` and `publish` jobs were skipped; see
 | `openvision observations list/view` | `openvision observations list/view` | Basic compatibility |
 | `openvision serve` / HTTP API | `openvision serve` (new route set) | Localhost job API; see below. Legacy `openvision.api` Python module remains |
 | Agent skill / MCP | `openvision mcp` (new) | Stdio MCP adapter over the public CLI and localhost job API; see `docs/agent-quickstart.md`. Legacy `SKILL.md` and `openvision skill` remain available |
+| Local model cache inspection | `openvision models [DIR...] [--root DIR] [--json]` (new) | Read-only discovery of GGUF/whisper models already on disk in OpenVision, LM Studio, llama.cpp, whisper.cpp and Hugging Face caches (plus `OPENVISION_MODEL_DIRS`). Reports paths/metadata only; does not download, copy, modify or launch models |
 | `openvision segment/track/ground` | Not ported | Native command returns `NOT_SUPPORTED` exit 1; keep using legacy Python |
 | `openvision skill/install` | Not ported | Use legacy Python |
 | Remote URLs / yt-dlp / cookies | Not ported | Native runtime is local-file only; server rejects URL sources. Keep using legacy Python |
@@ -97,6 +98,7 @@ locally. Tag-gated `release-assets` and `publish` jobs were skipped; see
 | `OPENVISION_VLM_API_KEY` | Optional bearer token for the VLM endpoint |
 | `OPENVISION_STT_URL` | whisper.cpp-compatible server root or OpenAI-style `.../v1` base URL |
 | `OPENVISION_STT_MODEL` | Optional model name for OpenAI-style transcription |
+| `OPENVISION_MODEL_DIRS` | Extra model directories for `openvision models` (OS path-list separator) |
 
 CLI flags `--provider`, `--base-url`, `--model` override environment values.
 
@@ -111,11 +113,13 @@ legacy Python API.
 
 ## Known migration gaps
 
-- No in-process model runtime is included. The HTTP adapters were validated
-  with a local SmolVLM-500M-Instruct `llama-server` (OpenAI-compatible VLM) and
-  a local Parakeet TDT 0.6B v3 HTTP harness (whisper.cpp `/inference` shape);
-  other servers/models are untested. Use a compatible local HTTP server or stay
-  on the legacy Python path.
+- No in-process model runtime is included. `openvision models` discovers
+  existing local GGUF/whisper model caches read-only, but execution still goes
+  through HTTP adapters. The HTTP adapters were validated with a local
+  SmolVLM-500M-Instruct `llama-server` (OpenAI-compatible VLM) and a local
+  Parakeet TDT 0.6B v3 HTTP harness (whisper.cpp `/inference` shape); other
+  servers/models are untested. Use a compatible local HTTP server or stay on
+  the legacy Python path.
 - No native remote URL ingestion, `segment`, `track`, `ground`, `skill` or
   `install`.
 - Python bindings (`ov-python`) are not implemented. The stdio MCP adapter

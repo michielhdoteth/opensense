@@ -27,6 +27,7 @@ src/
   inference/   Backend trait and resource-aware scheduler
   backends/    raw, openai-compatible VLM, whisper.cpp / OpenAI STT adapters
   memory/      fingerprinting, artifact cache, SQLite + FTS5 video memory
+  models.rs    read-only local model cache discovery (GGUF + whisper.cpp)
   runtime/     observe, ask, transcribe, benchmark pipelines
   server/      axum localhost HTTP API
   cli/         clap command tree matching the legacy CLI contracts
@@ -40,6 +41,7 @@ src/
 | `inference` | `InferenceBackend` trait (`capabilities`, `estimate_resources`, `health`, `load`, `submit`, `unload`) with capability metadata, model specs and typed inputs. `Scheduler` bounds concurrent model work using a semaphore and memory admission estimate, with cancellation tokens. |
 | `backends` | `raw` returns frame evidence without a model; `openai_compatible` sends base64 data-URL images to `/chat/completions`; `whisper_server` supports whisper.cpp `/inference` and OpenAI `/v1/audio/transcriptions` (multipart). |
 | `memory` | SQLite database at `$OPENVISION_HOME/runs/runs.db` using the legacy schema and FTS5 index; builds hierarchical root / 5-minute section / 30-second chunk nodes from visual observations, transcript segments and notes; `search`, `outline`, `ask`, `note`. |
+| `models` | Read-only discovery of local model caches (`openvision models`): scans OpenVision, LM Studio, llama.cpp, whisper.cpp and Hugging Face locations plus `OPENVISION_MODEL_DIRS`/explicit roots, parses GGUF metadata, pairs VLM weights with `mmproj`/clip projectors in the same directory, and reports paths without copying or launching files. |
 | `runtime` | `observe` orchestrates probe, sampling, optional VLM and overlapping STT stages, caches results by fingerprint+options+backend, emits result/summary/done. `ask_video` and `ask_memory` answer with evidence frames verified by a VLM when configured. `benchmark_fixture` measures probe and decode/select stages separately. |
 | `server` | Localhost-only HTTP service (`/health`, `/v1/jobs`, `/v1/jobs/{id}`, `/v1/jobs/{id}/events`, `/v1/jobs/{id}/cancel`). Refuses non-loopback binds without a bearer token; rejects URL sources (`remote_ingestion: false`); bounded active jobs and total jobs. |
 | `cli` | Legacy-compatible command names and flags; JSON/JSONL shapes; exit codes (0 success, 1 runtime error, 2 CLI usage/conflict). |
@@ -157,3 +159,16 @@ locally generated FFmpeg lavfi fixtures produced by the Rust generator
 validation is kept separate as reproducible local runs
 (`benchmarks/tools/benchmark_legacy.py`, `benchmarks/reports/legacy-baseline.json`)
 so automated tests do not require model downloads or GPU availability.
+
+### ADR-010: Read-only model cache discovery before managed execution
+
+`src/models.rs` discovers existing local model files in place rather than
+downloading or copying weights. It parses only the GGUF metadata with bounded
+entry/string/array limits, skips tokenizer arrays without loading the model,
+and pairs each non-projector GGUF in a directory with a `mmproj`/clip
+projector in the same directory when present. Paths and detected metadata
+(for example size, architecture, quantization, context length and license) are
+reported as JSON by `openvision models`; no model server is launched and no
+cached model is modified. This registry is the foundation for later managed
+sidecar or embedded execution while keeping the existing HTTP adapters
+unchanged.

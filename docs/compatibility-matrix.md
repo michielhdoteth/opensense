@@ -22,7 +22,7 @@ for the legacy baseline. Linux and macOS builds were not run here.
 
 | Target | Build | Test suite | Notes |
 |--------|-------|------------|-------|
-| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (60 tests total: 50 unit + 10 integration) locally and in CI | Local smoke/package checks also executed on Windows; release packaging verified in run 49683486720 |
+| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (63 tests total: 52 unit + 11 integration) locally and in CI | Local smoke/package checks also executed on Windows; release packaging verified in run 49683486720 |
 | Linux x86_64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (ubuntu-latest, linux-x64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
 | macOS ARM64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (macos-latest, macos-arm64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
 | Other targets | Not run | Not run | Unsupported claims withheld |
@@ -63,6 +63,7 @@ and package layout were executed locally before that run.
 | `memory` (`search`, `outline`, `ask`, `import`, `note`, `notes`, `status`, `sources`) | Validated (mock VLM for `ask`) | SQLite + FTS5; `memory ask` verifies against saved frames via configured VLM |
 | `serve` (`--host`, `--port`, `--token`) | Validated (integration test) | Loopback default; refuses non-loopback without token |
 | `mcp` (stdio MCP: `initialize`, `tools/list`, `tools/call`) | Validated (integration test) | Tools: `probe`, `observe`, `transcribe`, `ask`, `memory_search`, `memory_ask`, `inspect_interval`, `job_status`, `job_cancel`; see `docs/agent-quickstart.md`. Model-backed tools inherit CLI integration tests; real-model MCP calls were not separately recorded |
+| `models` (`--json`, positional `DIR`, `--root DIR`) | Validated (unit + integration tests; local scan) | Read-only discovery of GGUF LLM/VLM weights with paired `mmproj`/clip projectors, standalone projectors, and whisper.cpp `ggml-*.bin` models. Scans OpenVision, LM Studio, llama.cpp, whisper.cpp and Hugging Face cache roots by default, or explicit directories; emits paths, size, architecture, quantization, context length and license metadata. Local scan of `models/smolvlm-500m` detected the SmolVLM-500M VLM + projector (Q8_0, context 8192, apache-2.0). No download, copy or launch |
 | `benchmark` (`--scenario`, `--fixture`, `--mode`, `--repeats`, `--output`, `--json`, `--compare legacy`) | Validated | Reports in `benchmarks/reports/` |
 | `status` (`--json`, `--doctor`, `--timeout`) | Validated (`--json`) | |
 | `observations` (`list`, `view`) | Implemented | Basic legacy JSON-shape compatibility; not exhaustively tested |
@@ -78,12 +79,13 @@ and package layout were executed locally before that run.
 | `openai-compatible` VLM (`/chat/completions`, base64 data URLs) | Validated against in-process mock server and real `llama-server` (build 12211, CUDA package) serving SmolVLM-500M-Instruct-Q8_0 + mmproj-Q8_0 with `-ngl 99` | Real run used RTX 4050 GPU offload (CUDA0 listed; llama-server shown as GPU compute process). Other models/servers (vLLM, LM Studio, Qwen-VL, llava) not run |
 | whisper.cpp-compatible STT (`POST /inference`) | Validated against in-process mock server, real `whisper-server.exe` b5907 CPU build (`whisper-bin-x64.zip`) with `ggml-base.en-q5_1.bin`, and local `benchmarks/tools/parakeet_stt_server.py` wrapping NVIDIA Parakeet TDT 0.6B v3 INT8 via sherpa-onnx CPU (4 threads) | Real whisper.cpp server run: 5 segments, WER 0.0, median 4029.7 ms `transcribe` wall (3 runs), 3998.4 ms raw-frames `observe` wall; see `benchmarks/reports/real/whisper-server-validation.json`. Whisper server ran on CPU (4 threads) |
 | OpenAI-style STT (`POST /v1/audio/transcriptions`, multipart) | Validated against in-process mock server | Real OpenAI-style STT model/endpoint not validated: whisper.cpp `whisper-server` b5907 returned 404 for this route, so the OpenAI branch has mock coverage only. A duplicate multipart `file` text field in that branch was removed on 2026-12-15 |
-| Native in-process VLM / STT (llama.cpp FFI, ONNX, etc.) | Not implemented in beta | No model auto-download; no mandatory Python |
+| Discovery of existing local GGUF / whisper.cpp model caches (`openvision models`) | Implemented and validated | Read-only metadata scan across OpenVision, LM Studio, llama.cpp, whisper.cpp, Hugging Face cache roots and `OPENVISION_MODEL_DIRS`; no files are copied, moved or launched. Files are referenced in place for future managed execution |
+| Native in-process VLM / STT (llama.cpp FFI, ONNX, etc.) | Not implemented in beta | No model auto-download; no mandatory Python. Local cache discovery is available, but execution still uses HTTP servers |
 | TensorRT / OpenVINO / other accelerators | Not implemented | No hardware acceleration validated |
 
-Environment variables: `OPENVISION_HOME`, `OPENVISION_VLM_BASE_URL`,
-`OPENVISION_VLM_MODEL`, `OPENVISION_VLM_API_KEY`, `OPENVISION_STT_URL`,
-`OPENVISION_STT_MODEL`.
+Environment variables: `OPENVISION_HOME`, `OPENVISION_MODEL_DIRS`,
+`OPENVISION_VLM_BASE_URL`, `OPENVISION_VLM_MODEL`, `OPENVISION_VLM_API_KEY`,
+`OPENVISION_STT_URL`, `OPENVISION_STT_MODEL`.
 
 ## Hardware / acceleration
 

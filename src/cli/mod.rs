@@ -63,6 +63,8 @@ enum Command {
     Serve(ServeArgs),
     /// Run a stdio Model Context Protocol (MCP) server exposing OpenVision tools
     Mcp,
+    /// Discover local model files in OpenVision, LM Studio, llama.cpp and whisper.cpp caches
+    Models(ModelsArgs),
     /// Measure the native pipeline on a reproducible fixture
     Benchmark(BenchmarkArgs),
     /// Show system status and data paths
@@ -374,6 +376,19 @@ struct ServeArgs {
 }
 
 #[derive(Debug, Args)]
+struct ModelsArgs {
+    /// Directories to scan (repeatable). When omitted, default cache locations are scanned
+    #[arg(value_name = "DIR")]
+    dirs: Vec<PathBuf>,
+    /// Additional directory to scan (repeatable alternative to positional DIR)
+    #[arg(long = "root", value_name = "DIR")]
+    roots: Vec<PathBuf>,
+    /// Print machine-readable JSON
+    #[arg(long)]
+    json: bool,
+}
+
+#[derive(Debug, Args)]
 struct BenchmarkArgs {
     /// Named scenario whose fixture lives under benchmarks/fixtures/
     #[arg(long)]
@@ -484,6 +499,7 @@ async fn dispatch(command: Command, globals: GlobalOpts) -> OvResult<i32> {
         Command::Memory(a) => cmd_memory(a, globals).await,
         Command::Serve(a) => cmd_serve(a, globals).await,
         Command::Mcp => cmd_mcp(globals).await,
+        Command::Models(a) => cmd_models(a).await,
         Command::Benchmark(a) => cmd_benchmark(a, globals).await,
         Command::Status(a) => cmd_status(a, globals).await,
         Command::Observations(a) => cmd_observations(a, globals).await,
@@ -1628,6 +1644,68 @@ fn fixture_for_scenario(scenario: &str) -> Option<PathBuf> {
         .find(|(name, _)| name.eq_ignore_ascii_case(scenario.trim()))
         .map(|(_, f)| *f)?;
     Some(PathBuf::from("benchmarks").join("fixtures").join(file))
+}
+
+fn format_size(bytes: u64) -> String {
+    const MIB: f64 = 1024.0 * 1024.0;
+    const GIB: f64 = MIB * 1024.0;
+    if bytes >= 1024 * 1024 * 1024 {
+        format!("{:.2} GiB", bytes as f64 / GIB)
+    } else {
+        format!("{:.1} MiB", bytes as f64 / MIB)
+    }
+}
+
+async fn cmd_models(args: ModelsArgs) -> OvResult<i32> {
+    let mut dirs = args.roots;
+    dirs.extend(args.dirs);
+    let report = crate::models::discover_models(&dirs);
+    if args.json {
+        print_json(&report);
+        return Ok(0);
+    }
+    println!(
+        "Models: {} (vlm {}, llm {}, projector {}, whisper {})",
+        report.counts.total,
+        report.counts.vlm,
+        report.counts.llm,
+        report.counts.projector,
+        report.counts.whisper
+    );
+    if report.models.is_empty() {
+        println!("No local models found.");
+    } else {
+        for m in &report.models {
+            let mut line = format!(
+                "  - {}  {} [{}]  {}  {}",
+                m.kind,
+                m.name,
+                m.id,
+                format_size(m.size_bytes),
+                m.path
+            );
+            if let Some(projector) = &m.projector_path {
+                line.push_str(&format!("\n      projector: {projector}"));
+            }
+            if let Some(arch) = &m.architecture {
+                line.push_str(&format!("\n      architecture: {arch}"));
+                if let Some(quant) = &m.quantization {
+                    line.push_str(&format!("  quantization: {quant}"));
+                }
+            }
+            if let Some(license) = &m.license {
+                line.push_str(&format!("\n      license: {license}"));
+            }
+            println!("{line}");
+        }
+    }
+    if !report.warnings.is_empty() {
+        println!("Warnings:");
+        for w in &report.warnings {
+            println!("  - {w}");
+        }
+    }
+    Ok(0)
 }
 
 async fn cmd_benchmark(args: BenchmarkArgs, globals: GlobalOpts) -> OvResult<i32> {
