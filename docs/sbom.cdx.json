@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.5",
-  "serialNumber": "urn:uuid:8532963b-b277-4126-bdfa-27ffda63ede6",
+  "serialNumber": "urn:uuid:927a96a2-a239-44e0-9314-7725eb331571",
   "version": 1,
   "metadata": {
     "tools": {
@@ -9,15 +9,15 @@
         {
           "type": "application",
           "name": "openvision-sbom",
-          "version": "2.0.0-beta.1"
+          "version": "2.0.0"
         }
       ]
     },
     "component": {
       "type": "application",
-      "bom-ref": "pkg:cargo/openvision@2.0.0-beta.1",
+      "bom-ref": "pkg:cargo/openvision@2.0.0",
       "name": "openvision",
-      "version": "2.0.0-beta.1",
+      "version": "2.0.0",
       "licenses": [
         {
           "license": {
@@ -25,7 +25,7 @@
           }
         }
       ],
-      "purl": "pkg:cargo/openvision@2.0.0-beta.1"
+      "purl": "pkg:cargo/openvision@2.0.0"
     }
   },
   "components": [

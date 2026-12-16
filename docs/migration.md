@@ -1,8 +1,9 @@
 # Migration Guide: Python CLI to OpenVision 2.0 Rust Runtime
 
-## Status of the beta
+## Status of the Rust runtime
 
-The Rust runtime is an additive beta on branch `feat/openvision-rust-runtime`.
+The Rust runtime ships alongside the legacy Python package on branch
+`feat/openvision-rust-runtime`.
 The legacy Python package (`openvision/`) is untouched and remains the
 reference implementation. Nothing is removed, and no data migration is
 destructive.

@@ -9,7 +9,7 @@ package under `openvision/` is untouched and remains callable as a baseline.
 - One binary (`openvision`) provides the native CLI and localhost HTTP service.
 - FFmpeg/ffprobe are external media tools; the runtime shells out to them for
   probing and CPU decode. No media library is linked into the binary.
-- Model inference stays behind a backend trait. The beta ships remote/HTTP
+- Model inference stays behind a backend trait. The runtime ships remote/HTTP
   adapters (`openai-compatible`, `whisper.cpp`-compatible and OpenAI-style
   transcription) plus a `raw` raw-frames backend. Local HTTP servers were
   validated with real SmolVLM-500M, Parakeet and whisper.cpp runs on Windows;
@@ -79,7 +79,7 @@ field names.
 
 The PRD sketched multiple crates. The implementation uses one package with
 module directories to keep the build simple and avoid cross-crate boilerplate
-during the beta. Boundaries are enforced by module visibility and the
+during this release. Boundaries are enforced by module visibility and the
 `Backend` trait, not by separate compilers. Splitting later is mechanical if
 needed for feature-gated binaries.
 
@@ -95,7 +95,7 @@ malformed.
 
 ### ADR-003: Backend trait over in-process model runtimes
 
-The beta defines one async `Backend` contract for vision and transcription and
+The runtime defines one async `Backend` contract for vision and transcription and
 ships HTTP adapters (`openai-compatible`, `whisper_server`, `raw`). A native
 in-process llama.cpp/ONNX adapter is not included; `doctor` labels the GPU as
 "detected (execution not validated by doctor)" because the runtime itself does
@@ -126,7 +126,7 @@ UI flashes/error popups), large histogram shifts, and motion direction
 reversals bypass the minimum interval and are logged with `brief_event` /
 `motion_reversal` selection reasons; frame decisions include the reasons each
 frame was selected or dropped. No learned policy or scene-cut detector is in
-the beta, and the motion estimate is a lightweight direction proxy rather than
+this release, and the motion estimate is a lightweight direction proxy rather than
 dense optical flow. Transcript detail mode bypasses visual selection and sets
 raw frames + STT.
 

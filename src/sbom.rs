@@ -466,7 +466,7 @@ mod tests {
                 },
                 {
                     "name": "openvision",
-                    "version": "2.0.0-beta.1",
+                    "version": "2.0.0",
                     "source": null,
                     "license": "MIT"
                 },
@@ -532,7 +532,7 @@ dependencies = ["alpha"]
     fn missing_license_uses_fallback() {
         let metadata = json!({
             "packages": [
-                {"name": "openvision", "version": "2.0.0-beta.1", "source": null, "license": "MIT"},
+                {"name": "openvision", "version": "2.0.0", "source": null, "license": "MIT"},
                 {"name": "weird", "version": "1.2.3", "source": "registry+x", "license_file": "LICENSE.txt"}
             ]
         });
