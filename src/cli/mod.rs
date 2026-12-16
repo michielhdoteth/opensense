@@ -615,13 +615,55 @@ async fn cmd_doctor(args: DoctorArgs, globals: GlobalOpts) -> OvResult<i32> {
     Ok(0)
 }
 
+/// Resolve a CLI input, downloading HTTP(S) URLs through the external
+/// `yt-dlp` binary into the OpenVision downloads cache first.
+async fn resolve_input_path(
+    path: &str,
+    globals: &GlobalOpts,
+    cookies: Option<&str>,
+    cookies_from_browser: Option<&str>,
+) -> OvResult<String> {
+    if !crate::media::download::is_url(path) {
+        return Ok(path.to_string());
+    }
+    let cfg = globals.config().with_env();
+    let opts = crate::media::download::DownloadOptions {
+        ytdlp: std::env::var("OPENVISION_YTDLP")
+            .ok()
+            .filter(|v| !v.trim().is_empty()),
+        allowed_schemes: cfg.media.allowed_url_schemes.clone(),
+        max_bytes: cfg.media.max_download_bytes,
+        cookies: cookies.map(str::to_string).or_else(|| {
+            std::env::var("OPENVISION_COOKIES")
+                .ok()
+                .filter(|v| !v.trim().is_empty())
+        }),
+        cookies_from_browser: cookies_from_browser
+            .map(str::to_string)
+            .or_else(|| {
+                std::env::var("OPENVISION_COOKIES_FROM_BROWSER")
+                    .ok()
+                    .filter(|v| !v.trim().is_empty())
+            }),
+        timeout_ms: 600_000,
+        download_dir: None,
+    };
+    let media = crate::media::download::download_url(path, &opts).await?;
+    eprintln!("Downloaded: {} -> {}", path, media.path.display());
+    Ok(media.path.to_string_lossy().to_string())
+}
+
 async fn cmd_probe(args: ProbeArgs, globals: GlobalOpts) -> OvResult<i32> {
     if args.json && args.jsonl {
         eprintln!("Error: Choose either --json or --jsonl, not both.");
         return Ok(2);
     }
+    let local_path = match resolve_input_path(&args.path, &globals, None, None).await {
+        Ok(p) => p,
+        Err(e) => return Ok(print_error(&e, args.json)),
+    };
     let cfg = globals.config();
-    let path = Path::new(&args.path);
+    let path = Path::new(&local_path);
     if !path.exists() {
         let err = OvError::video_not_found(&args.path);
         return Ok(print_error(&err, args.json));
@@ -873,10 +915,23 @@ async fn run_image_command(
     Ok(0)
 }
 
-async fn cmd_observe(args: ObserveArgs, globals: GlobalOpts) -> OvResult<i32> {
+async fn cmd_observe(mut args: ObserveArgs, globals: GlobalOpts) -> OvResult<i32> {
     if args.json && args.jsonl {
         eprintln!("Error: Choose either --json or --jsonl, not both.");
         return Ok(2);
+    }
+    if crate::media::download::is_url(&args.path) {
+        match resolve_input_path(
+            &args.path,
+            &globals,
+            args.cookies.as_deref(),
+            args.cookies_from_browser.as_deref(),
+        )
+        .await
+        {
+            Ok(p) => args.path = p,
+            Err(e) => return Ok(print_error(&e, args.json)),
+        }
     }
     if args.grid_size == 0 || args.grid_size > crate::media::contact_sheet::MAX_GRID_SIZE {
         eprintln!(
@@ -1027,10 +1082,16 @@ fn ask_policy_mode(mode: Option<&str>) -> OvResult<PolicyMode> {
     }
 }
 
-async fn cmd_ask(args: AskArgs, globals: GlobalOpts) -> OvResult<i32> {
+async fn cmd_ask(mut args: AskArgs, globals: GlobalOpts) -> OvResult<i32> {
     if args.json && args.jsonl {
         eprintln!("Error: Choose either --json or --jsonl, not both.");
         return Ok(2);
+    }
+    if crate::media::download::is_url(&args.path) {
+        match resolve_input_path(&args.path, &globals, None, None).await {
+            Ok(p) => args.path = p,
+            Err(e) => return Ok(print_error(&e, args.json)),
+        }
     }
     if !Path::new(&args.path).exists() {
         let err = OvError::video_not_found(&args.path);
@@ -1150,10 +1211,16 @@ fn confidence_str(c: crate::core::types::Confidence) -> &'static str {
     }
 }
 
-async fn cmd_transcribe(args: TranscribeArgs, globals: GlobalOpts) -> OvResult<i32> {
+async fn cmd_transcribe(mut args: TranscribeArgs, globals: GlobalOpts) -> OvResult<i32> {
     if args.json && args.jsonl {
         eprintln!("Error: Choose either --json or --jsonl, not both.");
         return Ok(2);
+    }
+    if crate::media::download::is_url(&args.path) {
+        match resolve_input_path(&args.path, &globals, None, None).await {
+            Ok(p) => args.path = p,
+            Err(e) => return Ok(print_error(&e, args.json)),
+        }
     }
     if !Path::new(&args.path).exists() {
         let err = OvError::video_not_found(&args.path);

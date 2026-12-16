@@ -103,7 +103,7 @@ locally. Tag-gated `release-assets` and `publish` jobs were skipped; see
 | Observe side outputs | `observe ... --grid [--grid-size N] --keep-audio --report` | Native Rust equivalents of the legacy contact sheet, soundtrack copy and keep/drop report, written into the run artifacts directory and reported in `stages` |
 | `openvision segment/track/ground` | Not ported | Native command returns `NOT_SUPPORTED` exit 1; keep using legacy Python |
 | `openvision skill/install` | Not ported | Use legacy Python |
-| Remote URLs / yt-dlp / cookies | Not ported | Native runtime is local-file only; server rejects URL sources. Keep using legacy Python |
+| Remote URLs / yt-dlp / cookies | URL input on `probe`/`observe`/`ask`/`transcribe` | Native CLI validates http/https against the configured scheme allowlist, downloads through the external `yt-dlp` binary (`OPENVISION_YTDLP` or PATH; optional `--cookies`/`--cookies-from-browser` on observe, `OPENVISION_COOKIES`/`OPENVISION_COOKIES_FROM_BROWSER` env) into `$OPENVISION_HOME/downloads`, then processes the local file. The localhost server still rejects URL sources; no Python is invoked by the runtime |
 
 ## Output contract compatibility
 

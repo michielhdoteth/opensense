@@ -1111,6 +1111,45 @@ async fn sbom_command_emits_embedded_cyclonedx_and_licenses() {
     assert_eq!(out.status.code(), Some(2));
 }
 
+#[tokio::test]
+async fn url_download_invokes_external_ytdlp_and_returns_local_path() {
+    use openvision::media::download::{download_url, DownloadOptions};
+
+    let dir = TempDir::new().unwrap();
+    let target = dir.path().join("clip.mp4");
+    std::fs::copy(fixture("static_slide.mp4"), &target).unwrap();
+
+    #[cfg(windows)]
+    let script = {
+        let path = dir.path().join("fake-ytdlp.cmd");
+        std::fs::write(&path, format!("@echo off\r\necho {}\r\n", target.display())).unwrap();
+        path
+    };
+    #[cfg(unix)]
+    let script = {
+        use std::os::unix::fs::PermissionsExt;
+        let path = dir.path().join("fake-ytdlp.sh");
+        std::fs::write(&path, format!("#!/bin/sh\necho '{}'\n", target.display())).unwrap();
+        std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        path
+    };
+
+    let opts = DownloadOptions {
+        ytdlp: Some(script.to_string_lossy().to_string()),
+        download_dir: Some(dir.path().join("downloads")),
+        ..DownloadOptions::default()
+    };
+    let media = download_url("https://example.com/watch?v=abc", &opts)
+        .await
+        .expect("fake yt-dlp should succeed");
+    assert_eq!(media.path, target);
+    assert_eq!(media.source_url, "https://example.com/watch?v=abc");
+    assert!(media.work_dir.starts_with(dir.path().join("downloads")));
+
+    let err = download_url("file:///etc/passwd", &opts).await.unwrap_err();
+    assert_eq!(err.code, "INVALID_CONFIG");
+}
+
 #[test]
 fn fixture_checksums_match_manifest() {
     use sha2::{Digest, Sha256};

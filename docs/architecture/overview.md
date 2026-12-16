@@ -22,7 +22,7 @@ package under `openvision/` is untouched and remains callable as a baseline.
 ```text
 src/
   core/        contracts: types, errors, events, config, capability probe
-  media/       ffprobe wrapper, ffmpeg decode, audio extraction + soundtrack save, contact sheet
+  media/       ffprobe wrapper, ffmpeg decode, audio/soundtrack, contact sheet, yt-dlp download
   perception/  cheap frame features, deterministic novelty, temporal coverage
   inference/   Backend trait and resource-aware scheduler
   backends/    raw, openai-compatible VLM, whisper.cpp / OpenAI STT adapters
@@ -38,7 +38,7 @@ src/
 | Module | Responsibility |
 |--------|----------------|
 | `core` | Shared serde types, structured `OvError` codes, JSONL event sink with schema version, `RuntimeConfig` resolution (flags > env > defaults), `doctor` capability probe. |
-| `media` | `probe` via ffprobe JSON (duration, dimensions, rotation/display dimensions, VFR detection, stream presence, cost estimate); decode to PNG frames or in-memory RGB for novelty via ffmpeg; audio extraction for STT; full soundtrack save (`--keep-audio`) with codec copy and AAC fallback; contact-sheet composition (`--grid`) with a built-in bitmap timestamp font. |
+| `media` | `probe` via ffprobe JSON (duration, dimensions, rotation/display dimensions, VFR detection, stream presence, cost estimate); decode to PNG frames or in-memory RGB for novelty via ffmpeg; audio extraction for STT; full soundtrack save (`--keep-audio`) with codec copy and AAC fallback; contact-sheet composition (`--grid`) with a built-in bitmap timestamp font; remote HTTP(S) ingestion through an optional external `yt-dlp` binary with scheme allowlisting and a downloads cache (the runtime itself never performs network media fetches). |
 | `perception` | Decode downscaled frames incrementally, compute cheap features (luma histogram, grayscale thumbnail difference), novelty scores, and select frames with coverage anchors and a bounded max-frame budget. Modes: `balanced`, `fast`, `accurate`, `transcript`. |
 | `inference` | `InferenceBackend` trait (`capabilities`, `estimate_resources`, `health`, `load`, `submit`, `unload`) with capability metadata, model specs and typed inputs. `Scheduler` bounds concurrent model work using a semaphore and memory admission estimate, with cancellation tokens. |
 | `backends` | `raw` returns frame evidence without a model; `openai_compatible` sends base64 data-URL images to `/chat/completions`; `whisper_server` supports whisper.cpp `/inference` and OpenAI `/v1/audio/transcriptions` (multipart). |

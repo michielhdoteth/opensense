@@ -22,7 +22,7 @@ for the legacy baseline. Linux and macOS builds were not run here.
 
 | Target | Build | Test suite | Notes |
 |--------|-------|------------|-------|
-| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (82 tests total: 68 unit + 14 integration) locally and in CI | Local smoke/package checks also executed on Windows; release packaging verified in run 49683486720 |
+| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (86 tests total: 71 unit + 15 integration) locally and in CI | Local smoke/package checks also executed on Windows; release packaging verified in run 49683486720 |
 | Linux x86_64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (ubuntu-latest, linux-x64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
 | macOS ARM64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (macos-latest, macos-arm64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
 | Other targets | Not run | Not run | Unsupported claims withheld |
@@ -48,7 +48,7 @@ and package layout were executed locally before that run.
 | Audio-only AAC `.m4a` (12 s) | Validated | Fails with `MEDIA_ERROR` ("No video stream found") | `transcribe` is the applicable command; no STT endpoint was configured in recorded runs |
 | Corrupted MP4 (missing moov atom) | Fails with `PROBE_FAILED`, exit 1 | Fails with `PROBE_FAILED`, error+done JSONL, exit 1 | Structured error, no hang |
 | Missing file | Fails with `VIDEO_NOT_FOUND`, exit 1 | Same | |
-| URL sources (http/https/rtsp/etc.) | Rejected by server (`NOT_SUPPORTED`, `remote_ingestion: false`) | Not supported natively | Legacy Python CLI supports remote URLs via yt-dlp; use legacy path |
+| URL sources (http/https) | Supported on the native CLI for `probe`/`observe`/`ask`/`transcribe` via external `yt-dlp` | Validated with real `yt-dlp.exe` on 2026-12-15: `probe https://www.w3schools.com/html/mov_bbb.mp4 --json` downloaded 788,493 bytes into `$OPENVISION_HOME/downloads` and returned a 320x176 h264 probe. Schemes outside the allowlist (e.g. `file://`) are rejected before spawning; the localhost server still rejects URL sources (`NOT_SUPPORTED`, `remote_ingestion: false`) |
 | Live/non-seekable streams, YouTube/diag URLs | Not supported natively | Not supported natively | Use legacy Python CLI |
 
 ## Commands and flags
