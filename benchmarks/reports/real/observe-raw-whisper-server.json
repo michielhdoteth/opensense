@@ -1,0 +1,206 @@
+{
+  "summary": "Raw frames extracted: 6 frames from spoken_slides.mp4",
+  "timeline": [
+    {
+      "time_seconds": 0.0,
+      "timestamp": "00:00",
+      "observation": "Open Vision Local Speech Test",
+      "modality": "audio",
+      "evidence_kind": "transcript"
+    },
+    {
+      "time_seconds": 0.0,
+      "timestamp": "00:00",
+      "observation": "[FRAME] not yet described",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\whisper-home\\runs\\spoken_slides-b6bef455\\frames\\frame_0000.jpg",
+      "modality": "visual",
+      "seq": 0,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 2.0,
+      "timestamp": "00:02",
+      "observation": "[FRAME] not yet described",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\whisper-home\\runs\\spoken_slides-b6bef455\\frames\\frame_0001.jpg",
+      "modality": "visual",
+      "seq": 1,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 2.86,
+      "timestamp": "00:03",
+      "observation": "The red box appears at 2 seconds.",
+      "modality": "audio",
+      "evidence_kind": "transcript"
+    },
+    {
+      "time_seconds": 6.0,
+      "timestamp": "00:06",
+      "observation": "[FRAME] not yet described",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\whisper-home\\runs\\spoken_slides-b6bef455\\frames\\frame_0002.jpg",
+      "modality": "visual",
+      "seq": 2,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 6.1000000000000005,
+      "timestamp": "00:06",
+      "observation": "The green box appears at 6 seconds.",
+      "modality": "audio",
+      "evidence_kind": "transcript"
+    },
+    {
+      "time_seconds": 8.5,
+      "timestamp": "00:09",
+      "observation": "[FRAME] not yet described",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\whisper-home\\runs\\spoken_slides-b6bef455\\frames\\frame_0003.jpg",
+      "modality": "visual",
+      "seq": 3,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 9.42,
+      "timestamp": "00:09",
+      "observation": "A blue box appears at 11 seconds.",
+      "modality": "audio",
+      "evidence_kind": "transcript"
+    },
+    {
+      "time_seconds": 11.0,
+      "timestamp": "00:11",
+      "observation": "[FRAME] not yet described",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\whisper-home\\runs\\spoken_slides-b6bef455\\frames\\frame_0004.jpg",
+      "modality": "visual",
+      "seq": 4,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 12.84,
+      "timestamp": "00:13",
+      "observation": "This recording verifies the transcription pipeline.",
+      "modality": "audio",
+      "evidence_kind": "transcript"
+    },
+    {
+      "time_seconds": 16.5,
+      "timestamp": "00:17",
+      "observation": "[FRAME] not yet described",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\whisper-home\\runs\\spoken_slides-b6bef455\\frames\\frame_0005.jpg",
+      "modality": "visual",
+      "seq": 5,
+      "evidence_kind": "evidence"
+    }
+  ],
+  "entities": [],
+  "artifacts_dir": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\whisper-home\\runs\\spoken_slides-b6bef455",
+  "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\spoken_slides.mp4",
+  "confidence": "medium",
+  "raw_frames": [
+    {
+      "index": 0,
+      "timestamp": 0.0,
+      "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\whisper-home\\runs\\spoken_slides-b6bef455\\frames\\frame_0000.jpg"
+    },
+    {
+      "index": 1,
+      "timestamp": 2.0,
+      "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\whisper-home\\runs\\spoken_slides-b6bef455\\frames\\frame_0001.jpg"
+    },
+    {
+      "index": 2,
+      "timestamp": 6.0,
+      "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\whisper-home\\runs\\spoken_slides-b6bef455\\frames\\frame_0002.jpg"
+    },
+    {
+      "index": 3,
+      "timestamp": 8.5,
+      "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\whisper-home\\runs\\spoken_slides-b6bef455\\frames\\frame_0003.jpg"
+    },
+    {
+      "index": 4,
+      "timestamp": 11.0,
+      "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\whisper-home\\runs\\spoken_slides-b6bef455\\frames\\frame_0004.jpg"
+    },
+    {
+      "index": 5,
+      "timestamp": 16.5,
+      "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\whisper-home\\runs\\spoken_slides-b6bef455\\frames\\frame_0005.jpg"
+    }
+  ],
+  "audio_segments": [
+    {
+      "start": 0.0,
+      "end": 2.86,
+      "text": "Open Vision Local Speech Test"
+    },
+    {
+      "start": 2.86,
+      "end": 6.1000000000000005,
+      "text": "The red box appears at 2 seconds."
+    },
+    {
+      "start": 6.1000000000000005,
+      "end": 9.42,
+      "text": "The green box appears at 6 seconds."
+    },
+    {
+      "start": 9.42,
+      "end": 12.84,
+      "text": "A blue box appears at 11 seconds."
+    },
+    {
+      "start": 12.84,
+      "end": 16.5,
+      "text": "This recording verifies the transcription pipeline."
+    }
+  ],
+  "stages": {
+    "diarization": {
+      "status": "skipped",
+      "reason": "diarization is not configured"
+    },
+    "grounding": {
+      "status": "skipped",
+      "reason": "not requested"
+    },
+    "segmentation": {
+      "status": "skipped",
+      "reason": "raw-frames mode"
+    },
+    "transcription": {
+      "status": "completed",
+      "duration_ms": 3426.4,
+      "calls": 1,
+      "model": "ggml-base.en-q5_1.bin",
+      "backend": "whisper-server"
+    },
+    "visual": {
+      "status": "skipped",
+      "reason": "raw-frames mode"
+    }
+  },
+  "duration_seconds": 16.891813,
+  "sampling": {
+    "frames": 6,
+    "duration_seconds": 16.891813,
+    "sampled_start_seconds": 0.0,
+    "sampled_end_seconds": 16.5,
+    "sampled_span_seconds": 16.5,
+    "coverage_percent": 97.7,
+    "frames_decoded": 34,
+    "frames_dropped": 28,
+    "max_gap_seconds": 5.5,
+    "achievements": [
+      "34 observed frames, 6 selected"
+    ]
+  },
+  "schema_version": "2.0",
+  "job_id": "b6bef455-c439-4c46-a20f-6707488aad38",
+  "timings": {
+    "decode_select_ms": 390.1,
+    "inference_ms": 3426.9,
+    "probe_ms": 91.3,
+    "total_ms": 3911.5
+  },
+  "cached": false
+}

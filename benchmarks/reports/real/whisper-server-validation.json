@@ -1,0 +1,69 @@
+{
+  "schema_version": "2.0",
+  "generated_at": "2026-12-15T23:47:58Z",
+  "purpose": "Validate the native openvision transcribe/observe STT adapter against a standalone whisper.cpp whisper-server.exe binary and ggml model (no Python wrapper).",
+  "host": {
+    "os": "windows",
+    "arch": "x86_64",
+    "native_binary": "target/release/openvision.exe",
+    "rustc": "1.100.1"
+  },
+  "whisper_cpp": {
+    "release_tag": "b5907",
+    "release_asset": "whisper-bin-x64.zip",
+    "asset_sha256": "ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b",
+    "asset_size_bytes": 9168428,
+    "binary": "C:\\Users\\michi\\tools\\whisper.cpp\\b5907\\Release\\whisper-server.exe",
+    "model": "ggml-base.en-q5_1.bin",
+    "model_source": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en-q5_1.bin",
+    "model_sha256": "4baf70dd0d7c4247ba2b81fafd9c01005ac77c2f9ef064e00dcf195d0e2fdd2f",
+    "model_size_bytes": 59721011,
+    "launch_command": "whisper-server.exe -m ggml-base.en-q5_1.bin --host 127.0.0.1 --port 8082 -t 4",
+    "device": "CPU (ggml-cpu-alderlake.dll), 4 threads; server log reports 'no GPU found' for this CPU build"
+  },
+  "fixture": "benchmarks/fixtures/spoken_slides.mp4",
+  "adapter_endpoint": "http://127.0.0.1:8082/inference (whisper.cpp multipart endpoint)",
+  "native_transcribe": {
+    "command": "OPENVISION_STT_URL=http://127.0.0.1:8082 OPENVISION_HOME=.workspace/whisper-home openvision transcribe benchmarks/fixtures/spoken_slides.mp4 --json",
+    "wall_ms": [5668.6, 3647.0, 4029.7],
+    "median_wall_ms": 4029.7,
+    "exit_codes": [0, 0, 0],
+    "output": "benchmarks/reports/real/transcribe-whisper-server.json",
+    "quality_output": "benchmarks/reports/real/quality-whisper-server-transcribe.json",
+    "segments": 5,
+    "language": "unknown",
+    "wer": 0.0,
+    "reference_tokens": 32,
+    "hypothesis_tokens": 32,
+    "full_text": "Open Vision Local Speech Test The red box appears at 2 seconds. The green box appears at 6 seconds. A blue box appears at 11 seconds. This recording verifies the transcription pipeline."
+  },
+  "native_observe_raw_frames": {
+    "command": "OPENVISION_STT_URL=http://127.0.0.1:8082 OPENVISION_STT_MODEL=ggml-base.en-q5_1.bin OPENVISION_HOME=.workspace/whisper-home openvision observe benchmarks/fixtures/spoken_slides.mp4 --raw-frames --json --force",
+    "wall_ms": 3998.4,
+    "exit_code": 0,
+    "output": "benchmarks/reports/real/observe-raw-whisper-server.json",
+    "quality_output": "benchmarks/reports/real/quality-whisper-server-observe.json",
+    "transcription_stage": {
+      "status": "completed",
+      "duration_ms": 3426.4,
+      "calls": 1,
+      "model": "ggml-base.en-q5_1.bin",
+      "backend": "whisper-server"
+    },
+    "timings": {
+      "decode_select_ms": 390.1,
+      "inference_ms": 3426.9,
+      "probe_ms": 91.3,
+      "total_ms": 3911.5
+    },
+    "audio_segments": 5,
+    "wer": 0.0,
+    "critical_event_recall": 1.0
+  },
+  "notes": [
+    "This run exercised the whisper.cpp-style base URL (POST <base>/inference); no Python STT harness was involved.",
+    "whisper-server b5907 did not expose POST /v1/audio/transcriptions (returned 404), so the OpenAI-style STT endpoint remains validated only against the in-process mock server and the local Parakeet harness.",
+    "The OpenAI-style branch previously sent a duplicate multipart field named 'file' (the audio part plus a text placeholder); that duplicate text field was removed before this validation.",
+    "The model label in the observe stage comes from OPENVISION_STT_MODEL (default whisper-1); the server itself selects the loaded ggml model."
+  ]
+}

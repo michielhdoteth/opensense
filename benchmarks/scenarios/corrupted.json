@@ -1,0 +1,20 @@
+{
+  "name": "corrupted",
+  "fixture": "benchmarks/fixtures/corrupted.mp4",
+  "generator": "examples/generate_fixtures.rs",
+  "synthetic": true,
+  "description": "Deterministic malformed input: a valid-looking MP4 ftyp header followed by 192 bytes of garbage; ffprobe reports a missing moov atom.",
+  "commands": [
+    "openvision probe benchmarks/fixtures/corrupted.mp4 --json",
+    "openvision observe benchmarks/fixtures/corrupted.mp4 --raw-frames --json"
+  ],
+  "annotations": {
+    "events": [],
+    "speech": "none"
+  },
+  "quality_gate": {
+    "expect_error_code": "PROBE_FAILED",
+    "expect_exit_code": 1,
+    "note": "Malformed media must fail with a structured error and must not crash or hang."
+  }
+}

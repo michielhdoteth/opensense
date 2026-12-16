@@ -1,0 +1,29 @@
+{
+  "name": "audio-only",
+  "fixture": "benchmarks/fixtures/audio_only.m4a",
+  "generator": "examples/generate_fixtures.rs",
+  "synthetic": true,
+  "description": "Synthetic 12s audio-only file (330 Hz AAC tone). No speech and no video stream.",
+  "expected_probe": {
+    "duration_seconds": 12.0,
+    "width": 0,
+    "height": 0,
+    "codec": "",
+    "frame_count": 0,
+    "vfr_mode": "unknown",
+    "has_audio": true,
+    "has_video": false,
+    "estimated_processing_cost": "low"
+  },
+  "commands": [
+    "openvision probe benchmarks/fixtures/audio_only.m4a --json",
+    "openvision transcribe benchmarks/fixtures/audio_only.m4a --json"
+  ],
+  "annotations": {
+    "events": [],
+    "speech": "none (synthetic tone)"
+  },
+  "quality_gate": {
+    "note": "probe succeeds with has_video=false; observe reports a media error because there is no video stream."
+  }
+}

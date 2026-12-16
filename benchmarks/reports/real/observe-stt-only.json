@@ -1,0 +1,158 @@
+{
+  "summary": "Raw frames extracted: 6 frames from spoken_slides.mp4",
+  "timeline": [
+    {
+      "time_seconds": 0.0,
+      "timestamp": "00:00",
+      "observation": "Open Vision Local Speech Test The red box appears at 2 seconds. The green box appears at 6 seconds. A blue box appears at 11 seconds. This recording verifies the transcription pipeline.",
+      "modality": "audio",
+      "evidence_kind": "transcript"
+    },
+    {
+      "time_seconds": 0.0,
+      "timestamp": "00:00",
+      "observation": "[FRAME] not yet described",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\real-home\\runs\\spoken_slides-df4da83c\\frames\\frame_0000.jpg",
+      "modality": "visual",
+      "seq": 0,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 2.0,
+      "timestamp": "00:02",
+      "observation": "[FRAME] not yet described",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\real-home\\runs\\spoken_slides-df4da83c\\frames\\frame_0001.jpg",
+      "modality": "visual",
+      "seq": 1,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 6.0,
+      "timestamp": "00:06",
+      "observation": "[FRAME] not yet described",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\real-home\\runs\\spoken_slides-df4da83c\\frames\\frame_0002.jpg",
+      "modality": "visual",
+      "seq": 2,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 8.5,
+      "timestamp": "00:09",
+      "observation": "[FRAME] not yet described",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\real-home\\runs\\spoken_slides-df4da83c\\frames\\frame_0003.jpg",
+      "modality": "visual",
+      "seq": 3,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 11.0,
+      "timestamp": "00:11",
+      "observation": "[FRAME] not yet described",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\real-home\\runs\\spoken_slides-df4da83c\\frames\\frame_0004.jpg",
+      "modality": "visual",
+      "seq": 4,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 16.5,
+      "timestamp": "00:17",
+      "observation": "[FRAME] not yet described",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\real-home\\runs\\spoken_slides-df4da83c\\frames\\frame_0005.jpg",
+      "modality": "visual",
+      "seq": 5,
+      "evidence_kind": "evidence"
+    }
+  ],
+  "entities": [],
+  "artifacts_dir": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\real-home\\runs\\spoken_slides-df4da83c",
+  "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\spoken_slides.mp4",
+  "confidence": "medium",
+  "raw_frames": [
+    {
+      "index": 0,
+      "timestamp": 0.0,
+      "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\real-home\\runs\\spoken_slides-df4da83c\\frames\\frame_0000.jpg"
+    },
+    {
+      "index": 1,
+      "timestamp": 2.0,
+      "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\real-home\\runs\\spoken_slides-df4da83c\\frames\\frame_0001.jpg"
+    },
+    {
+      "index": 2,
+      "timestamp": 6.0,
+      "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\real-home\\runs\\spoken_slides-df4da83c\\frames\\frame_0002.jpg"
+    },
+    {
+      "index": 3,
+      "timestamp": 8.5,
+      "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\real-home\\runs\\spoken_slides-df4da83c\\frames\\frame_0003.jpg"
+    },
+    {
+      "index": 4,
+      "timestamp": 11.0,
+      "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\real-home\\runs\\spoken_slides-df4da83c\\frames\\frame_0004.jpg"
+    },
+    {
+      "index": 5,
+      "timestamp": 16.5,
+      "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\real-home\\runs\\spoken_slides-df4da83c\\frames\\frame_0005.jpg"
+    }
+  ],
+  "audio_segments": [
+    {
+      "start": 0.0,
+      "end": 16.892,
+      "text": "Open Vision Local Speech Test The red box appears at 2 seconds. The green box appears at 6 seconds. A blue box appears at 11 seconds. This recording verifies the transcription pipeline."
+    }
+  ],
+  "stages": {
+    "diarization": {
+      "status": "skipped",
+      "reason": "diarization is not configured"
+    },
+    "grounding": {
+      "status": "skipped",
+      "reason": "not requested"
+    },
+    "segmentation": {
+      "status": "skipped",
+      "reason": "raw-frames mode"
+    },
+    "transcription": {
+      "status": "completed",
+      "duration_ms": 3063.5,
+      "calls": 1,
+      "model": "parakeet-tdt-0.6b-v3-int8",
+      "backend": "whisper-server"
+    },
+    "visual": {
+      "status": "skipped",
+      "reason": "raw-frames mode"
+    }
+  },
+  "duration_seconds": 16.891813,
+  "sampling": {
+    "frames": 6,
+    "duration_seconds": 16.891813,
+    "sampled_start_seconds": 0.0,
+    "sampled_end_seconds": 16.5,
+    "sampled_span_seconds": 16.5,
+    "coverage_percent": 97.7,
+    "frames_decoded": 34,
+    "frames_dropped": 28,
+    "max_gap_seconds": 5.5,
+    "achievements": [
+      "34 observed frames, 6 selected"
+    ]
+  },
+  "schema_version": "2.0",
+  "job_id": "df4da83c-5eea-40dd-9b08-c4e6d89668d9",
+  "timings": {
+    "decode_select_ms": 466.6,
+    "inference_ms": 3065.2,
+    "probe_ms": 121.8,
+    "total_ms": 3659.7
+  },
+  "cached": false
+}

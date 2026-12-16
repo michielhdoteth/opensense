@@ -1,0 +1,142 @@
+{
+  "summary": "The monochromatic black-and-white photograph is a monochromatic black-and-white photograph. The black-and-white image is composed of a single, continuous black rectangle, which is the source of the monochromatic effect. The black rectangle is also uniform in size and shape, with no visible borders or edges.",
+  "timeline": [
+    {
+      "time_seconds": 0.0,
+      "timestamp": "00:00",
+      "observation": "The image depicts a dark, monochromatic background with a single, central, black-and-white image. The image is likely a photograph taken in a studio or a controlled environment, given the controlled lighting and the uniform color scheme.\n\nThe central image is a monochromatic black-and-white photograph. The black-and-white image is composed of a single, continuous black rectangle, which is the source of the monochromatic effect. The black rectangle is centrally located within the image, and it is not filled with any other colors or gradients. The black rectangle is also uniform in size and shape, with no visible borders or edges.\n\nThe monochromatic black-and-white image is likely a monochromatic photograph, which is a type of photography that uses only black and white as the primary color. This type of photography is often used in various artistic and commercial contexts, such as in advertising, fashion, and product photography.\n\nThe monochromatic black-and-white image is simple and elegant, and it can be used to create a sense of depth and isolation. The monochromatic black-and-white image can also be used to create a mood or atmosphere, as the monochromatic color scheme can evoke feelings of calmness, mystery, or stillness.\n\nIn summary, the image is a monochromatic black-and-white photograph with a central black-and-white rectangle, which is the source of the monochromatic effect. The monochromatic black-and-white image is simple and elegant, and it can be used to create a sense of depth and isolation.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\legacy-baseline-home\\runs\\20261215_173731_223d23ae53924c03\\frames\\frame_0000.jpg",
+      "speaker": null,
+      "modality": "visual",
+      "boxes": []
+    },
+    {
+      "time_seconds": 0.0,
+      "timestamp": "00:00",
+      "observation": "[SPEECH] Open Vision Local Speech Test The red box appears at 2 seconds.",
+      "frame_path": null,
+      "speaker": null,
+      "modality": "audio",
+      "boxes": []
+    },
+    {
+      "time_seconds": 4.223,
+      "timestamp": "00:04",
+      "observation": "[SPEECH] The green box appears at 6 seconds.",
+      "frame_path": null,
+      "speaker": null,
+      "modality": "audio",
+      "boxes": []
+    },
+    {
+      "time_seconds": 8.446,
+      "timestamp": "00:08",
+      "observation": "[SPEECH] A blue box appears at 11 seconds.",
+      "frame_path": null,
+      "speaker": null,
+      "modality": "audio",
+      "boxes": []
+    },
+    {
+      "time_seconds": 12.669,
+      "timestamp": "00:12",
+      "observation": "[SPEECH] This recording verifies the transcription pipeline.",
+      "frame_path": null,
+      "speaker": null,
+      "modality": "audio",
+      "boxes": []
+    }
+  ],
+  "entities": [
+    "the monochromatic black-and-white photograph is likely a monochromatic black-and-white photograph. the monochromatic black-and-white photograph is composed of a single",
+    "continuous black rectangle",
+    "which is the source of the monochromatic effect. the black rectangle is also uniform in size and shape",
+    "with no visible borders or edges."
+  ],
+  "artifacts_dir": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\legacy-baseline-home\\runs\\20261215_173731_223d23ae53924c03",
+  "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\spoken_slides.mp4",
+  "confidence": "medium",
+  "tokens": {
+    "prompt_tokens": 581,
+    "completion_tokens": 477,
+    "reasoning_tokens": 0,
+    "total_tokens": 1058
+  },
+  "raw_frames": null,
+  "audio_segments": [
+    {
+      "start": 0.0,
+      "end": 4.223,
+      "text": "Open Vision Local Speech Test The red box appears at 2 seconds.",
+      "confidence": 1.0,
+      "speaker": ""
+    },
+    {
+      "start": 4.223,
+      "end": 8.446,
+      "text": "The green box appears at 6 seconds.",
+      "confidence": 1.0,
+      "speaker": ""
+    },
+    {
+      "start": 8.446,
+      "end": 12.669,
+      "text": "A blue box appears at 11 seconds.",
+      "confidence": 1.0,
+      "speaker": ""
+    },
+    {
+      "start": 12.669,
+      "end": 16.892,
+      "text": "This recording verifies the transcription pipeline.",
+      "confidence": 1.0,
+      "speaker": ""
+    }
+  ],
+  "segmentation": {
+    "status": "skipped",
+    "reason": "disabled by mode/options",
+    "frames_processed": 0,
+    "objects": []
+  },
+  "stages": {
+    "visual": {
+      "status": "completed",
+      "frames": 1
+    },
+    "transcription": {
+      "status": "completed"
+    },
+    "diarization": {
+      "status": "skipped",
+      "reason": "disabled or no transcript segments"
+    },
+    "segmentation": {
+      "status": "skipped",
+      "reason": "disabled by mode/options",
+      "frames_processed": 0
+    },
+    "grounding": {
+      "status": "skipped",
+      "reason": "not requested"
+    },
+    "memory": {
+      "status": "completed",
+      "source": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\spoken_slides.mp4",
+      "fingerprint": "aec9b804bfe5b92f3f82efa69a2d4e77bdcbb6f4cb6fe068db31dfca4ab7975b",
+      "chunks": 1,
+      "sections": 1,
+      "speakers": [],
+      "database": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\legacy-baseline-home\\runs\\runs.db"
+    }
+  },
+  "duration_seconds": 16.866666666666667,
+  "sampling": {
+    "frames": 1,
+    "duration_seconds": 16.866666666666667,
+    "sampled_start_seconds": 0.0,
+    "sampled_end_seconds": 0.0,
+    "sampled_span_seconds": 0.0,
+    "coverage_percent": 0.0
+  }
+}

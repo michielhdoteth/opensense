@@ -1,0 +1,119 @@
+{
+  "summary": "Analyzed 6 of 34 observed frames from spoken_slides.mp4 (balanced mode).",
+  "timeline": [
+    {
+      "time_seconds": 0.0,
+      "timestamp": "00:00",
+      "observation": "The video frame shows a dark background with a white text on it. The text is in a sans-serif font and is centered in the frame. The text reads \"The text is not visible in the image.\"",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-d937d4a4\\frames\\frame_0000.jpg",
+      "modality": "visual",
+      "seq": 0,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 2.0,
+      "timestamp": "00:02",
+      "observation": "The image shows a dark blue background with a red rectangle in the center. The rectangle is positioned centrally within the image and is of a standard size, likely 1000x1000 pixels. The color of the rectangle is bright red, which stands out against the dark background.\n\nThe image does not contain any other objects, text, or UI elements. There are no people, animals, or additional graphical elements present. The focus remains solely on the red rectangle, which serves as the primary visual element in the image.\n\n### Analysis and Description\n\nThe image is a simple, minimalistic design that uses a dark background to highlight the red rectangle. The use of a dark background helps to draw attention to the rectangle, making it the focal point of the image. The red rectangle is a bold and striking color, which can be effective in conveying a sense of urgency, importance, or excitement.\n\n### Relevant Knowledge\n\nThe use of a dark background in design can be effective in several ways:\n\n1. **Highlight**: Dark backgrounds can make elements stand out more clearly, making them easily visible.\n2. **Focus**: Dark backgrounds can draw attention to specific elements, such as a red rectangle, which is the primary focus of the image.\n3. **Contrast**: The use of a dark background can create a visual hierarchy, with the most important elements being the ones that stand out the most.\n\n### Conclusion\n\nThe image is a simple yet effective design that uses a dark background to highlight a red rectangle. The use of a bold, contrasting color can help draw attention to the rectangle, making it the focal point of the image. The dark background can also be used to create a visual hierarchy, with the most important elements being the ones that stand out the most.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-d937d4a4\\frames\\frame_0001.jpg",
+      "modality": "visual",
+      "seq": 1,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 6.0,
+      "timestamp": "00:06",
+      "observation": "The image shows two rectangles of different colors. The left rectangle is red, while the right rectangle is green.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-d937d4a4\\frames\\frame_0002.jpg",
+      "modality": "visual",
+      "seq": 2,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 8.5,
+      "timestamp": "00:09",
+      "observation": "The image shows two rectangles of different colors. The first rectangle is red, and the second rectangle is green. The red rectangle is positioned on the left side of the image, while the green rectangle is positioned on the right side.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-d937d4a4\\frames\\frame_0003.jpg",
+      "modality": "visual",
+      "seq": 3,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 11.0,
+      "timestamp": "00:11",
+      "observation": "The three rectangles are colored red, green, and blue.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-d937d4a4\\frames\\frame_0004.jpg",
+      "modality": "visual",
+      "seq": 4,
+      "evidence_kind": "evidence"
+    },
+    {
+      "time_seconds": 16.5,
+      "timestamp": "00:17",
+      "observation": "The three rectangles are colored red, green, and blue.",
+      "frame_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-d937d4a4\\frames\\frame_0005.jpg",
+      "modality": "visual",
+      "seq": 5,
+      "evidence_kind": "evidence"
+    }
+  ],
+  "entities": [],
+  "artifacts_dir": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\.workspace\\native-baseline-home\\runs\\spoken_slides-d937d4a4",
+  "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\spoken_slides.mp4",
+  "confidence": "medium",
+  "tokens": {
+    "prompt_tokens": 1214,
+    "completion_tokens": 514,
+    "reasoning_tokens": 0,
+    "total_tokens": 1728
+  },
+  "audio_segments": [],
+  "stages": {
+    "diarization": {
+      "status": "skipped",
+      "reason": "diarization is not configured"
+    },
+    "grounding": {
+      "status": "skipped",
+      "reason": "not requested"
+    },
+    "segmentation": {
+      "status": "skipped",
+      "reason": "not requested"
+    },
+    "transcription": {
+      "status": "skipped",
+      "reason": "disabled (--no-transcribe)"
+    },
+    "visual": {
+      "status": "completed",
+      "duration_ms": 1942.2,
+      "calls": 6,
+      "model": "smolvlm",
+      "backend": "openai-compatible"
+    }
+  },
+  "duration_seconds": 16.891813,
+  "sampling": {
+    "frames": 6,
+    "duration_seconds": 16.891813,
+    "sampled_start_seconds": 0.0,
+    "sampled_end_seconds": 16.5,
+    "sampled_span_seconds": 16.5,
+    "coverage_percent": 97.7,
+    "frames_decoded": 34,
+    "frames_dropped": 28,
+    "max_gap_seconds": 5.5,
+    "achievements": [
+      "34 observed frames, 6 selected"
+    ]
+  },
+  "schema_version": "2.0",
+  "job_id": "d937d4a4-836f-41f6-b3f8-669b189ffc94",
+  "timings": {
+    "decode_select_ms": 815.4,
+    "inference_ms": 1942.2,
+    "probe_ms": 120.9,
+    "total_ms": 2883.3
+  },
+  "cached": false
+}

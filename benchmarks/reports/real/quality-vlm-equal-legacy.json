@@ -1,0 +1,74 @@
+{
+  "scenario": "spoken-slides",
+  "fixture": "benchmarks/fixtures/spoken_slides.mp4",
+  "events": {
+    "selected_timestamps": [
+      0.0,
+      2.0,
+      6.0,
+      11.0
+    ],
+    "events": [
+      {
+        "id": "red_box",
+        "critical": true,
+        "start_seconds": 2.0,
+        "end_seconds": 16.9,
+        "tolerance_seconds": 0.5,
+        "recalled": true,
+        "matching_timestamps": [
+          2.0,
+          6.0,
+          11.0
+        ],
+        "visual_keyword": "red",
+        "visual_keyword_match": true
+      },
+      {
+        "id": "green_box",
+        "critical": true,
+        "start_seconds": 6.0,
+        "end_seconds": 16.9,
+        "tolerance_seconds": 0.5,
+        "recalled": true,
+        "matching_timestamps": [
+          6.0,
+          11.0
+        ],
+        "visual_keyword": "green",
+        "visual_keyword_match": true
+      },
+      {
+        "id": "blue_box",
+        "critical": true,
+        "start_seconds": 11.0,
+        "end_seconds": 16.9,
+        "tolerance_seconds": 0.5,
+        "recalled": true,
+        "matching_timestamps": [
+          11.0
+        ],
+        "visual_keyword": "blue",
+        "visual_keyword_match": true
+      }
+    ],
+    "critical_total": 3,
+    "critical_recalled": 3,
+    "critical_event_recall": 1.0,
+    "visual_keyword_total": 3,
+    "visual_keyword_matched": 3,
+    "visual_keyword_accuracy": 1.0
+  },
+  "sampling": {
+    "frames": 4,
+    "duration_seconds": 16.866666666666667,
+    "sampled_start_seconds": 0.0,
+    "sampled_end_seconds": 11.0,
+    "sampled_span_seconds": 11.0,
+    "coverage_percent": 65.2
+  },
+  "timings": null,
+  "cached": null,
+  "vlm_calls": null,
+  "stt_calls": null
+}

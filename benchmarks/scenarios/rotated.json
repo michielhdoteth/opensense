@@ -1,0 +1,45 @@
+{
+  "name": "rotated",
+  "fixture": "benchmarks/fixtures/rotated_phone.mp4",
+  "generator": "examples/generate_fixtures.rs",
+  "synthetic": true,
+  "description": "Synthetic 10s portrait capture: 640x360 coded with a 90-degree display rotation (display 360x640). A blue box appears at 5s. No audio.",
+  "expected_probe": {
+    "duration_seconds": 10.0,
+    "width": 640,
+    "height": 360,
+    "display_width": 360,
+    "display_height": 640,
+    "rotation": 270,
+    "codec": "h264",
+    "fps": 30.0,
+    "frame_count": 300,
+    "vfr_mode": "cfr",
+    "has_audio": false,
+    "has_video": true,
+    "estimated_processing_cost": "low"
+  },
+  "commands": [
+    "openvision probe benchmarks/fixtures/rotated_phone.mp4 --json",
+    "openvision observe benchmarks/fixtures/rotated_phone.mp4 --raw-frames --no-transcribe --json",
+    "openvision benchmark --scenario rotated --mode balanced --repeats 5 --json"
+  ],
+  "annotations": {
+    "events": [
+      {
+        "id": "blue_box",
+        "kind": "ui_change",
+        "label": "Blue box appears in the lower half",
+        "start_seconds": 5.0,
+        "end_seconds": 10.0,
+        "critical": true,
+        "tolerance_seconds": 0.5
+      }
+    ],
+    "speech": "none"
+  },
+  "quality_gate": {
+    "critical_event_recall_min": 1.0,
+    "note": "Decoded frames must be upright (display dimensions) with the coded rotation reported by probe."
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "name": "silent",
+  "fixture": "benchmarks/fixtures/silent_clip.mp4",
+  "generator": "examples/generate_fixtures.rs",
+  "synthetic": true,
+  "description": "Synthetic 8s 640x360 clip with short-lived colored boxes (red 1-3s, green 4-6s, blue from 6s) and no audio track.",
+  "expected_probe": {
+    "duration_seconds": 8.0,
+    "width": 640,
+    "height": 360,
+    "codec": "h264",
+    "fps": 30.0,
+    "frame_count": 240,
+    "vfr_mode": "cfr",
+    "has_audio": false,
+    "has_video": true,
+    "estimated_processing_cost": "low"
+  },
+  "commands": [
+    "openvision probe benchmarks/fixtures/silent_clip.mp4 --json",
+    "openvision observe benchmarks/fixtures/silent_clip.mp4 --raw-frames --no-transcribe --json",
+    "openvision benchmark --scenario silent --mode balanced --repeats 5 --json"
+  ],
+  "annotations": {
+    "events": [
+      {
+        "id": "red_box",
+        "kind": "brief_change",
+        "label": "Red box appears briefly",
+        "start_seconds": 1.0,
+        "end_seconds": 3.0,
+        "critical": true,
+        "tolerance_seconds": 0.5
+      },
+      {
+        "id": "green_box",
+        "kind": "brief_change",
+        "label": "Green box appears briefly",
+        "start_seconds": 4.0,
+        "end_seconds": 6.0,
+        "critical": true,
+        "tolerance_seconds": 0.5
+      },
+      {
+        "id": "blue_box",
+        "kind": "ui_change",
+        "label": "Blue box appears and stays",
+        "start_seconds": 6.0,
+        "end_seconds": 8.0,
+        "critical": false,
+        "tolerance_seconds": 0.5
+      }
+    ],
+    "speech": "none"
+  },
+  "quality_gate": {
+    "critical_event_recall_min": 1.0,
+    "note": "Missing audio must skip transcription cleanly, not fail the run."
+  }
+}
