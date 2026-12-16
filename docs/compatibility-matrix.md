@@ -22,9 +22,9 @@ for the legacy baseline. Linux and macOS builds were not run here.
 
 | Target | Build | Test suite | Notes |
 |--------|-------|------------|-------|
-| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (60 tests total: 50 unit + 10 integration) locally and in CI | Local smoke/package checks also executed on Windows |
-| Linux x86_64 | CI (test + release build + smoke) | CI (test + release build + smoke) | `rust (ubuntu-latest, linux-x64)` passed in GitHub Actions run 49680668711; no local or real-model run recorded |
-| macOS ARM64 | CI (test + release build + smoke) | CI (test + release build + smoke) | `rust (macos-latest, macos-arm64)` passed in GitHub Actions run 49680668711; no local or real-model run recorded |
+| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (60 tests total: 50 unit + 10 integration) locally and in CI | Local smoke/package checks also executed on Windows; release packaging verified in run 49683486720 |
+| Linux x86_64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (ubuntu-latest, linux-x64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
+| macOS ARM64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (macos-latest, macos-arm64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
 | Other targets | Not run | Not run | Unsupported claims withheld |
 
 GitHub Actions run `49680668711` (push commit `610b1b6`, branch
@@ -154,7 +154,31 @@ Interpretation constraints:
   `LICENSE` and a per-archive `SHA256SUMS.txt`. On `v*` tags a
   `release-assets` job combines archives into a single `SHA256SUMS.txt` and
   attaches them to the GitHub release. Existing Python wheel/PyPI jobs remain.
-- Locally verified on Windows x86_64: the smoke commands above, and the
-  Windows packaging layout (archive + `SHA256SUMS.txt` containing the actual
-  `openvision.exe` SHA-256). The workflow files pass YAML parsing, but the CI
-  jobs themselves were not executed on GitHub in this session.
+- GitHub Actions release workflow run `49683486720` (workflow dispatch on
+  `feat/openvision-rust-runtime`, commit `8009d68`) completed with success:
+  `check` (gitleaks full-history scan including the `.gitleaks.toml`
+  allowlist, then legacy Python tests), `build` (Python wheel/sdist build and
+  wheel smoke), and all three `native` jobs
+  (`ubuntu-latest` linux-x64, `windows-latest` windows-x64,
+  `macos-latest` macos-arm64) passed. `release-assets` and `publish` were
+  skipped as intended because branch workflow-dispatch refs do not match the
+  `refs/tags/v*` gate; no tag, GitHub Release, or PyPI publication was created.
+- Downloaded workflow artifacts from run `49683486720` and verified contents:
+  - `openvision-2.0.0-beta.1-linux-x64.tar.gz`: contains binary, `README.md`,
+    `LICENSE`, `SHA256SUMS.txt`; binary SHA-256
+    `96204add936953d75b95ffd4972536846989c4b8b0a78f34f1f84f76b07d2dd3`
+    matches the archive checksum file and the extracted archive hash.
+  - `openvision-2.0.0-beta.1-windows-x64.zip`: binary SHA-256
+    `5820c079e9a11a3bb8cd5a401afb87d58f1673a084c4d0165085ee91cd8d23b5`
+    matches `SHA256SUMS.txt` and the extracted archive hash. Extracted
+    `openvision.exe` ran `--version`, `doctor --json`, `status --json` and
+    raw-frames `observe` on `static_slide.mp4` with exit 0 on Windows x86_64.
+  - `openvision-2.0.0-beta.1-macos-arm64.tar.gz`: binary SHA-256
+    `5fef6ba5dd8e33ad120d6d248f7ef97350f325e328fd56789524935151a62f57`
+    matches `SHA256SUMS.txt` and the extracted archive hash. The macOS binary
+    was only smoke-tested in CI, not executed locally.
+- Locally verified on Windows x86_64 before CI: the smoke commands above, and
+  the Windows packaging layout (archive + `SHA256SUMS.txt` containing the
+  actual `openvision.exe` SHA-256). Tag-triggered `release-assets` combined
+  `SHA256SUMS.txt` creation and PyPI publish jobs remain unexecuted (they
+  require a `v*` tag and maintainer release approval).

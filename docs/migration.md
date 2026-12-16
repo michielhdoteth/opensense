@@ -47,8 +47,12 @@ and attaches them to the GitHub release for `v*` tags. Locally, only the
 Windows x86_64 steps were executed before CI; GitHub Actions run `49680668711`
 (push commit `610b1b6`) then completed with success for all six `test.yml`
 jobs: the Rust jobs on Ubuntu, Windows and macOS and the legacy Python jobs on
-Ubuntu, Windows and macOS. The release workflow packaging job is verified
-separately and its status is recorded in `docs/compatibility-matrix.md`.
+Ubuntu, Windows and macOS. Release workflow run `49683486720` (workflow
+dispatch, commit `8009d68`) also completed with success: all three native
+packaging jobs, the gitleaks check and the Python wheel/sdist build passed, and
+the three per-target archives plus checksums were downloaded and verified
+locally. Tag-gated `release-assets` and `publish` jobs were skipped; see
+`docs/compatibility-matrix.md`.
 
 ## Command mapping
 
