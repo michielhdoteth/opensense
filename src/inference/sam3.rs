@@ -7,9 +7,11 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use image::{imageops, RgbImage};
 use ort::value::Tensor;
+use tokio::sync::Mutex;
 
 use crate::core::error::{OvError, OvResult};
 
@@ -76,9 +78,26 @@ impl Sam3Detection {
     }
 }
 
+/// Reusable image-encoder output for one image, kept in memory so multiple
+/// text prompts do not re-run the ~55 s ViT.
+pub struct Sam3ImageEmbedding {
+    width: u32,
+    height: u32,
+    maps: HashMap<String, Owned>,
+}
+
+/// Reusable language-encoder output for one prompt.
+pub struct Sam3TextEmbedding {
+    mask: Vec<bool>,
+    features: Owned,
+    embeds: Owned,
+}
+
 pub struct Sam3Model {
     backend: OnnxBackend,
     models_dir: PathBuf,
+    images: Mutex<HashMap<String, Arc<Sam3ImageEmbedding>>>,
+    texts: Mutex<HashMap<String, Arc<Sam3TextEmbedding>>>,
 }
 
 fn sigmoid(value: f32) -> f32 {
@@ -126,22 +145,26 @@ fn extract_bool(outputs: &ort::session::SessionOutputs<'_>, name: &str) -> OvRes
 
 impl Sam3Model {
     pub fn new(models_dir: impl Into<PathBuf>) -> Self {
-        Sam3Model { backend: OnnxBackend::new(3), models_dir: models_dir.into() }
+        Sam3Model {
+            backend: OnnxBackend::new(3),
+            models_dir: models_dir.into(),
+            images: Mutex::new(HashMap::new()),
+            texts: Mutex::new(HashMap::new()),
+        }
     }
 
-    /// Text-prompted concept segmentation: every detected instance above the
-    /// score threshold, with masks at the source resolution.
-    pub async fn segment_text(
-        &self,
-        image: &RgbImage,
-        prompt: &str,
-    ) -> OvResult<Vec<Sam3Detection>> {
+    /// Number of cached image and text embeddings, for diagnostics.
+    pub async fn cache_sizes(&self) -> (usize, usize) {
+        (self.images.lock().await.len(), self.texts.lock().await.len())
+    }
+
+    /// Image-encoder output for `image`, reusing a cached embedding when the
+    /// same pixels were encoded before.
+    pub async fn embed_image(&self, image: &RgbImage) -> OvResult<Arc<Sam3ImageEmbedding>> {
         let (width, height) = image.dimensions();
         if width == 0 || height == 0 {
             return Err(OvError::config("cannot segment an empty image"));
         }
-        let tokenizer = load_tokenizer(&self.models_dir.join("tokenizer.json"))?;
-        let ids = encode_text(&tokenizer, prompt)?;
 
         // Stretch to 1008x1008 and keep raw uint8 CHW: the graph normalizes.
         let resized = imageops::resize(
@@ -156,6 +179,17 @@ impl Sam3Model {
             chw[index] = pixel[0];
             chw[plane + index] = pixel[1];
             chw[2 * plane + index] = pixel[2];
+        }
+        let key = {
+            use sha2::{Digest, Sha256};
+            let mut hasher = Sha256::new();
+            hasher.update(width.to_le_bytes());
+            hasher.update(height.to_le_bytes());
+            hasher.update(&chw);
+            hex::encode(hasher.finalize())
+        };
+        if let Some(hit) = self.images.lock().await.get(&key).cloned() {
+            return Ok(hit);
         }
 
         let vision = self
@@ -181,7 +215,18 @@ impl Sam3Model {
         }
         drop(vision_outputs);
         drop(vision);
+        let entry = Arc::new(Sam3ImageEmbedding { width, height, maps });
+        self.images.lock().await.insert(key, entry.clone());
+        Ok(entry)
+    }
 
+    /// Language-encoder output for `prompt`, cached by prompt text.
+    pub async fn embed_text(&self, prompt: &str) -> OvResult<Arc<Sam3TextEmbedding>> {
+        if let Some(hit) = self.texts.lock().await.get(prompt).cloned() {
+            return Ok(hit);
+        }
+        let tokenizer = load_tokenizer(&self.models_dir.join("tokenizer.json"))?;
+        let ids = encode_text(&tokenizer, prompt)?;
         let language = self
             .backend
             .session(&self.models_dir.join(LANGUAGE_GRAPH), "cpu", 0)
@@ -197,6 +242,28 @@ impl Sam3Model {
         let language_embeds = extract_f32(&text_outputs, "text_embeds")?;
         drop(text_outputs);
         drop(language);
+        let entry = Arc::new(Sam3TextEmbedding {
+            mask: language_mask,
+            features: language_features,
+            embeds: language_embeds,
+        });
+        self.texts
+            .lock()
+            .await
+            .insert(prompt.to_string(), entry.clone());
+        Ok(entry)
+    }
+
+    /// Text-prompted concept segmentation: every detected instance above the
+    /// score threshold, with masks at the source resolution.
+    pub async fn segment_text(
+        &self,
+        image: &RgbImage,
+        prompt: &str,
+    ) -> OvResult<Vec<Sam3Detection>> {
+        let image = self.embed_image(image).await?;
+        let text = self.embed_text(prompt).await?;
+        let (width, height) = (image.width, image.height);
 
         let decoder = self
             .backend
@@ -212,7 +279,7 @@ impl Sam3Model {
         let width_tensor = Tensor::from_array(([0usize; 0], vec![width as i64]))
             .map_err(|e| OvError::backend_error(format!("width tensor: {e}")))?;
         let language_mask_tensor =
-            Tensor::from_array(([1usize, language_mask.len()], language_mask))
+            Tensor::from_array(([1usize, text.mask.len()], text.mask.clone()))
                 .map_err(|e| OvError::backend_error(format!("language mask tensor: {e}")))?;
         let box_coords = Tensor::from_array(([8usize, 1, 4], vec![0f32; 32]))
             .map_err(|e| OvError::backend_error(format!("box coords tensor: {e}")))?;
@@ -224,15 +291,15 @@ impl Sam3Model {
             .run(ort::inputs![
                 "original_height" => height_tensor,
                 "original_width" => width_tensor,
-                "vision_pos_enc_0" => make_f32(&maps["vision_pos_enc_0"])?,
-                "vision_pos_enc_1" => make_f32(&maps["vision_pos_enc_1"])?,
-                "vision_pos_enc_2" => make_f32(&maps["vision_pos_enc_2"])?,
-                "backbone_fpn_0" => make_f32(&maps["backbone_fpn_0"])?,
-                "backbone_fpn_1" => make_f32(&maps["backbone_fpn_1"])?,
-                "backbone_fpn_2" => make_f32(&maps["backbone_fpn_2"])?,
+                "vision_pos_enc_0" => make_f32(&image.maps["vision_pos_enc_0"])?,
+                "vision_pos_enc_1" => make_f32(&image.maps["vision_pos_enc_1"])?,
+                "vision_pos_enc_2" => make_f32(&image.maps["vision_pos_enc_2"])?,
+                "backbone_fpn_0" => make_f32(&image.maps["backbone_fpn_0"])?,
+                "backbone_fpn_1" => make_f32(&image.maps["backbone_fpn_1"])?,
+                "backbone_fpn_2" => make_f32(&image.maps["backbone_fpn_2"])?,
                 "language_mask" => language_mask_tensor,
-                "language_features" => make_f32(&language_features)?,
-                "language_embeds" => make_f32(&language_embeds)?,
+                "language_features" => make_f32(&text.features)?,
+                "language_embeds" => make_f32(&text.embeds)?,
                 "box_coords" => box_coords,
                 "box_labels" => box_labels,
                 "box_masks" => box_masks,
