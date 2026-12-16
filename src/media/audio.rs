@@ -22,6 +22,64 @@ impl Default for AudioOptions {
     }
 }
 
+/// Save the full soundtrack of a media file to `output`, copying the audio
+/// codec when possible and falling back to AAC 192k.
+pub async fn save_full_audio(
+    path: &Path,
+    output: &Path,
+    ffmpeg_override: Option<&str>,
+    timeout_ms: u64,
+) -> OvResult<()> {
+    let ffmpeg = resolve_tool(ffmpeg_override, "ffmpeg")?;
+    if let Some(parent) = output.parent() {
+        std::fs::create_dir_all(parent).map_err(|e| OvError::io(e.to_string()))?;
+    }
+    let base = || -> Vec<String> {
+        vec![
+            "-hide_banner".into(),
+            "-loglevel".into(),
+            "error".into(),
+            "-nostats".into(),
+            "-y".into(),
+            "-i".into(),
+            path.to_string_lossy().to_string(),
+            "-vn".into(),
+            "-sn".into(),
+            "-dn".into(),
+        ]
+    };
+    let timeout = Duration::from_millis(timeout_ms.max(5_000));
+
+    let mut args = base();
+    args.extend([
+        "-acodec".into(),
+        "copy".into(),
+        output.to_string_lossy().to_string(),
+    ]);
+    let out = run_with_timeout(&ffmpeg, &args, timeout).await?;
+    if out.ok() && output.is_file() {
+        return Ok(());
+    }
+
+    let mut args = base();
+    args.extend([
+        "-c:a".into(),
+        "aac".into(),
+        "-b:a".into(),
+        "192k".into(),
+        output.to_string_lossy().to_string(),
+    ]);
+    let out = run_with_timeout(&ffmpeg, &args, timeout).await?;
+    if !out.ok() || !output.is_file() {
+        return Err(OvError::decode_failed(format!(
+            "Could not save audio to {}: {}",
+            output.display(),
+            out.stderr_tail()
+        )));
+    }
+    Ok(())
+}
+
 /// Decode the first audio track to mono 16-bit PCM WAV bytes.
 pub async fn extract_audio_wav(path: &Path, opts: &AudioOptions) -> OvResult<Vec<u8>> {
     let ffmpeg = resolve_tool(opts.ffmpeg_override.as_deref(), "ffmpeg")?;

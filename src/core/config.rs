@@ -194,6 +194,12 @@ pub struct RuntimeConfig {
     pub artifacts_dir: Option<PathBuf>,
     pub save_frames: bool,
     pub report: bool,
+    /// Compose a contact sheet of selected keyframes.
+    pub grid: bool,
+    /// Contact sheet grid dimension (n x n).
+    pub grid_size: usize,
+    /// Save the full soundtrack as `audio.m4a` in the run artifacts directory.
+    pub keep_audio: bool,
     /// Fail instead of falling back when a requested accelerator is unavailable.
     pub strict_acceleration: bool,
     pub request_timeout_ms: u64,
@@ -236,6 +242,9 @@ impl Default for RuntimeConfig {
             artifacts_dir: None,
             save_frames: false,
             report: false,
+            grid: false,
+            grid_size: 3,
+            keep_audio: false,
             strict_acceleration: false,
             request_timeout_ms: 120_000,
             retries: 1,

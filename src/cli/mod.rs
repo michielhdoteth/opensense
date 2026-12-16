@@ -797,6 +797,9 @@ fn build_observe_config(args: &ObserveArgs, globals: &GlobalOpts) -> OvResult<Ru
     cfg.force = args.force;
     cfg.cache = !args.no_cache;
     cfg.report = args.report;
+    cfg.grid = args.grid;
+    cfg.grid_size = args.grid_size;
+    cfg.keep_audio = args.keep_audio;
     cfg.save_frames = true;
     if args.read_text {
         cfg.extra_prompt_text = Some(crate::runtime::READ_TEXT_PROMPT_SUFFIX.to_string());
@@ -875,8 +878,12 @@ async fn cmd_observe(args: ObserveArgs, globals: GlobalOpts) -> OvResult<i32> {
         eprintln!("Error: Choose either --json or --jsonl, not both.");
         return Ok(2);
     }
-    if args.grid_size == 0 || args.grid_size > 8 {
-        eprintln!("Error: --grid-size must be between 1 and 8 (got {}).", args.grid_size);
+    if args.grid_size == 0 || args.grid_size > crate::media::contact_sheet::MAX_GRID_SIZE {
+        eprintln!(
+            "Error: --grid-size must be between 1 and {} (got {}).",
+            crate::media::contact_sheet::MAX_GRID_SIZE,
+            args.grid_size
+        );
         return Ok(2);
     }
     if args.memory && (args.raw_frames || args.detail.eq_ignore_ascii_case("transcript")) {
@@ -903,8 +910,8 @@ async fn cmd_observe(args: ObserveArgs, globals: GlobalOpts) -> OvResult<i32> {
     if args.dnn_model.is_some() {
         unsupported_notes.push("--dnn-model is not available in the native runtime".into());
     }
-    if args.grid || args.viewer || args.keep_audio {
-        unsupported_notes.push("--grid/--viewer/--keep-audio are not available in the native runtime".into());
+    if args.viewer {
+        unsupported_notes.push("--viewer is not available in the native runtime".into());
     }
     if !unsupported_notes.is_empty() && !args.json && !args.jsonl {
         for note in &unsupported_notes {

@@ -7,6 +7,7 @@
 //! can replace `probe`/`decode` behind these functions without touching callers.
 
 pub mod audio;
+pub mod contact_sheet;
 pub mod decode;
 pub mod probe;
 pub mod tool;

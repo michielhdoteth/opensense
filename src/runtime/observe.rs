@@ -163,7 +163,14 @@ async fn observe_core(
     // ---------------------------------------------------------------- cache
     let fingerprint = source_fingerprint(source).ok();
     let raw_mode = cfg.raw_frames || matches!(cfg.provider.trim().to_ascii_lowercase().as_str(), "raw" | "none" | "off");
-    let cache_key = if !is_image && cfg.cache && !cfg.force && !cfg.memory {
+    let cache_key = if !is_image
+        && cfg.cache
+        && !cfg.force
+        && !cfg.memory
+        && !cfg.grid
+        && !cfg.keep_audio
+        && !cfg.report
+    {
         let backend_name = if crate::sidecar::is_managed_provider(&cfg.provider) {
             "openai-compatible".to_string()
         } else {
@@ -203,6 +210,34 @@ async fn observe_core(
     let run_dir = cfg.resolve_artifacts_dir(&source_path, job_id);
     let frames_dir = run_dir.join("frames");
     std::fs::create_dir_all(&frames_dir).map_err(|e| OvError::io(e.to_string()))?;
+    let mut side_stages: BTreeMap<String, StageReport> = BTreeMap::new();
+
+    if cfg.keep_audio && !is_image {
+        let audio_path = run_dir.join("audio.m4a");
+        match crate::media::audio::save_full_audio(
+            &source_path,
+            &audio_path,
+            cfg.media.ffmpeg.as_deref(),
+            300_000,
+        )
+        .await
+        {
+            Ok(()) => {
+                sink.emit(
+                    "stage",
+                    json!({"name": "audio", "status": "completed", "path": audio_path.to_string_lossy()}),
+                );
+                side_stages.insert("audio".into(), StageReport::completed());
+            }
+            Err(err) => {
+                sink.emit(
+                    "stage",
+                    json!({"name": "audio", "status": "failed", "reason": err.message}),
+                );
+                side_stages.insert("audio".into(), StageReport::failed(err.message));
+            }
+        }
+    }
 
     // ------------------------------------------------------ decode + selection
     let decode_started = Instant::now();
@@ -399,6 +434,45 @@ async fn observe_core(
             }),
         );
     }
+    if cfg.grid {
+        let grid_started = Instant::now();
+        let contact: Vec<crate::media::contact_sheet::ContactFrame<'_>> = retained
+            .iter()
+            .map(|f| crate::media::contact_sheet::ContactFrame {
+                rgb: &f.rgb,
+                width: f.width,
+                height: f.height,
+                timestamp: f.timestamp,
+            })
+            .collect();
+        let outcome = crate::media::contact_sheet::compose_contact_sheet(&contact, cfg.grid_size)
+            .and_then(|sheet| {
+                let path = run_dir.join("contact_sheet.jpg");
+                sheet
+                    .save_with_format(&path, image::ImageFormat::Jpeg)
+                    .map_err(|e| OvError::io(format!("Could not write {}: {e}", path.display())))?;
+                Ok(path)
+            });
+        let mut stage = match outcome {
+            Ok(path) => {
+                sink.emit(
+                    "stage",
+                    json!({"name": "contact_sheet", "status": "completed", "path": path.to_string_lossy()}),
+                );
+                StageReport::completed()
+            }
+            Err(err) => {
+                sink.emit(
+                    "stage",
+                    json!({"name": "contact_sheet", "status": "failed", "reason": err.message}),
+                );
+                StageReport::failed(err.message)
+            }
+        };
+        stage.duration_ms = Some(round1(grid_started.elapsed().as_secs_f64() * 1000.0));
+        side_stages.insert("contact_sheet".into(), stage);
+    }
+
     let decode_ms = decode_started.elapsed().as_secs_f64() * 1000.0;
     timings.insert("decode_select_ms".into(), round1(decode_ms));
     sink.emit(
@@ -662,6 +736,72 @@ async fn observe_core(
         )
     };
 
+    if cfg.report {
+        let report_started = Instant::now();
+        let mut md = String::new();
+        md.push_str("# Frame Selection Report\n\n");
+        md.push_str(&format!("- Source: `{source}`\n"));
+        md.push_str(&format!("- Mode: `{mode}`\n"));
+        md.push_str(&format!("- Duration: {duration:.2}s\n"));
+        md.push_str(&format!("- Selected frames: {}\n", retained.len()));
+        if let Some(decoded) = coverage.frames_decoded {
+            md.push_str(&format!("- Decoded frames: {decoded}\n"));
+        }
+        md.push_str(&format!("- Coverage: {:.1}%", coverage.coverage_percent));
+        if let Some(gap) = coverage.max_gap_seconds {
+            md.push_str(&format!(", maximum gap {gap:.2}s"));
+        }
+        md.push('\n');
+        md.push_str("\n## Selected frames\n\n| # | Timestamp | Reasons | Artifact |\n| ---: | ---: | --- | --- |\n");
+        for (i, frame) in retained.iter().enumerate() {
+            md.push_str(&format!(
+                "| {} | {:.3}s | {} | {} |\n",
+                i,
+                frame.timestamp,
+                frame.reasons.join(", "),
+                frame.path.as_deref().unwrap_or("-")
+            ));
+        }
+        let mut dropped: BTreeMap<String, usize> = BTreeMap::new();
+        for entry in &selection_log {
+            if entry["selected"].as_bool() == Some(false) {
+                if let Some(reasons) = entry["reasons"].as_array() {
+                    for reason in reasons {
+                        if let Some(name) = reason.as_str() {
+                            *dropped.entry(name.to_string()).or_insert(0) += 1;
+                        }
+                    }
+                }
+            }
+        }
+        if !dropped.is_empty() {
+            md.push_str("\n## Dropped frame reasons\n\n| Reason | Frames |\n| --- | ---: |\n");
+            for (reason, count) in &dropped {
+                md.push_str(&format!("| {reason} | {count} |\n"));
+            }
+        }
+        let path = run_dir.join("selection-report.md");
+        let mut stage = match std::fs::write(&path, md) {
+            Ok(()) => {
+                sink.emit(
+                    "stage",
+                    json!({"name": "selection_report", "status": "completed", "path": path.to_string_lossy()}),
+                );
+                StageReport::completed()
+            }
+            Err(err) => {
+                let message = format!("Could not write {}: {err}", path.display());
+                sink.emit(
+                    "stage",
+                    json!({"name": "selection_report", "status": "failed", "reason": message}),
+                );
+                StageReport::failed(message)
+            }
+        };
+        stage.duration_ms = Some(round1(report_started.elapsed().as_secs_f64() * 1000.0));
+        side_stages.insert("selection_report".into(), stage);
+    }
+
     let mut stages: BTreeMap<String, StageReport> = BTreeMap::new();
     stages.insert("visual".into(), visual_stage);
     stages.insert("transcription".into(), stt.stage.clone());
@@ -671,6 +811,9 @@ async fn observe_core(
         StageReport::skipped(if raw_frames_mode { "raw-frames mode" } else { "not requested" }),
     );
     stages.insert("grounding".into(), StageReport::skipped("not requested"));
+    for (name, stage) in side_stages {
+        stages.insert(name, stage);
+    }
 
     let tokens_out = if raw_frames_mode || raw_backend {
         None
