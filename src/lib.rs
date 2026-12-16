@@ -23,6 +23,7 @@ pub mod media;
 pub mod memory;
 pub mod models;
 pub mod perception;
+pub mod decision;
 pub mod runtime;
 pub mod sbom;
 pub mod sidecar;

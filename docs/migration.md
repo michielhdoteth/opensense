@@ -90,7 +90,7 @@ locally. Tag-gated `release-assets` and `publish` jobs were skipped; see
 |---------------|-------------|-------|
 | `openvision probe <video> --json` | `openvision probe <video> --json` | Same core fields; JSONL emits `probe` + `done {"type":"probe"}` |
 | `openvision observe <video> ...` | `openvision observe <video> ...` | Legacy flags and aliases accepted; result has additive `schema_version`, `job_id`, `timings`, `cached`. Still images emit legacy `ImageResult` JSON and JSONL (`start`, `probe`, `stage`, `result`, `done`) |
-| `openvision ask <video> <question>` | `openvision ask <video> <question>` | Video result uses legacy `AskResult` (`answer`, `evidence` items with `timestamp`/`time_seconds`/`answer`/`confidence`, `confidence`, `tokens`). Still images use the same legacy `ImageResult` path as `observe`; `--tier decision` returns `NOT_SUPPORTED` natively |
+| `openvision ask <video> <question>` | `openvision ask <video> <question>` | Video result uses legacy `AskResult` (`answer`, `evidence` items with `timestamp`/`time_seconds`/`answer`/`confidence`, `confidence`, `tokens`). Still images use the same legacy `ImageResult` path as `observe`; `--tier decision`/`--decision` reuses the configured chat backend with a typed JSON instruction (noul/choice/score) instead of the legacy specialized decision providers |
 | `openvision transcribe <video>` | `openvision transcribe <video>` | Requires an STT endpoint (`OPENVISION_STT_URL`) or `--provider local-managed`; legacy JSON shape preserved |
 | `openvision memory ...` | `openvision memory ...` | Same SQLite/FTS5 database; can open legacy databases |
 | `openvision status --json` | `openvision status --json` | |
