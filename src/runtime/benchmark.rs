@@ -66,9 +66,6 @@ pub struct BenchmarkReport {
     pub fixture: FixtureInfo,
     pub environment: BenchmarkEnvironment,
     pub metrics: BenchmarkMetrics,
-    /// Optional measured comparison against the legacy Python CLI.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub legacy_comparison: Option<serde_json::Value>,
     pub notes: Vec<String>,
 }
 
@@ -224,7 +221,6 @@ pub async fn benchmark_fixture(
             coverage_percent,
             selected_frames_per_second: round2(throughput),
         },
-        legacy_comparison: None,
         notes: vec![
             "All timings are wall-clock milliseconds measured in this process on the named fixture.".into(),
             "The benchmark path uses the raw-evidence backend, so model inference and transcription latency are not measured here.".into(),

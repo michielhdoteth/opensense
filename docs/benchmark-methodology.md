@@ -154,6 +154,11 @@ This is a small synthetic regression set, not a general quality benchmark.
 ### Result 1: raw-evidence observe (no models), 3 repeats each
 
 Legacy command: `python -m openvision observe <fixture> --raw-frames --json`.
+
+> Note: the legacy Python implementation was removed in 2.0.0. Commands in this
+> document that invoke `python -m openvision` describe how the recorded reports
+> under `benchmarks/reports/` were produced; they no longer run from this
+> repository.
 Native command: `openvision observe <fixture> --raw-frames --no-transcribe --json --force`.
 All values are CLI subprocess wall time in ms (median of 3; full run lists in
 the JSON report). Legacy sampled 1 frame (0% coverage) on every video fixture

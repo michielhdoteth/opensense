@@ -58,19 +58,12 @@ The index uses SQLite full-text search, not embeddings. `memory ask` uses the co
 ## Install
 
 ```bash
-pip install -e .
+cargo install --path .
 ```
 
-That's it. yt-dlp is included for YouTube URLs. Speech-model weights are installed separately. No GPU required (but it helps with vision and diarization).
+That's it. FFmpeg and FFprobe must be on PATH; `yt-dlp` is optional for YouTube URLs. Speech and vision model weights are installed separately (`openvision install ...` or discovered from local model caches with `openvision models`). No GPU required (but it helps with vision and diarization).
 
-**Optional extras:**
-
-```bash
-uv sync --extra diarize     # Local pyannote Community-1 + CUDA PyTorch (Windows/Linux)
-uv sync --extra segment     # Ultralytics segmentation support
-```
-
-Transcription uses a locally installed Parakeet or Whisper model. Install Parakeet with `openvision install parakeet`. Optional pyannote Community-1 diarization requires the `diarize` extra, Hugging Face access approval, and `hf auth login`. Use `--no-transcribe` or `--no-diarize` to skip those stages. Segmentation is on demand with `--segment` (or follows the selected processing profile); SAM 3 requires its package and gated weights. The CLI reports unavailable stages instead of pretending they ran.
+Transcription uses a locally installed whisper.cpp model (`openvision install whisper`). Diarization uses sherpa-onnx models when the `diarize` feature is compiled and the model files are present. In-process segmentation and detection require the `onnx` feature and user-provided ONNX weights. The CLI reports unavailable stages instead of pretending they ran.
 
 ## 30-Second Start
 
@@ -85,7 +78,7 @@ openvision observe video.mp4
 openvision ask video.mp4 "is there a dog in this video?"
 
 # Typed decision (cheaper, returns probability)
-openvision ask video.mp4 "is there a dog?" --decision noul --provider clef
+openvision ask video.mp4 "is there a dog?" --decision noul
 
 # Transcribe with speaker labels
 openvision transcribe video.mp4 --diarize
@@ -202,7 +195,7 @@ All data lives in `~/.openvision` (override with `OPENVISION_HOME`).
 
 ## Rust runtime (2.0)
 
-The native Rust runtime ships alongside the legacy Python CLI on branch `feat/openvision-rust-runtime`. It builds as one binary (`openvision`) from a single crate at the repository root, preserves legacy command names, flags, JSON field names, JSONL event semantics and exit codes for the ported commands, and leaves the Python CLI untouched and callable. It requires `ffmpeg` and `ffprobe` on PATH and does not require Python.
+The native Rust runtime is the `openvision` CLI. It builds as one binary (`openvision`) from a single crate at the repository root and preserves legacy command names, flags, JSON field names, JSONL event semantics and exit codes. It requires `ffmpeg` and `ffprobe` on PATH and does not require Python.
 
 ```powershell
 # Build (Rust stable; Windows x86_64 was the platform validated locally for the benchmark report,
@@ -283,7 +276,7 @@ Sample (abridged) `observe --raw-frames --no-transcribe --json` result fields on
 
 Measured on Windows x86_64 (FFmpeg 9.0.1 CPU decode, no VLM/STT calls), release build, 5 repeats, `balanced` mode: median total time was 504.0 ms for the 20 s screen-recording fixture (probe 50.1 ms + decode/select 452.3 ms), selecting 5 frames from 40 observed with 97.5% coverage. Full tables, methodology and caveats are in `docs/benchmark-methodology.md` and `benchmarks/reports/`.
 
-Hardware support is deliberately narrow: Windows x86_64 with CPU FFmpeg decode was built and validated locally; the CI test workflow passed the Rust test/smoke jobs on Ubuntu (linux-x64), Windows (windows-x64) and macOS (macos-arm64), but no real-model validation was run on Linux or macOS and GPU media decoding was not validated. Still-image `observe`/`ask` runs emit the legacy `ImageResult` shape (`description`, `objects`, `text_detected`, `confidence`, `tokens`, `stages`). Vision and speech run through HTTP-compatible backends validated by automated tests against in-process mock servers and by recorded local runs against a real SmolVLM-500M-Instruct `llama-server` (CUDA offload on RTX 4050), a real Parakeet TDT 0.6B v3 local HTTP STT harness, and a real whisper.cpp `whisper-server.exe` b5907 + `ggml-base.en-q5_1.bin` CPU server. On the synthetic `spoken_slides.mp4` fixture the native full `observe` run selected all 3 critical events (3/3 recall) and transcribed with WER 0.0. On the synthetic `ocr_card.png` fixture (`ERROR 503` / `SERVER DOWN`) the same 500M model failed the OCR and answer gates for both native and legacy CLIs (it answered "Server down." without the status code); stronger VLMs are untested. See `docs/benchmark-methodology.md`, `benchmarks/reports/legacy-baseline.json`, and `benchmarks/reports/real/whisper-server-validation.json`. Local model cache discovery (`openvision models`) reads GGUF metadata and pairs `mmproj` projectors for models already present in OpenVision, LM Studio, llama.cpp, whisper.cpp, Hugging Face and `OPENVISION_MODEL_DIRS` locations; it only reports paths and metadata (no download, copy or delete). The `local-managed` VLM/STT provider uses that discovery to launch a loopback `llama-server` or `whisper-server` child process for the run (binary from PATH or `OPENVISION_LLAMA_SERVER`/`OPENVISION_WHISPER_SERVER`, model selected by `--model` or first discovered, killed on exit/cancel). There is no persistent model daemon or model downloader, and no real-model validation on other platforms; in-process ONNX inference is available behind `--features onnx` for `segment`, `track`, `observe --dnn-model` and text-prompted SAM 3 segmentation. Python bindings are not ported to Rust; use the Python package for those. `openvision mcp` is a stdio MCP adapter exposing probe, observe, transcribe, ask, memory, interval-inspection, and localhost job status/cancellation tools; see `docs/agent-quickstart.md`. See `docs/compatibility-matrix.md`, `docs/release-readiness.md` (PRD checklist and deferred scope), `docs/migration.md`, and `docs/architecture/overview.md`.
+Hardware support is deliberately narrow: Windows x86_64 with CPU FFmpeg decode was built and validated locally; the CI test workflow passed the Rust test/smoke jobs on Ubuntu (linux-x64), Windows (windows-x64) and macOS (macos-arm64), but no real-model validation was run on Linux or macOS and GPU media decoding was not validated. Still-image `observe`/`ask` runs emit the legacy `ImageResult` shape (`description`, `objects`, `text_detected`, `confidence`, `tokens`, `stages`). Vision and speech run through HTTP-compatible backends validated by automated tests against in-process mock servers and by recorded local runs against a real SmolVLM-500M-Instruct `llama-server` (CUDA offload on RTX 4050), a real Parakeet TDT 0.6B v3 local HTTP STT harness, and a real whisper.cpp `whisper-server.exe` b5907 + `ggml-base.en-q5_1.bin` CPU server. On the synthetic `spoken_slides.mp4` fixture the native full `observe` run selected all 3 critical events (3/3 recall) and transcribed with WER 0.0. On the synthetic `ocr_card.png` fixture (`ERROR 503` / `SERVER DOWN`) the same 500M model failed the OCR and answer gates for both native and legacy CLIs (it answered "Server down." without the status code); stronger VLMs are untested. See `docs/benchmark-methodology.md`, `benchmarks/reports/legacy-baseline.json`, and `benchmarks/reports/real/whisper-server-validation.json`. Local model cache discovery (`openvision models`) reads GGUF metadata and pairs `mmproj` projectors for models already present in OpenVision, LM Studio, llama.cpp, whisper.cpp, Hugging Face and `OPENVISION_MODEL_DIRS` locations; it only reports paths and metadata (no download, copy or delete). The `local-managed` VLM/STT provider uses that discovery to launch a loopback `llama-server` or `whisper-server` child process for the run (binary from PATH or `OPENVISION_LLAMA_SERVER`/`OPENVISION_WHISPER_SERVER`, model selected by `--model` or first discovered, killed on exit/cancel). There is no persistent model daemon or model downloader, and no real-model validation on other platforms; in-process ONNX inference is available behind `--features onnx` for `segment`, `track`, `observe --dnn-model` and text-prompted SAM 3 segmentation. `openvision mcp` is a stdio MCP adapter exposing probe, observe, transcribe, ask, memory, interval-inspection, and localhost job status/cancellation tools; see `docs/agent-quickstart.md`. See `docs/compatibility-matrix.md`, `docs/release-readiness.md` (PRD checklist and deferred scope), `docs/migration.md`, and `docs/architecture/overview.md`.
 
 `cargo install --path .` works for local installation once FFmpeg is present. Release CI packages `openvision-<version>-<target>` archives (binary, README, LICENSE, `SHA256SUMS.txt`) for linux-x64, windows-x64 and macos-arm64; workflow-dispatch run `49683486720` built and uploaded all three archives and their checksums were verified locally (tag-gated public release publishing was not triggered). See `docs/compatibility-matrix.md` and `docs/release-readiness.md`.
 
@@ -292,11 +285,10 @@ Hardware support is deliberately narrow: Windows x86_64 with CPU FFmpeg decode w
 ```bash
 git clone https://github.com/michielhdoteth/openvision.git
 cd openvision
-pip install -e ".[test]"
-pytest tests/ -v
+cargo test --locked --all-targets
 ```
 
-Architecture: `openvision/` (public Python API and schemas), `cli/` (Typer commands), `core/` (video, audio, sampling, streaming), `providers/` (VLM and STT backends), and `storage/` (SQLite cache and paths). The command-line interface and its JSON and JSONL output are the agent integration contract.
+Architecture: a single Rust crate under `src/` - `cli/` (command surface), `runtime/` (observe, ask, transcribe, benchmark pipelines), `media/` (FFmpeg-backed probing, decoding, viewer), `inference/` (backend contract, scheduler, ONNX, SAM/SAM 3, tracking, detection), `memory/`, `server/`, `mcp/`, `grounding`, `diarization`, `decision`, `install`, `models`, `sidecar` and `sbom`. The command-line interface and its JSON and JSONL output are the agent integration contract.
 
 If Open Vision makes video useful to your agent, [give the project a star](https://github.com/michielhdoteth/openvision). It helps more people discover the project and tells us what to keep building.
 

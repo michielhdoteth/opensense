@@ -4,6 +4,22 @@ All notable changes to Open Vision will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] - 2026-12-16
+
+OpenVision 2.0 is the Rust-native runtime. The legacy Python implementation is removed.
+
+### Added
+
+- Single-crate Rust runtime (`openvision` binary): probe, observe, ask, transcribe, memory, doctor, status, serve and MCP over stdio, preserving legacy command names, JSON field names, JSONL semantics and exit codes
+- Native in-process ONNX inference behind `--features onnx`: MobileSAM point segmentation, SAM 3 text-prompted segmentation with image/text embedding caching, YOLOv8-style detection (`observe --dnn-model`), and greedy IoU tracking
+- `--device` ONNX execution-provider selection (`cpu`/`auto` always; `cuda`, `directml` and `coreml` behind the `onnx-cuda`, `onnx-directml` and `onnx-coreml` features)
+- Native diarization and `observe --diarize` via sherpa-onnx behind `--features diarize`
+- Grounding worker client (`ground`), local model discovery (`models`), managed loopback sidecars, whisper.cpp model installation, remote URL ingestion through `yt-dlp`, HTML viewer output, decision tier through the chat backend, and a deterministic CycloneDX SBOM (`sbom`)
+
+### Removed
+
+- The legacy Python implementation: the `openvision/` package, Python test suite, `pyproject.toml`, `uv.lock`, and Python benchmark tooling. The shared SQLite/FTS5 memory database format is unchanged, so existing memory databases remain readable.
+
 ## [Unreleased]
 
 ### Added

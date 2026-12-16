@@ -7,55 +7,6 @@ on:
     branches: [main]
 
 jobs:
-  test:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ["3.12"]
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v6
-        with:
-          python-version: ${{ matrix.python-version }}
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -e ".[test]"
-
-      - name: Install FFmpeg on Ubuntu
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y ffmpeg
-
-      - name: Install FFmpeg on Windows
-        if: runner.os == 'Windows'
-        run: choco install ffmpeg --no-progress -y
-
-      - name: Install FFmpeg on macOS
-        if: runner.os == 'macOS'
-        run: brew install ffmpeg
-
-      - name: Verify ffmpeg
-        run: ffmpeg -version
-
-      - name: Run tests
-        run: |
-          pytest tests/ -m "not slow" -v --timeout=30
-
-      - name: Check imports
-        run: |
-          python -c "from openvision import process, transcribe"
-          python -c "from openvision.providers import get_provider, list_providers"
-          python -c "from openvision.core.stream import JsonlWriter"
-          python -c "from openvision.core.memory import VideoMemory"
-          python -c "from openvision.storage.cache import RunCache"
-
   rust:
     runs-on: ${{ matrix.os }}
     strategy:

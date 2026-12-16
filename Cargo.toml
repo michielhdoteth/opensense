@@ -15,6 +15,18 @@ path = "src/lib.rs"
 name = "openvision"
 path = "src/main.rs"
 
+[[example]]
+name = "onnx_smoke"
+required-features = ["onnx"]
+
+[[example]]
+name = "sam_segment"
+required-features = ["onnx"]
+
+[[example]]
+name = "sam3_smoke"
+required-features = ["onnx"]
+
 [features]
 default = []
 # Optional ONNX Runtime backend for native segmentation/grounding/diarization.

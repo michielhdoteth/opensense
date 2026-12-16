@@ -135,5 +135,5 @@ openvision.exe serve --host 127.0.0.1 --port 8765
 - The other tools forward to the same CLI/HTTP paths tested by the CLI
   integration tests (mock VLM/STT servers) and the recorded local validations;
   the MCP wrapper itself was not re-run with real model servers on this host.
-- The legacy Python CLI also exposes the `openvision.api` module and
-  `SKILL.md`; the native MCP adapter is additive and does not remove them.
+- `SKILL.md` is also printed by the native `openvision skill` command; the
+  native MCP adapter is the only agent integration surface in this release.

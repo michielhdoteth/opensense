@@ -2,11 +2,10 @@
 
 ## Status of the Rust runtime
 
-The Rust runtime ships alongside the legacy Python package on branch
-`feat/openvision-rust-runtime`.
-The legacy Python package (`openvision/`) is untouched and remains the
-reference implementation. Nothing is removed, and no data migration is
-destructive.
+The Rust runtime is the `openvision` CLI. The legacy Python implementation
+has been removed as of 2.0.0; this guide records how the old Python command
+surface maps onto the native binary. The SQLite/FTS5 memory database format is
+shared, and no data migration is destructive.
 
 ## Building and running the native binary
 

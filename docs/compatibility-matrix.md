@@ -10,8 +10,7 @@ Status legend:
 - **Implemented, not validated with a real model** - code path exists and is
   covered against a mock server, but no real model was run for this report.
 - **Not supported** - command or flag returns a structured `NOT_SUPPORTED`
-  error or is documented as unimplemented by the native runtime. The legacy
-  Python CLI remains available.
+  error or is documented as unimplemented by the native runtime.
 
 Recorded environment: Windows 11 (`windows` / `x86_64`), 22 logical cores,
 NVIDIA GeForce RTX 4050 Laptop GPU (6141 MB, driver-reported), FFmpeg/ffprobe
@@ -49,7 +48,7 @@ and package layout were executed locally before that run.
 | Corrupted MP4 (missing moov atom) | Fails with `PROBE_FAILED`, exit 1 | Fails with `PROBE_FAILED`, error+done JSONL, exit 1 | Structured error, no hang |
 | Missing file | Fails with `VIDEO_NOT_FOUND`, exit 1 | Same | |
 | URL sources (http/https) | Supported on the native CLI for `probe`/`observe`/`ask`/`transcribe` via external `yt-dlp` | Validated with real `yt-dlp.exe` on 2026-12-15: `probe https://www.w3schools.com/html/mov_bbb.mp4 --json` downloaded 788,493 bytes into `$OPENVISION_HOME/downloads` and returned a 320x176 h264 probe. Schemes outside the allowlist (e.g. `file://`) are rejected before spawning; the localhost server still rejects URL sources (`NOT_SUPPORTED`, `remote_ingestion: false`) |
-| Live/non-seekable streams, YouTube/diag URLs | Not supported natively | Not supported natively | Use legacy Python CLI |
+| Live/non-seekable streams, YouTube/diag URLs | Not supported natively | Not supported natively | Not supported natively | Ingest URLs with yt-dlp through the CLI where the URL is downloadable to a local file; live/non-seekable streams are unsupported |
 
 ## Commands and flags
 
@@ -166,14 +165,15 @@ Interpretation constraints:
   `LICENSE`, `sbom.cdx.json`, `third-party-licenses.md` and a per-archive
   `SHA256SUMS.txt`. On `v*` tags a `release-assets` job combines archives into
   a single `SHA256SUMS.txt` and attaches them plus the SBOM/license files to
-  the GitHub release. Existing Python wheel/PyPI jobs remain. The SBOM/license
+  the GitHub release. The Python wheel/PyPI jobs were removed with the Python
+  implementation in 2.0.0. The SBOM/license
   packaging step was added after workflow run 49683486720, so the downloaded
   artifacts recorded below predate it and were not re-verified after this
   change.
 - GitHub Actions release workflow run `49683486720` (workflow dispatch on
   `feat/openvision-rust-runtime`, commit `8009d68`) completed with success:
   `check` (gitleaks full-history scan including the `.gitleaks.toml`
-  allowlist, then legacy Python tests), `build` (Python wheel/sdist build and
+  allowlist, then the Python tests that existed at the time), `build` (Python wheel/sdist build and
   wheel smoke), and all three `native` jobs
   (`ubuntu-latest` linux-x64, `windows-latest` windows-x64,
   `macos-latest` macos-arm64) passed. `release-assets` and `publish` were

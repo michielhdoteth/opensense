@@ -1,8 +1,7 @@
 # OpenVision 2.0 Runtime Architecture
 
 This document describes the native Rust runtime implemented in the single
-`openvision` crate (`Cargo.toml` at the repository root). The legacy Python
-package under `openvision/` is untouched and remains callable as a baseline.
+`openvision` crate (`Cargo.toml` at the repository root).
 
 ## Goals and non-goals
 

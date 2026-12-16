@@ -7,7 +7,6 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Instant;
 
 use clap::{Args, Parser, Subcommand};
 use serde_json::{json, Value};
@@ -464,9 +463,6 @@ struct BenchmarkArgs {
     output: Option<String>,
     #[arg(long)]
     json: bool,
-    /// Compare with the legacy Python probe on the same fixture (e.g. --compare legacy)
-    #[arg(long)]
-    compare: Option<String>,
 }
 
 #[derive(Debug, Args)]
@@ -2580,19 +2576,10 @@ async fn cmd_benchmark(args: BenchmarkArgs, globals: GlobalOpts) -> OvResult<i32
     }
     let cfg = globals.config();
     cfg.ensure_dirs().ok();
-    let mut report = match benchmark_fixture(&cfg, &fixture.to_string_lossy(), &args.mode, args.repeats).await {
+    let report = match benchmark_fixture(&cfg, &fixture.to_string_lossy(), &args.mode, args.repeats).await {
         Ok(r) => r,
         Err(e) => return Ok(print_error(&e, args.json)),
     };
-
-    if let Some(compare) = &args.compare {
-        if compare.eq_ignore_ascii_case("legacy") {
-            report.legacy_comparison = Some(compare_legacy_probe(&fixture).await);
-        } else {
-            let err = OvError::config(format!("Unsupported --compare value '{compare}'. Use: legacy"));
-            return Ok(print_error(&err, args.json));
-        }
-    }
 
     if let Some(dir) = &args.output {
         let dir_path = Path::new(dir);
@@ -2627,85 +2614,10 @@ async fn cmd_benchmark(args: BenchmarkArgs, globals: GlobalOpts) -> OvResult<i32
         "Frames observed: {:?} | selected: {:?} | coverage: {:?}%",
         report.metrics.frames_observed, report.metrics.frames_selected, report.metrics.coverage_percent
     );
-    if let Some(legacy) = &report.legacy_comparison {
-        println!("Legacy comparison: {}", serde_json::to_string(legacy).unwrap_or_default());
-    }
     for note in &report.notes {
         println!("Note: {note}");
     }
     Ok(0)
-}
-
-async fn compare_legacy_probe(fixture: &Path) -> Value {
-    let python_candidates: Vec<PathBuf> = {
-        let mut v = Vec::new();
-        let venv = PathBuf::from(".venv").join("Scripts").join("python.exe");
-        if venv.is_file() {
-            v.push(venv);
-        }
-        let unix_venv = PathBuf::from(".venv").join("bin").join("python");
-        if unix_venv.is_file() {
-            v.push(unix_venv);
-        }
-        v.push(PathBuf::from("python"));
-        v
-    };
-    let mut last_reason = String::from("no python interpreter found");
-    for python in python_candidates {
-        let mut runs = Vec::new();
-        let mut failed = None;
-        for _ in 0..3 {
-            let started = Instant::now();
-            let mut cmd = tokio::process::Command::new(&python);
-            cmd.args([
-                "-m",
-                "openvision",
-                "probe",
-                &fixture.to_string_lossy(),
-                "--json",
-            ]);
-            cmd.kill_on_drop(true);
-            match tokio::time::timeout(std::time::Duration::from_secs(60), cmd.output()).await {
-                Ok(Ok(out)) if out.status.success() => {
-                    let ms = started.elapsed().as_secs_f64() * 1000.0;
-                    runs.push((ms * 100.0).round() / 100.0);
-                }
-                Ok(Ok(out)) => {
-                    let stderr = String::from_utf8_lossy(&out.stderr);
-                    failed = Some(format!("legacy probe exited with {}: {}", out.status, stderr.chars().take(200).collect::<String>()));
-                    break;
-                }
-                Ok(Err(e)) => {
-                    failed = Some(format!("could not run {}: {e}", python.display()));
-                    break;
-                }
-                Err(_) => {
-                    failed = Some(format!("{} timed out after 60s", python.display()));
-                    break;
-                }
-            }
-        }
-        if failed.is_none() && !runs.is_empty() {
-            let mut sorted = runs.clone();
-            sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-            let median = sorted[sorted.len() / 2];
-            return json!({
-                "status": "measured",
-                "python": python.to_string_lossy(),
-                "command": "python -m openvision probe <fixture> --json",
-                "scope": "legacy probe subprocess wall time including Python startup; not a full observe comparison",
-                "runs_ms": runs,
-                "median_ms": median,
-            });
-        }
-        if let Some(reason) = failed {
-            last_reason = reason;
-        }
-    }
-    json!({
-        "status": "unavailable",
-        "reason": last_reason,
-    })
 }
 
 async fn cmd_status(args: StatusArgs, globals: GlobalOpts) -> OvResult<i32> {

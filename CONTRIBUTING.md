@@ -7,11 +7,11 @@ Thanks for your interest in contributing. Open Vision is a local CLI tool that g
 ```bash
 git clone https://github.com/michielhdoteth/openvision.git
 cd openvision
-pip install -e ".[test]"
-pytest tests/ -v
+cargo test --locked --all-targets
+cargo build --release --locked
 ```
 
-You need Python 3.12+, ffmpeg, and optionally a GPU for VLM inference.
+You need Rust stable, ffmpeg, and optionally a GPU for VLM inference.
 
 ## What to Work On
 
@@ -72,15 +72,15 @@ docs: update README with new features
 ### Running tests
 
 ```bash
-pytest tests/ -v                              # All tests
-pytest tests/ -m "not slow" -v                # Skip slow tests
-pytest tests/test_stream.py -v                # Single module
-pytest tests/ --cov=core --cov=providers      # With coverage
+cargo test --locked --all-targets             # All tests
+cargo test --locked --all-targets --features onnx   # Include ONNX inference paths
+cargo test --locked --lib                    # Unit tests only
+cargo test --locked --test rust_runtime      # Integration tests only
 ```
 
 ## Code Style
 
-- Python 3.12+ (use modern syntax: `list[dict]`, `X | None`, `match`)
+- Rust stable, formatted with the repository's conventions
 - Type hints on public functions
 - No comments unless the logic is genuinely non-obvious
 - Follow existing patterns in the codebase
