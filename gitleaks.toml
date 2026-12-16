@@ -1,0 +1,21 @@
+# Gitleaks configuration for the OpenVision repository.
+#
+# The default ruleset is kept; the allowlist below covers known false positives
+# in pre-existing history that are not secrets:
+# - TRACES.md (old commit 084d029): prose containing "key moments" matched the
+#   generic-api-key rule.
+# - tests/test_cache.py and ophanim/tests/test_cache.py (legacy commits):
+#   hard-coded fixture cache key "testkey1234567890" matched generic-api-key.
+
+title = "OpenVision gitleaks configuration"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known false positives in pre-existing history (no real secrets)"
+paths = [
+  '''^TRACES\.md$''',
+  '''^tests/test_cache\.py$''',
+  '''^ophanim/tests/test_cache\.py$''',
+]
