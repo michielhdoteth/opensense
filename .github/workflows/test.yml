@@ -94,6 +94,9 @@ jobs:
       - name: Run native Rust tests
         run: cargo test --locked --all-targets
 
+      - name: Check SBOM and license inventory are current
+        run: cargo run --locked --example generate_sbom -- --check
+
       - name: Build release binary
         run: cargo build --release --locked
 

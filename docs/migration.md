@@ -98,6 +98,7 @@ locally. Tag-gated `release-assets` and `publish` jobs were skipped; see
 | `openvision serve` / HTTP API | `openvision serve` (new route set) | Localhost job API; see below. Legacy `openvision.api` Python module remains |
 | Agent skill / MCP | `openvision mcp` (new) | Stdio MCP adapter over the public CLI and localhost job API; see `docs/agent-quickstart.md`. Legacy `SKILL.md` and `openvision skill` remain available |
 | Local model cache inspection | `openvision models [DIR...] [--root DIR] [--json]` (new) | Read-only discovery of GGUF/whisper models already on disk in OpenVision, LM Studio, llama.cpp, whisper.cpp and Hugging Face caches (plus `OPENVISION_MODEL_DIRS`). Reports paths/metadata only; does not download, copy or modify models |
+| SBOM / license inventory | `openvision sbom [--json] [--licenses]` (new) | Embedded CycloneDX 1.5 SBOM and Markdown third-party license inventory generated deterministically from `cargo metadata --locked` + `Cargo.lock`; `cargo run --locked --example generate_sbom -- --check` verifies committed files |
 | Managed local model run | `--provider local-managed` (VLM), `--stt-provider local-managed` or `transcribe --provider local-managed` | Launches a loopback `llama-server`/`whisper-server` from a discovered model for the run and shuts it down on exit; existing HTTP providers and explicit endpoints are unchanged |
 | `openvision segment/track/ground` | Not ported | Native command returns `NOT_SUPPORTED` exit 1; keep using legacy Python |
 | `openvision skill/install` | Not ported | Use legacy Python |

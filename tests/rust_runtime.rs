@@ -1080,6 +1080,34 @@ async fn doctor_reports_managed_backends_and_model_discovery() {
     }
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn sbom_command_emits_embedded_cyclonedx_and_licenses() {
+    let out = run_cli(&["sbom", "--json"], &[]).await;
+    assert!(out.status.success(), "sbom --json failed: {}", String::from_utf8_lossy(&out.stderr));
+    let json = stdout_json(&out);
+    assert_eq!(json["bomFormat"], json!("CycloneDX"));
+    assert_eq!(json["specVersion"], json!("1.5"));
+    assert_eq!(json["metadata"]["component"]["name"], json!("openvision"));
+    let components = json["components"].as_array().expect("components array");
+    assert!(components.len() > 100, "expected dependency components, got {}", components.len());
+    assert!(components.iter().any(|c| c["name"] == json!("rusqlite")));
+
+    let out = run_cli(&["sbom", "--licenses"], &[]).await;
+    assert!(out.status.success(), "sbom --licenses failed: {}", String::from_utf8_lossy(&out.stderr));
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("# Third-Party Licenses"));
+    assert!(text.contains("| rusqlite |"));
+    assert!(text.contains("| openvision |") == false);
+
+    let out = run_cli(&["sbom"], &[]).await;
+    assert!(out.status.success());
+    let human = String::from_utf8_lossy(&out.stdout);
+    assert!(human.contains("CycloneDX 1.5"));
+
+    let out = run_cli(&["sbom", "--json", "--licenses"], &[]).await;
+    assert_eq!(out.status.code(), Some(2));
+}
+
 #[test]
 fn fixture_checksums_match_manifest() {
     use sha2::{Digest, Sha256};

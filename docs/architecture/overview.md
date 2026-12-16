@@ -29,6 +29,7 @@ src/
   memory/      fingerprinting, artifact cache, SQLite + FTS5 video memory
   models.rs    read-only local model cache discovery (GGUF + whisper.cpp)
   sidecar.rs   managed local llama-server / whisper-server lifecycle
+  sbom.rs      deterministic CycloneDX SBOM + license inventory generator
   runtime/     observe, ask, transcribe, benchmark pipelines
   server/      axum localhost HTTP API
   cli/         clap command tree matching the legacy CLI contracts
@@ -44,6 +45,7 @@ src/
 | `memory` | SQLite database at `$OPENVISION_HOME/runs/runs.db` using the legacy schema and FTS5 index; builds hierarchical root / 5-minute section / 30-second chunk nodes from visual observations, transcript segments and notes; `search`, `outline`, `ask`, `note`. |
 | `models` | Read-only discovery of local model caches (`openvision models`): scans OpenVision, LM Studio, llama.cpp, whisper.cpp and Hugging Face locations plus `OPENVISION_MODEL_DIRS`/explicit roots, parses GGUF metadata, pairs VLM weights with `mmproj`/clip projectors in the same directory, and reports paths without copying or launching files. |
 | `sidecar` | Managed local sidecar lifecycle for `local-managed` providers: selects a discovered VLM (weights + projector) or whisper model, resolves the server binary from env/PATH, allocates a free loopback port, launches `llama-server`/`whisper-server` with loopback-only arguments and captured stderr, polls `/health`, injects the transient endpoint into the run config, and kills the child on drop, shutdown, error or cancellation. Discovery/fingerprinting stays read-only for stable cache keys. |
+| `sbom` | Deterministic CycloneDX 1.5 SBOM and Markdown third-party license inventory generation from `cargo metadata --locked` and `Cargo.lock` checksums; embedded in the binary via `include_str!` and exposed by `openvision sbom`. No timestamps or host data, so committed files can be drift-checked in CI. |
 | `runtime` | `observe` orchestrates probe, sampling, optional VLM and overlapping STT stages, caches results by fingerprint+options+backend, emits result/summary/done. `ask_video` and `ask_memory` answer with evidence frames verified by a VLM when configured. `benchmark_fixture` measures probe and decode/select stages separately. |
 | `server` | Localhost-only HTTP service (`/health`, `/v1/jobs`, `/v1/jobs/{id}`, `/v1/jobs/{id}/events`, `/v1/jobs/{id}/cancel`). Refuses non-loopback binds without a bearer token; rejects URL sources (`remote_ingestion: false`); bounded active jobs and total jobs. |
 | `cli` | Legacy-compatible command names and flags; JSON/JSONL shapes; exit codes (0 success, 1 runtime error, 2 CLI usage/conflict). |
@@ -193,3 +195,17 @@ so nested calls such as `ask_video -> observe` do not double-start). Failures
 timeout) are structured `BACKEND_UNAVAILABLE`/`BACKEND_TIMEOUT` errors with no
 silent fallback to remote endpoints. Persistent model residency and
 in-process runtimes remain out of scope.
+
+### ADR-012: Deterministic embedded SBOM and license inventory
+
+`src/sbom.rs` and `examples/generate_sbom.rs` generate `docs/sbom.cdx.json`
+(CycloneDX 1.5) and `docs/third-party-licenses.md` from `cargo metadata
+--locked` plus `Cargo.lock` SHA-256 checksums. The serial number is derived
+from the sorted component list and no timestamp or host-specific data is
+emitted, so regenerating on another machine produces identical files and
+`generate_sbom --check` can fail CI on drift. The generated files are embedded
+with `include_str!` for `openvision sbom --json/--licenses` and copied into
+native release archives; the release-assets job also attaches them on tagged
+releases. External tools (FFmpeg, llama.cpp/whisper.cpp servers) and model
+weights are not redistributed and therefore intentionally excluded from the
+inventory.

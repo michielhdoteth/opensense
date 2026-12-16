@@ -22,7 +22,7 @@ for the legacy baseline. Linux and macOS builds were not run here.
 
 | Target | Build | Test suite | Notes |
 |--------|-------|------------|-------|
-| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (71 tests total: 58 unit + 13 integration) locally and in CI | Local smoke/package checks also executed on Windows; release packaging verified in run 49683486720 |
+| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (75 tests total: 61 unit + 14 integration) locally and in CI | Local smoke/package checks also executed on Windows; release packaging verified in run 49683486720 |
 | Linux x86_64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (ubuntu-latest, linux-x64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
 | macOS ARM64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (macos-latest, macos-arm64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
 | Other targets | Not run | Not run | Unsupported claims withheld |
@@ -64,6 +64,7 @@ and package layout were executed locally before that run.
 | `serve` (`--host`, `--port`, `--token`) | Validated (integration test) | Loopback default; refuses non-loopback without token |
 | `mcp` (stdio MCP: `initialize`, `tools/list`, `tools/call`) | Validated (integration test) | Tools: `probe`, `observe`, `transcribe`, `ask`, `memory_search`, `memory_ask`, `inspect_interval`, `models`, `job_status`, `job_cancel`; see `docs/agent-quickstart.md`. Model-backed tools inherit CLI integration tests; `models` is exercised over stdio with a temporary model directory; real-model MCP calls were not separately recorded |
 | `models` (`--json`, positional `DIR`, `--root DIR`) | Validated (unit + integration tests; local scan) | Read-only discovery of GGUF LLM/VLM weights with paired `mmproj`/clip projectors, standalone projectors, and whisper.cpp `ggml-*.bin` models. Scans OpenVision, LM Studio, llama.cpp, whisper.cpp and Hugging Face cache roots by default, or explicit directories; emits paths, size, architecture, quantization, context length and license metadata. Local scan of `models/smolvlm-500m` detected the SmolVLM-500M VLM + projector (Q8_0, context 8192, apache-2.0). No download, copy or launch |
+| `sbom` (`--json`, `--licenses`) | Validated (integration test + generator drift check) | Prints the embedded CycloneDX 1.5 JSON SBOM (`docs/sbom.cdx.json`) or Markdown third-party license inventory (`docs/third-party-licenses.md`); generator reads `cargo metadata --locked` + `Cargo.lock` checksums deterministically, and CI/workflow release checks fail on drift |
 | `benchmark` (`--scenario`, `--fixture`, `--mode`, `--repeats`, `--output`, `--json`, `--compare legacy`) | Validated | Reports in `benchmarks/reports/` |
 | `status` (`--json`, `--doctor`, `--timeout`) | Validated (`--json`) | |
 | `observations` (`list`, `view`) | Implemented | Basic legacy JSON-shape compatibility; not exhaustively tested |
@@ -109,7 +110,7 @@ Environment variables: `OPENVISION_HOME`, `OPENVISION_MODEL_DIRS`,
 | Localhost bind default; non-loopback requires bearer token | Implemented and checked by `validate_bind`; default path tested |
 | Remote URL ingestion in server | Rejected (`NOT_SUPPORTED`) |
 | Secrets in logs/output | Not printed; API keys read from env or config, never echoed in JSON output |
-| Dependency licenses | MIT/Apache-2.0 style crates plus `rusqlite` bundled SQLite (public domain); FFmpeg is external under its own build license; no third-party media fixtures redistributed |
+| Dependency licenses | MIT/Apache-2.0 style crates plus `rusqlite` bundled SQLite (public domain); FFmpeg is external under its own build license; no third-party media fixtures redistributed. `docs/sbom.cdx.json` (CycloneDX 1.5, 243 third-party crates with declared license expressions and Cargo.lock SHA-256 checksums) and `docs/third-party-licenses.md` are generated deterministically by `examples/generate_sbom.rs`, checked in CI/release workflows, embedded via `openvision sbom`, and packaged into future native archives; FFmpeg, llama.cpp/whisper.cpp binaries and model weights are explicitly out of scope because the repository does not redistribute them |
 | Release key scan | `.github/workflows/release.yml` runs `gitleaks/gitleaks-action@v3` over full history; root `.gitleaks.toml` extends the default rules and allowlists three known pre-existing false positives (`TRACES.md` prose, fixture string `testkey1234567890` in two legacy cache tests) |
 
 ## Real-model validation run (2026-12-15)
@@ -151,15 +152,20 @@ Interpretation constraints:
 - `.github/workflows/test.yml` now runs a `rust` matrix job on `ubuntu-latest`
   (linux-x64), `windows-latest` (windows-x64) and `macos-latest` (macos-arm64):
   installs FFmpeg, runs `cargo test --locked --all-targets`, builds
-  `cargo build --release --locked`, and smoke-tests the release binary
-  (`--version`, `doctor --json`, `status --json`, raw-frames `observe` on
-  `benchmarks/fixtures/static_slide.mp4`).
+  `cargo build --release --locked`, checks SBOM/license drift with
+  `cargo run --locked --example generate_sbom -- --check`, and smoke-tests the
+  release binary (`--version`, `doctor --json`, `status --json`, raw-frames
+  `observe` on `benchmarks/fixtures/static_slide.mp4`).
 - `.github/workflows/release.yml` adds a `native` job with the same test/smoke
   steps plus artifact packaging: `openvision-<cargo-version>-<target>.tar.gz`
   (Linux/macOS) or `.zip` (Windows) containing the binary, `README.md`,
-  `LICENSE` and a per-archive `SHA256SUMS.txt`. On `v*` tags a
-  `release-assets` job combines archives into a single `SHA256SUMS.txt` and
-  attaches them to the GitHub release. Existing Python wheel/PyPI jobs remain.
+  `LICENSE`, `sbom.cdx.json`, `third-party-licenses.md` and a per-archive
+  `SHA256SUMS.txt`. On `v*` tags a `release-assets` job combines archives into
+  a single `SHA256SUMS.txt` and attaches them plus the SBOM/license files to
+  the GitHub release. Existing Python wheel/PyPI jobs remain. The SBOM/license
+  packaging step was added after workflow run 49683486720, so the downloaded
+  artifacts recorded below predate it and were not re-verified after this
+  change.
 - GitHub Actions release workflow run `49683486720` (workflow dispatch on
   `feat/openvision-rust-runtime`, commit `8009d68`) completed with success:
   `check` (gitleaks full-history scan including the `.gitleaks.toml`

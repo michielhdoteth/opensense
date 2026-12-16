@@ -68,6 +68,8 @@ enum Command {
     Mcp,
     /// Discover local model files in OpenVision, LM Studio, llama.cpp and whisper.cpp caches
     Models(ModelsArgs),
+    /// Print the embedded CycloneDX SBOM or third-party license inventory
+    Sbom(SbomArgs),
     /// Measure the native pipeline on a reproducible fixture
     Benchmark(BenchmarkArgs),
     /// Show system status and data paths
@@ -395,6 +397,16 @@ struct ModelsArgs {
 }
 
 #[derive(Debug, Args)]
+struct SbomArgs {
+    /// Print the embedded CycloneDX 1.5 JSON SBOM
+    #[arg(long, conflicts_with = "licenses")]
+    json: bool,
+    /// Print the embedded Markdown third-party license inventory
+    #[arg(long)]
+    licenses: bool,
+}
+
+#[derive(Debug, Args)]
 struct BenchmarkArgs {
     /// Named scenario whose fixture lives under benchmarks/fixtures/
     #[arg(long)]
@@ -514,6 +526,7 @@ async fn dispatch(command: Command, globals: GlobalOpts) -> OvResult<i32> {
         Command::Serve(a) => cmd_serve(a, globals).await,
         Command::Mcp => cmd_mcp(globals).await,
         Command::Models(a) => cmd_models(a).await,
+        Command::Sbom(a) => cmd_sbom(a),
         Command::Benchmark(a) => cmd_benchmark(a, globals).await,
         Command::Status(a) => cmd_status(a, globals).await,
         Command::Observations(a) => cmd_observations(a, globals).await,
@@ -1727,6 +1740,26 @@ async fn cmd_models(args: ModelsArgs) -> OvResult<i32> {
             println!("  - {w}");
         }
     }
+    Ok(0)
+}
+
+const EMBEDDED_SBOM_JSON: &str = include_str!("../../docs/sbom.cdx.json");
+const EMBEDDED_LICENSES_MD: &str = include_str!("../../docs/third-party-licenses.md");
+
+fn cmd_sbom(args: SbomArgs) -> OvResult<i32> {
+    if args.json {
+        print!("{EMBEDDED_SBOM_JSON}");
+        return Ok(0);
+    }
+    if args.licenses {
+        print!("{EMBEDDED_LICENSES_MD}");
+        return Ok(0);
+    }
+    let components = EMBEDDED_SBOM_JSON.matches("\"bom-ref\": \"pkg:cargo/").count();
+    println!("OpenVision {} SBOM", crate::VERSION);
+    println!("format: CycloneDX 1.5");
+    println!("cargo components (including first-party): {components}");
+    println!("Use --json for the CycloneDX JSON document or --licenses for the Markdown license inventory.");
     Ok(0)
 }
 
