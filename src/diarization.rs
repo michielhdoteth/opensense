@@ -48,6 +48,46 @@ pub fn default_models_dir() -> PathBuf {
     openvision_home().join("models").join("diarization")
 }
 
+/// Default segmentation and embedding model paths, overridable with
+/// `OPENVISION_DIARIZATION_SEGMENTATION_MODEL` / `..._EMBEDDING_MODEL`.
+pub fn resolve_default_models() -> (PathBuf, PathBuf) {
+    let dir = default_models_dir();
+    let read = |key: &str| {
+        std::env::var(key)
+            .ok()
+            .filter(|v| !v.trim().is_empty())
+            .map(PathBuf::from)
+    };
+    let segmentation = read("OPENVISION_DIARIZATION_SEGMENTATION_MODEL").unwrap_or_else(|| {
+        dir.join("sherpa-onnx-pyannote-segmentation-3-0")
+            .join("model.onnx")
+    });
+    let embedding = read("OPENVISION_DIARIZATION_EMBEDDING_MODEL")
+        .unwrap_or_else(|| dir.join("nemo_en_titanet_small.onnx"));
+    (segmentation, embedding)
+}
+
+/// Copy speaker labels onto transcript segments by maximum time overlap.
+pub fn assign_speakers(
+    segments: &mut [crate::core::types::AudioSegment],
+    diarization: &[DiarizationSegment],
+) {
+    for segment in segments.iter_mut() {
+        let Some(start) = segment.start else { continue };
+        let end = segment.end.unwrap_or(start);
+        let best = diarization
+            .iter()
+            .filter_map(|turn| {
+                let overlap = end.min(turn.end) - start.max(turn.start);
+                (overlap > 0.0).then_some((overlap, turn.speaker))
+            })
+            .max_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+        if let Some((_, speaker)) = best {
+            segment.speaker = Some(format!("speaker_{speaker}"));
+        }
+    }
+}
+
 fn create_diarizer(opts: &DiarizationOptions) -> OvResult<OfflineSpeakerDiarization> {
     for (label, path) in [
         ("segmentation", &opts.segmentation_model),
@@ -170,6 +210,24 @@ mod tests {
         assert!((parsed[1] - 0.5).abs() < 1e-6);
         assert!((parsed[2] + 1.0).abs() < 1e-6);
         assert!(wav_to_f32(b"not a wav").is_err());
+    }
+
+    #[test]
+    fn assigns_speakers_by_maximum_overlap() {
+        use crate::core::types::AudioSegment;
+        let diarization = vec![
+            DiarizationSegment { start: 0.0, end: 2.0, speaker: 0, confidence: None },
+            DiarizationSegment { start: 2.0, end: 5.0, speaker: 1, confidence: None },
+        ];
+        let mut segments = vec![
+            AudioSegment { start: Some(0.5), end: Some(1.5), text: Some("a".into()), speaker: None },
+            AudioSegment { start: Some(1.8), end: Some(3.0), text: Some("b".into()), speaker: None },
+            AudioSegment { start: Some(9.0), end: Some(10.0), text: Some("c".into()), speaker: None },
+        ];
+        assign_speakers(&mut segments, &diarization);
+        assert_eq!(segments[0].speaker.as_deref(), Some("speaker_0"));
+        assert_eq!(segments[1].speaker.as_deref(), Some("speaker_1"));
+        assert_eq!(segments[2].speaker, None);
     }
 
     #[tokio::test]

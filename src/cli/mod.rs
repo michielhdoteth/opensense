@@ -177,7 +177,8 @@ struct ObserveArgs {
     cookies: Option<String>,
     #[arg(long)]
     cookies_from_browser: Option<String>,
-    #[arg(long, default_value_t = true)]
+    /// Label speakers with native diarization (requires --features diarize and local models)
+    #[arg(long)]
     diarize: bool,
     #[arg(long)]
     no_diarize: bool,
@@ -919,6 +920,7 @@ fn build_observe_config(args: &ObserveArgs, globals: &GlobalOpts) -> OvResult<Ru
     cfg.grid_size = args.grid_size;
     cfg.keep_audio = args.keep_audio;
     cfg.viewer = args.viewer;
+    cfg.diarize = args.diarize && !args.no_diarize;
     cfg.save_frames = true;
     if args.read_text {
         cfg.extra_prompt_text = Some(crate::runtime::READ_TEXT_PROMPT_SUFFIX.to_string());
@@ -1541,21 +1543,18 @@ async fn cmd_diarize(args: DiarizeArgs, globals: GlobalOpts) -> OvResult<i32> {
     #[cfg(feature = "diarize")]
     {
         let cfg = globals.config().with_env();
-        let default_dir = crate::diarization::default_models_dir();
+        let (default_segmentation, default_embedding) =
+            crate::diarization::resolve_default_models();
         let segmentation_model = args
             .segmentation_model
             .clone()
             .map(PathBuf::from)
-            .unwrap_or_else(|| {
-                default_dir
-                    .join("sherpa-onnx-pyannote-segmentation-3-0")
-                    .join("model.onnx")
-            });
+            .unwrap_or(default_segmentation);
         let embedding_model = args
             .embedding_model
             .clone()
             .map(PathBuf::from)
-            .unwrap_or_else(|| default_dir.join("nemo_en_titanet_small.onnx"));
+            .unwrap_or(default_embedding);
         let options = crate::diarization::DiarizationOptions {
             segmentation_model,
             embedding_model,

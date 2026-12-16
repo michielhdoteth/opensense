@@ -202,6 +202,8 @@ pub struct RuntimeConfig {
     pub keep_audio: bool,
     /// Write a self-contained HTML viewer of keyframes, summary and transcript.
     pub viewer: bool,
+    /// Label transcript segments with speakers using native diarization.
+    pub diarize: bool,
     /// Fail instead of falling back when a requested accelerator is unavailable.
     pub strict_acceleration: bool,
     pub request_timeout_ms: u64,
@@ -248,6 +250,7 @@ impl Default for RuntimeConfig {
             grid_size: 3,
             keep_audio: false,
             viewer: false,
+            diarize: false,
             strict_acceleration: false,
             request_timeout_ms: 120_000,
             retries: 1,

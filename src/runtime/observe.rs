@@ -171,6 +171,7 @@ async fn observe_core(
         && !cfg.keep_audio
         && !cfg.report
         && !cfg.viewer
+        && !cfg.diarize
     {
         let backend_name = if crate::sidecar::is_managed_provider(&cfg.provider) {
             "openai-compatible".to_string()
@@ -570,11 +571,59 @@ async fn observe_core(
     let (vlm_results, scheduler_stats) = vlm_handle
         .await
         .map_err(|e| OvError::new("BACKEND_ERROR", format!("Inference task failed: {e}")))?;
-    let stt = stt_handle
+    let mut stt = stt_handle
         .await
         .map_err(|e| OvError::new("BACKEND_ERROR", format!("Transcription task failed: {e}")))?;
     let inference_ms = inference_started.elapsed().as_secs_f64() * 1000.0;
     timings.insert("inference_ms".into(), round1(inference_ms));
+
+    // ----------------------------------------------------------- diarization
+    let mut diarization_stage = StageReport::skipped(if is_image {
+        "still image"
+    } else if !cfg.diarize {
+        "not requested"
+    } else if !probe_result.has_audio {
+        "no audio stream"
+    } else {
+        "not configured"
+    });
+    if cfg.diarize && !is_image && probe_result.has_audio {
+        #[cfg(feature = "diarize")]
+        {
+            let started = Instant::now();
+            let (segmentation_model, embedding_model) = crate::diarization::resolve_default_models();
+            let options = crate::diarization::DiarizationOptions {
+                segmentation_model,
+                embedding_model,
+                num_threads: cfg.budgets.cpu_threads.max(1) as i32,
+                num_speakers: -1,
+                threshold: 0.5,
+            };
+            match crate::diarization::diarize_media(
+                &source_path,
+                &options,
+                cfg.media.ffmpeg.as_deref(),
+            )
+            .await
+            {
+                Ok(result) => {
+                    crate::diarization::assign_speakers(&mut stt.segments, &result.segments);
+                    let mut stage = StageReport::completed();
+                    stage.duration_ms =
+                        Some(round1(started.elapsed().as_secs_f64() * 1000.0));
+                    stage.calls = Some(result.segments.len() as u64);
+                    diarization_stage = stage;
+                }
+                Err(err) => diarization_stage = StageReport::failed(err.message),
+            }
+        }
+        #[cfg(not(feature = "diarize"))]
+        {
+            diarization_stage =
+                StageReport::skipped("native diarization requires a build with --features diarize");
+        }
+    }
+    sink.emit("stage", stage_event("diarization", &diarization_stage));
 
     let mut responses: BTreeMap<u64, OvResult<crate::inference::InferenceResponse>> =
         vlm_results.into_iter().collect();
@@ -864,7 +913,7 @@ async fn observe_core(
     let mut stages: BTreeMap<String, StageReport> = BTreeMap::new();
     stages.insert("visual".into(), visual_stage);
     stages.insert("transcription".into(), stt.stage.clone());
-    stages.insert("diarization".into(), StageReport::skipped("diarization is not configured"));
+    stages.insert("diarization".into(), diarization_stage);
     stages.insert(
         "segmentation".into(),
         StageReport::skipped(if raw_frames_mode { "raw-frames mode" } else { "not requested" }),
