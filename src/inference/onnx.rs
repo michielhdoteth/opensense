@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use ort::environment::{init, Environment};
 use ort::session::Session;
-use tokio::sync::OnceCell;
+use tokio::sync::{Mutex, OnceCell};
 
 use crate::core::error::{OvError, OvResult};
 
@@ -19,7 +19,7 @@ use super::session_pool::{SessionKey, SessionPool};
 
 pub struct OnnxBackend {
     environment: OnceCell<Environment>,
-    pool: SessionPool<Session>,
+    pool: SessionPool<Mutex<Session>>,
 }
 
 impl OnnxBackend {
@@ -43,7 +43,7 @@ impl OnnxBackend {
         model_path: &Path,
         device: &str,
         threads: usize,
-    ) -> OvResult<Arc<Session>> {
+    ) -> OvResult<Arc<Mutex<Session>>> {
         if !model_path.is_file() {
             return Err(OvError::config(format!(
                 "ONNX model not found: {}",
@@ -65,7 +65,7 @@ impl OnnxBackend {
                         ))
                     })?;
                 }
-                builder.commit_from_file(&path).map_err(|e| {
+                builder.commit_from_file(&path).map(Mutex::new).map_err(|e| {
                     OvError::backend_unavailable(format!(
                         "Could not load ONNX model {}: {e}",
                         path.display()
@@ -99,3 +99,4 @@ mod tests {
         assert_eq!(backend.loaded_sessions().await, 0);
     }
 }
+
