@@ -82,9 +82,8 @@ enum Command {
     Observations(ObservationsArgs),
     /// Segment an image with point prompts using the native SAM ONNX pipeline
     Segment(SegmentArgs),
-    /// Run a delegated command (not ported to the native runtime yet)
-    #[command(hide = true)]
-    Track(UnsupportedArgs),
+    /// Track a prompted object across sampled video frames (SAM masks + IoU association)
+    Track(SegmentArgs),
     #[command(hide = true)]
     Ground(UnsupportedArgs),
 }
@@ -587,9 +586,10 @@ async fn dispatch(command: Command, globals: GlobalOpts) -> OvResult<i32> {
         Command::Status(a) => cmd_status(a, globals).await,
         Command::Observations(a) => cmd_observations(a, globals).await,
         Command::Segment(a) => cmd_segment(a, globals).await,
-        Command::Track(_) | Command::Ground(_) => {
+        Command::Track(a) => cmd_segment(a, globals).await,
+        Command::Ground(_) => {
             let err = OvError::not_supported(
-                "track and ground are not ported to the native runtime yet; the legacy Python CLI remains available",
+                "ground is not ported to the native runtime yet; the legacy Python CLI remains available",
             );
             eprintln!("Error: [{}] {}", err.code, err.message);
             Ok(1)
@@ -1418,6 +1418,7 @@ async fn segment_video(
     cfg.ensure_dirs().ok();
     let out_dir = cfg.cache_dir.join("segmentation");
     std::fs::create_dir_all(&out_dir).map_err(|e| OvError::io(e.to_string()))?;
+    let mut tracker = crate::inference::tracking::Tracker::new(0.3, 3);
 
     let encoder = args
         .encoder
@@ -1469,11 +1470,14 @@ async fn segment_video(
         )
         .ok_or_else(|| OvError::io("could not build mask image"))?;
         gray.save(&mask_path).map_err(|e| OvError::io(e.to_string()))?;
+        let detections: Vec<[f32; 4]> = mask.bbox.into_iter().collect();
+        let track_id = tracker.update(frame.timestamp, &detections).first().copied();
         entries.push(json!({
             "timestamp": frame.timestamp,
             "score": mask.score,
             "bbox": mask.bbox,
             "area": mask.area(),
+            "track_id": track_id,
             "mask_path": mask_path.to_string_lossy(),
         }));
     }
@@ -1485,6 +1489,13 @@ async fn segment_video(
         "points": points.iter().map(|(x, y, positive)| json!({"x": x, "y": y, "positive": positive})).collect::<Vec<_>>(),
         "frames_processed": entries.len(),
         "frames": entries,
+        "tracks": tracker.tracks().iter().map(|track| json!({
+            "track_id": track.id,
+            "bbox": track.bbox,
+            "first_seen": track.first_seen,
+            "last_seen": track.last_seen,
+            "hits": track.hits,
+        })).collect::<Vec<_>>(),
     });
     if args.json {
         print_json(&payload);
