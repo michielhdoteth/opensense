@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## [2.0.0] - 2026-12-16
 
+OpenSense 2.0. The project was renamed from Open Vision to OpenSense (binary `opense`).
+
 OpenVision 2.0 is the Rust-native runtime. The legacy Python implementation is removed.
 
 ### Added
@@ -14,7 +16,7 @@ OpenVision 2.0 is the Rust-native runtime. The legacy Python implementation is r
 - Native in-process ONNX inference behind `--features onnx`: MobileSAM point segmentation, SAM 3 text-prompted segmentation with image/text embedding caching, YOLOv8-style detection (`observe --dnn-model`), and greedy IoU tracking
 - `--device` ONNX execution-provider selection (`cpu`/`auto` always; `cuda`, `directml` and `coreml` behind the `onnx-cuda`, `onnx-directml` and `onnx-coreml` features)
 - Native diarization and `observe --diarize` via sherpa-onnx behind `--features diarize`
-- Grounding worker client (`ground`), local model discovery (`models`), managed loopback sidecars, whisper.cpp model installation, remote URL ingestion through `yt-dlp`, HTML viewer output, decision tier through the chat backend, and a deterministic CycloneDX SBOM (`sbom`)
+- Grounding worker client (`ground`), local model discovery (`models`), managed loopback sidecars, whisper.cpp model installation, remote URL ingestion through `yt-dlp`, HTML viewer output, and decision tier through the chat backend
 
 ### Removed
 

@@ -1,6 +1,6 @@
-//! Rust integration tests for the OpenVision 2.0 native runtime.
+//! Rust integration tests for the OpenSense 2.0 native runtime.
 //!
-//! These tests exercise the compiled `openvision` binary and the library API
+//! These tests exercise the compiled `opense` binary and the library API
 //! end to end against synthetic fixtures in `benchmarks/fixtures/`, using
 //! in-process mock VLM/STT HTTP servers so no external model is needed.
 
@@ -16,7 +16,7 @@ use serde_json::{json, Value};
 use tempfile::TempDir;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
 
-const BIN: &str = env!("CARGO_BIN_EXE_openvision");
+const BIN: &str = env!("CARGO_BIN_EXE_opense");
 
 fn fixture(name: &str) -> String {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -41,12 +41,12 @@ async fn run_cli(args: &[&str], envs: &[(&str, &str)]) -> std::process::Output {
     cmd.args(args);
     // Isolate from any developer environment configuration.
     for key in [
-        "OPENVISION_VLM_BASE_URL",
-        "OPENVISION_VLM_MODEL",
-        "OPENVISION_VLM_API_KEY",
-        "OPENVISION_STT_URL",
-        "OPENVISION_STT_MODEL",
-        "OPENVISION_SERVER_TOKEN",
+        "OPENSE_VLM_BASE_URL",
+        "OPENSE_VLM_MODEL",
+        "OPENSE_VLM_API_KEY",
+        "OPENSE_STT_URL",
+        "OPENSE_STT_MODEL",
+        "OPENSE_SERVER_TOKEN",
     ] {
         cmd.env_remove(key);
     }
@@ -56,8 +56,8 @@ async fn run_cli(args: &[&str], envs: &[(&str, &str)]) -> std::process::Output {
     cmd.kill_on_drop(true);
     tokio::time::timeout(std::time::Duration::from_secs(120), cmd.output())
         .await
-        .expect("openvision CLI timed out")
-        .expect("failed to launch openvision CLI")
+        .expect("opense CLI timed out")
+        .expect("failed to launch opense CLI")
 }
 
 fn stdout_json(out: &std::process::Output) -> Value {
@@ -129,7 +129,7 @@ async fn observe_with_mock_vlm_sends_images_and_returns_legacy_json() {
             "--artifacts-dir",
             artifacts.path().to_str().unwrap(),
         ],
-        &[("OPENVISION_HOME", home.path().to_str().unwrap())],
+        &[("OPENSE_HOME", home.path().to_str().unwrap())],
     )
     .await;
     assert!(
@@ -184,7 +184,7 @@ async fn observe_jsonl_event_order_is_legacy_compatible_and_cached_second_run() 
         "--jsonl",
     ];
 
-    let first = run_cli(&args, &[("OPENVISION_HOME", &home_s)]).await;
+    let first = run_cli(&args, &[("OPENSE_HOME", &home_s)]).await;
     assert!(first.status.success(), "first run failed: {}", String::from_utf8_lossy(&first.stderr));
     let lines: Vec<Value> = String::from_utf8_lossy(&first.stdout)
         .lines()
@@ -204,7 +204,7 @@ async fn observe_jsonl_event_order_is_legacy_compatible_and_cached_second_run() 
     assert!(result_event["data"]["timeline"].is_array());
     assert_eq!(result_event["data"]["cached"], json!(false));
 
-    let second = run_cli(&args, &[("OPENVISION_HOME", &home_s)]).await;
+    let second = run_cli(&args, &[("OPENSE_HOME", &home_s)]).await;
     assert!(second.status.success(), "second run failed");
     let second_lines: Vec<Value> = String::from_utf8_lossy(&second.stdout)
         .lines()
@@ -238,7 +238,7 @@ async fn ask_with_mock_vlm_returns_answer_and_evidence() {
             "--force",
             "--json",
         ],
-        &[("OPENVISION_HOME", home.path().to_str().unwrap())],
+        &[("OPENSE_HOME", home.path().to_str().unwrap())],
     )
     .await;
     assert!(
@@ -264,7 +264,7 @@ async fn image_observe_and_ask_return_legacy_image_result_shape() {
     let home = TempDir::new().unwrap();
     let (app, capture) = vlm_mock();
     let (url, server) = spawn_router(app).await;
-    let envs = [("OPENVISION_HOME", home.path().to_str().unwrap())];
+    let envs = [("OPENSE_HOME", home.path().to_str().unwrap())];
     let base = [
         "observe",
         &fixture("still.png"),
@@ -364,7 +364,7 @@ async fn transcribe_against_whisper_cpp_and_openai_endpoints_matches_legacy_json
     // whisper.cpp style base URL -> POST /inference
     let out = run_cli(
         &["transcribe", &fixture("screen_recording.mp4"), "--json"],
-        &[("OPENVISION_HOME", home_s), ("OPENVISION_STT_URL", &base)],
+        &[("OPENSE_HOME", home_s), ("OPENSE_STT_URL", &base)],
     )
     .await;
     assert!(
@@ -389,7 +389,7 @@ async fn transcribe_against_whisper_cpp_and_openai_endpoints_matches_legacy_json
     let v1 = format!("{base}/v1");
     let out = run_cli(
         &["transcribe", &fixture("screen_recording.mp4"), "--json"],
-        &[("OPENVISION_HOME", home_s), ("OPENVISION_STT_URL", &v1)],
+        &[("OPENSE_HOME", home_s), ("OPENSE_STT_URL", &v1)],
     )
     .await;
     assert!(out.status.success(), "v1 transcribe failed: {}", String::from_utf8_lossy(&out.stderr));
@@ -401,8 +401,8 @@ async fn transcribe_against_whisper_cpp_and_openai_endpoints_matches_legacy_json
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn server_health_job_lifecycle_and_remote_source_rejection() {
-    use openvision::core::config::RuntimeConfig;
-    use openvision::server::{make_app, ServerOptions};
+    use opense::core::config::RuntimeConfig;
+    use opense::server::{make_app, ServerOptions};
 
     let home = TempDir::new().unwrap();
     let cfg = RuntimeConfig {
@@ -528,7 +528,7 @@ async fn memory_observe_search_outline_note_and_ask_round_trip() {
             "--force",
             "--json",
         ],
-        &[("OPENVISION_HOME", &home_s)],
+        &[("OPENSE_HOME", &home_s)],
     )
     .await;
     assert!(
@@ -540,7 +540,7 @@ async fn memory_observe_search_outline_note_and_ask_round_trip() {
     let observed = stdout_json(&out);
     assert_eq!(observed["stages"]["memory"]["status"], "completed", "observe: {observed}");
 
-    let envs = [("OPENVISION_HOME", home_s.as_str())];
+    let envs = [("OPENSE_HOME", home_s.as_str())];
     // search
     let out = run_cli(&["memory", "search", "error box", "--json"], &envs).await;
     assert!(out.status.success(), "memory search failed");
@@ -629,8 +629,8 @@ async fn observe_runs_overlapping_stt_and_reports_audio_segments() {
             "--json",
         ],
         &[
-            ("OPENVISION_HOME", home.path().to_str().unwrap()),
-            ("OPENVISION_STT_URL", &base),
+            ("OPENSE_HOME", home.path().to_str().unwrap()),
+            ("OPENSE_STT_URL", &base),
         ],
     )
     .await;
@@ -683,14 +683,14 @@ async fn mcp_stdio_lists_tools_runs_probe_and_job_tools() {
 
     let home = TempDir::new().unwrap();
     let mut cmd = tokio::process::Command::new(BIN);
-    cmd.arg("mcp").env("OPENVISION_HOME", home.path());
+    cmd.arg("mcp").env("OPENSE_HOME", home.path());
     for key in [
-        "OPENVISION_VLM_BASE_URL",
-        "OPENVISION_VLM_MODEL",
-        "OPENVISION_VLM_API_KEY",
-        "OPENVISION_STT_URL",
-        "OPENVISION_STT_MODEL",
-        "OPENVISION_SERVER_TOKEN",
+        "OPENSE_VLM_BASE_URL",
+        "OPENSE_VLM_MODEL",
+        "OPENSE_VLM_API_KEY",
+        "OPENSE_STT_URL",
+        "OPENSE_STT_MODEL",
+        "OPENSE_SERVER_TOKEN",
     ] {
         cmd.env_remove(key);
     }
@@ -698,7 +698,7 @@ async fn mcp_stdio_lists_tools_runs_probe_and_job_tools() {
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
         .kill_on_drop(true);
-    let mut child = cmd.spawn().expect("spawn openvision mcp");
+    let mut child = cmd.spawn().expect("spawn opense mcp");
     let mut stdin = child.stdin.take().unwrap();
     let mut reader = BufReader::new(child.stdout.take().unwrap()).lines();
 
@@ -719,7 +719,7 @@ async fn mcp_stdio_lists_tools_runs_probe_and_job_tools() {
     let init = mcp_next(&mut reader).await;
     assert_eq!(init["id"], json!(1));
     assert_eq!(init["result"]["protocolVersion"], "2024-11-05");
-    assert_eq!(init["result"]["serverInfo"]["name"], "openvision");
+    assert_eq!(init["result"]["serverInfo"]["name"], "opense");
     assert!(init["result"]["capabilities"]["tools"].is_object());
 
     // Notification: no response should be emitted.
@@ -1019,7 +1019,7 @@ async fn managed_provider_without_local_models_reports_clear_error() {
             "--no-transcribe",
             "--json",
         ],
-        &[("OPENVISION_HOME", home.path().to_str().unwrap())],
+        &[("OPENSE_HOME", home.path().to_str().unwrap())],
     )
     .await;
     assert_eq!(out.status.code(), Some(1));
@@ -1043,7 +1043,7 @@ async fn managed_provider_without_local_models_reports_clear_error() {
             empty_models.path().to_str().unwrap(),
             "--json",
         ],
-        &[("OPENVISION_HOME", home.path().to_str().unwrap())],
+        &[("OPENSE_HOME", home.path().to_str().unwrap())],
     )
     .await;
     assert_eq!(out.status.code(), Some(1));
@@ -1063,7 +1063,7 @@ async fn doctor_reports_managed_backends_and_model_discovery() {
     let home = TempDir::new().unwrap();
     let out = run_cli(
         &["doctor", "--json"],
-        &[("OPENVISION_HOME", home.path().to_str().unwrap())],
+        &[("OPENSE_HOME", home.path().to_str().unwrap())],
     )
     .await;
     assert!(
@@ -1084,46 +1084,18 @@ async fn doctor_reports_managed_backends_and_model_discovery() {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn sbom_command_emits_embedded_cyclonedx_and_licenses() {
-    let out = run_cli(&["sbom", "--json"], &[]).await;
-    assert!(out.status.success(), "sbom --json failed: {}", String::from_utf8_lossy(&out.stderr));
-    let json = stdout_json(&out);
-    assert_eq!(json["bomFormat"], json!("CycloneDX"));
-    assert_eq!(json["specVersion"], json!("1.5"));
-    assert_eq!(json["metadata"]["component"]["name"], json!("openvision"));
-    let components = json["components"].as_array().expect("components array");
-    assert!(components.len() > 100, "expected dependency components, got {}", components.len());
-    assert!(components.iter().any(|c| c["name"] == json!("rusqlite")));
-
-    let out = run_cli(&["sbom", "--licenses"], &[]).await;
-    assert!(out.status.success(), "sbom --licenses failed: {}", String::from_utf8_lossy(&out.stderr));
-    let text = String::from_utf8_lossy(&out.stdout);
-    assert!(text.contains("# Third-Party Licenses"));
-    assert!(text.contains("| rusqlite |"));
-    assert!(text.contains("| openvision |") == false);
-
-    let out = run_cli(&["sbom"], &[]).await;
-    assert!(out.status.success());
-    let human = String::from_utf8_lossy(&out.stdout);
-    assert!(human.contains("CycloneDX 1.5"));
-
-    let out = run_cli(&["sbom", "--json", "--licenses"], &[]).await;
-    assert_eq!(out.status.code(), Some(2));
-}
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn skill_prints_embedded_agent_guide() {
     let out = run_cli(&["skill"], &[]).await;
     assert!(out.status.success(), "skill failed: {}", String::from_utf8_lossy(&out.stderr));
     let text = String::from_utf8_lossy(&out.stdout);
-    assert!(text.contains("# openvision -- Video Perception CLI for AI Agents"));
+    assert!(text.contains("# opense -- Video Perception CLI for AI Agents"));
     assert!(text.contains("## Quick Reference"));
-    assert!(text.contains("openvision observe"));
+    assert!(text.contains("opense observe"));
 }
 
 #[tokio::test]
 async fn url_download_invokes_external_ytdlp_and_returns_local_path() {
-    use openvision::media::download::{download_url, DownloadOptions};
+    use opense::media::download::{download_url, DownloadOptions};
 
     let dir = TempDir::new().unwrap();
     let target = dir.path().join("clip.mp4");

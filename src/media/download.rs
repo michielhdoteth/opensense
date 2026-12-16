@@ -2,21 +2,21 @@
 //!
 //! The native runtime never downloads media by itself: when a CLI input is an
 //! HTTP(S) URL it invokes `yt-dlp` (an optional external tool, like FFmpeg) to
-//! fetch the source into the OpenVision downloads cache, then processes the
+//! fetch the source into the OpenSense downloads cache, then processes the
 //! resulting local file. URLs are validated against the configured scheme
 //! allowlist before any process is started, and no shell is involved.
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-use crate::core::config::openvision_home;
+use crate::core::config::opense_home;
 use crate::core::error::{OvError, OvResult};
 use crate::media::tool::{resolve_tool, run_with_timeout};
 use crate::memory::fingerprint::content_key;
 
 #[derive(Debug, Clone)]
 pub struct DownloadOptions {
-    /// Override path to the `yt-dlp` executable (`OPENVISION_YTDLP`).
+    /// Override path to the `yt-dlp` executable (`OPENSE_YTDLP`).
     pub ytdlp: Option<String>,
     /// Allowed URL schemes (lowercase).
     pub allowed_schemes: Vec<String>,
@@ -27,7 +27,7 @@ pub struct DownloadOptions {
     /// Browser name to read cookies from (chrome, firefox, edge, safari).
     pub cookies_from_browser: Option<String>,
     pub timeout_ms: u64,
-    /// Override the download cache root (defaults to `$OPENVISION_HOME/downloads`).
+    /// Override the download cache root (defaults to `$OPENSE_HOME/downloads`).
     pub download_dir: Option<PathBuf>,
 }
 
@@ -123,7 +123,7 @@ fn newest_media_file(dir: &Path) -> Option<PathBuf> {
         .max_by_key(|p| std::fs::metadata(p).map(|m| m.len()).unwrap_or(0))
 }
 
-/// Download `url` through `yt-dlp` into the OpenVision downloads cache and
+/// Download `url` through `yt-dlp` into the OpenSense downloads cache and
 /// return the local media path. Re-running the same URL reuses the same
 /// directory and lets `yt-dlp` refresh the file.
 pub async fn download_url(url: &str, opts: &DownloadOptions) -> OvResult<DownloadedMedia> {
@@ -133,7 +133,7 @@ pub async fn download_url(url: &str, opts: &DownloadOptions) -> OvResult<Downloa
     let root = opts
         .download_dir
         .clone()
-        .unwrap_or_else(|| openvision_home().join("downloads"));
+        .unwrap_or_else(|| opense_home().join("downloads"));
     let work_dir = root.join(&key[..16]);
     std::fs::create_dir_all(&work_dir).map_err(|e| OvError::io(e.to_string()))?;
     let template = work_dir.join("source.%(ext)s");

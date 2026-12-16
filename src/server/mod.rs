@@ -1,7 +1,7 @@
 //! Optional localhost inference service.
 //!
 //! Binds to loopback by default. A non-loopback bind is refused unless a
-//! bearer token is configured (`OPENVISION_SERVER_TOKEN` or `--token`), and the
+//! bearer token is configured (`OPENSE_SERVER_TOKEN` or `--token`), and the
 //! service never performs remote URL ingestion, which keeps it out of the way
 //! of SSRF-style abuse. Jobs run in-process with cancellation and a bounded
 //! number of concurrent workers; every job keeps its structured event log.
@@ -192,7 +192,7 @@ fn auth_ok(state: &AppState, headers: &HeaderMap) -> bool {
         return true;
     }
     headers
-        .get("x-openvision-token")
+        .get("x-opense-token")
         .and_then(|v| v.to_str().ok())
         .map(|t| t.trim() == expected)
         .unwrap_or(false)
@@ -307,7 +307,7 @@ async fn health(State(state): State<Arc<AppState>>) -> Response {
     };
     Json(json!({
         "status": "ok",
-        "service": "openvision",
+        "service": "opense",
         "version": crate::VERSION,
         "schema_version": crate::core::events::SCHEMA_VERSION,
         "python_required": false,
@@ -317,8 +317,8 @@ async fn health(State(state): State<Arc<AppState>>) -> Response {
         "remote_ingestion": false,
         "reuse_managed_sidecars": state.managed_pool.is_some(),
         "managed_sidecars": managed_sidecars,
-        "vlm_configured": std::env::var("OPENVISION_VLM_BASE_URL").map(|v| !v.trim().is_empty()).unwrap_or(false),
-        "stt_configured": std::env::var("OPENVISION_STT_URL").map(|v| !v.trim().is_empty()).unwrap_or(false),
+        "vlm_configured": std::env::var("OPENSE_VLM_BASE_URL").map(|v| !v.trim().is_empty()).unwrap_or(false),
+        "stt_configured": std::env::var("OPENSE_STT_URL").map(|v| !v.trim().is_empty()).unwrap_or(false),
     }))
     .into_response()
 }
@@ -678,10 +678,10 @@ pub async fn serve(
         .token
         .clone()
         .filter(|t| !t.trim().is_empty())
-        .or_else(|| std::env::var("OPENVISION_SERVER_TOKEN").ok().filter(|t| !t.trim().is_empty()));
+        .or_else(|| std::env::var("OPENSE_SERVER_TOKEN").ok().filter(|t| !t.trim().is_empty()));
     if !is_loopback(&opts.host) && token.is_none() {
         return Err(OvError::config(format!(
-            "refusing to bind non-loopback host '{}' without a token; pass --token or set OPENVISION_SERVER_TOKEN, or bind 127.0.0.1",
+            "refusing to bind non-loopback host '{}' without a token; pass --token or set OPENSE_SERVER_TOKEN, or bind 127.0.0.1",
             opts.host
         )));
     }
@@ -709,7 +709,7 @@ pub async fn serve(
 pub fn validate_bind(host: &str, token: Option<&str>) -> OvResult<()> {
     if !is_loopback(host) && token.map(|t| t.trim().is_empty()).unwrap_or(true) {
         return Err(OvError::config(format!(
-            "refusing to bind non-loopback host '{host}' without a token; pass --token or set OPENVISION_SERVER_TOKEN"
+            "refusing to bind non-loopback host '{host}' without a token; pass --token or set OPENSE_SERVER_TOKEN"
         )));
     }
     Ok(())

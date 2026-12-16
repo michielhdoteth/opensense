@@ -24,7 +24,7 @@ impl OvError {
         self
     }
 
-    /// Legacy `OpenVisionError.to_dict()` shape.
+    /// Legacy `OpenSenseError.to_dict()` shape.
     pub fn to_dict(&self) -> Value {
         serde_json::json!({
             "error": self.code,

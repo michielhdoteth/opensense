@@ -1,18 +1,18 @@
 [package]
-name = "openvision"
-description = "Rust-native multimodal perception runtime (OpenVision 2.0)"
+name = "opense"
+description = "Local-first multimodal perception runtime for AI agents (OpenSense 2.0)"
 version = "2.0.0"
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/michielhdoteth/openvision"
-default-run = "openvision"
+repository = "https://github.com/michielhdoteth/opense"
+default-run = "opense"
 
 [lib]
-name = "openvision"
+name = "opense"
 path = "src/lib.rs"
 
 [[bin]]
-name = "openvision"
+name = "opense"
 path = "src/main.rs"
 
 [[example]]

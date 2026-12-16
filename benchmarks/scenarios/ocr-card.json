@@ -17,9 +17,9 @@
     "estimated_processing_cost": "low"
   },
   "commands": [
-    "openvision probe benchmarks/fixtures/ocr_card.png --json",
-    "openvision ask benchmarks/fixtures/ocr_card.png \"What exact text is shown in the image?\" --json",
-    "openvision observe benchmarks/fixtures/ocr_card.png --read-text --no-transcribe --json"
+    "opense probe benchmarks/fixtures/ocr_card.png --json",
+    "opense ask benchmarks/fixtures/ocr_card.png \"What exact text is shown in the image?\" --json",
+    "opense observe benchmarks/fixtures/ocr_card.png --read-text --no-transcribe --json"
   ],
   "annotations": {
     "ocr_strings": [

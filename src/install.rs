@@ -1,8 +1,8 @@
 //! Native model installation for the whisper.cpp/GGUF cache.
 //!
-//! `openvision install` manages model files under `$OPENVISION_HOME/models`
-//! (or `$OPENVISION_MODELS_DIR` / an explicit `--model-dir`), which is the
-//! same cache `openvision models` and `local-managed` read. Downloads are
+//! `opense install` manages model files under `$OPENSE_HOME/models`
+//! (or `$OPENSE_MODELS_DIR` / an explicit `--model-dir`), which is the
+//! same cache `opense models` and `local-managed` read. Downloads are
 //! streamed to a `.part` file, size-capped, and atomically renamed only after
 //! a successful transfer.
 
@@ -12,7 +12,7 @@ use std::time::Duration;
 use serde::Serialize;
 use tokio::io::AsyncWriteExt;
 
-use crate::core::config::openvision_home;
+use crate::core::config::opense_home;
 use crate::core::error::{OvError, OvResult};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -81,18 +81,18 @@ pub fn whisper_preset(size: &str) -> OvResult<&'static ModelPreset> {
         })
 }
 
-/// Model cache root: explicit directory, then `OPENVISION_MODELS_DIR`, then
-/// `$OPENVISION_HOME/models`.
+/// Model cache root: explicit directory, then `OPENSE_MODELS_DIR`, then
+/// `$OPENSE_HOME/models`.
 pub fn models_root(override_dir: Option<&Path>) -> PathBuf {
     if let Some(dir) = override_dir {
         return dir.to_path_buf();
     }
-    if let Ok(value) = std::env::var("OPENVISION_MODELS_DIR") {
+    if let Ok(value) = std::env::var("OPENSE_MODELS_DIR") {
         if !value.trim().is_empty() {
             return PathBuf::from(value);
         }
     }
-    openvision_home().join("models")
+    opense_home().join("models")
 }
 
 pub fn destination(preset: &ModelPreset, root: &Path) -> PathBuf {

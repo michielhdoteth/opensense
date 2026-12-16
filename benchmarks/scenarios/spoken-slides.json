@@ -16,10 +16,10 @@
     "estimated_processing_cost": "low"
   },
   "commands": [
-    "openvision observe benchmarks/fixtures/spoken_slides.mp4 --raw-frames --json",
-    "openvision transcribe benchmarks/fixtures/spoken_slides.mp4 --json",
-    "openvision observe benchmarks/fixtures/spoken_slides.mp4 --provider openai-compatible --base-url http://127.0.0.1:8080/v1 --model smolvlm --json",
-    "python -m openvision observe benchmarks/fixtures/spoken_slides.mp4 --json"
+    "opense observe benchmarks/fixtures/spoken_slides.mp4 --raw-frames --json",
+    "opense transcribe benchmarks/fixtures/spoken_slides.mp4 --json",
+    "opense observe benchmarks/fixtures/spoken_slides.mp4 --provider openai-compatible --base-url http://127.0.0.1:8080/v1 --model smolvlm --json",
+    "python -m opense observe benchmarks/fixtures/spoken_slides.mp4 --json"
   ],
   "annotations": {
     "events": [
@@ -54,7 +54,7 @@
         "tolerance_seconds": 0.5
       }
     ],
-    "transcript_reference": "Open Vision local speech test. The red box appears at two seconds. The green box appears at six seconds. A blue box appears at eleven seconds. This recording verifies the transcription pipeline.",
+    "transcript_reference": "OpenSense local speech test. The red box appears at two seconds. The green box appears at six seconds. A blue box appears at eleven seconds. This recording verifies the transcription pipeline.",
     "transcript_normalization": "casefold; map number words two->2, six->6, eleven->11; strip punctuation; collapse whitespace",
     "speech": "locally synthesized English (Microsoft Zira Desktop)"
   },

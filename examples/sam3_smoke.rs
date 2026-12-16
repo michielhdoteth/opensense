@@ -8,8 +8,8 @@
 
 #![cfg(feature = "onnx")]
 
-use openvision::core::error::{OvError, OvResult};
-use openvision::inference::sam3::Sam3Model;
+use opense::core::error::{OvError, OvResult};
+use opense::inference::sam3::Sam3Model;
 
 #[tokio::main]
 async fn main() -> OvResult<()> {

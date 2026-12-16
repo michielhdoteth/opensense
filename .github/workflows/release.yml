@@ -57,9 +57,6 @@ jobs:
       - name: Run native Rust tests
         run: cargo test --locked --all-targets
 
-      - name: Check SBOM and license inventory are current
-        run: cargo run --locked --example generate_sbom -- --check
-
       - name: Build release binary
         run: cargo build --release --locked
 
@@ -68,11 +65,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export OPENVISION_HOME="$RUNNER_TEMP/openvision-home"
-          ./target/release/openvision --version
-          ./target/release/openvision doctor --json > "$RUNNER_TEMP/doctor.json"
-          ./target/release/openvision status --json > "$RUNNER_TEMP/status.json"
-          ./target/release/openvision observe benchmarks/fixtures/static_slide.mp4 --raw-frames --no-transcribe --json --force > "$RUNNER_TEMP/observe.json"
+          export OPENSE_HOME="$RUNNER_TEMP/opense-home"
+          ./target/release/opense --version
+          ./target/release/opense doctor --json > "$RUNNER_TEMP/doctor.json"
+          ./target/release/opense status --json > "$RUNNER_TEMP/status.json"
+          ./target/release/opense observe benchmarks/fixtures/static_slide.mp4 --raw-frames --no-transcribe --json --force > "$RUNNER_TEMP/observe.json"
           grep -q '"schema_version": "2.0"' "$RUNNER_TEMP/doctor.json"
           grep -q '"schema_version": "2.0"' "$RUNNER_TEMP/observe.json"
           grep -q '"summary": "Raw frames extracted: 3 frames from static_slide.mp4"' "$RUNNER_TEMP/observe.json"
@@ -83,14 +80,14 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $env:OPENVISION_HOME = Join-Path $env:RUNNER_TEMP "openvision-home"
-          & .\target\release\openvision.exe --version
-          if ($LASTEXITCODE -ne 0) { throw "openvision --version failed" }
-          $doctor = & .\target\release\openvision.exe doctor --json | ConvertFrom-Json
+          $env:OPENSE_HOME = Join-Path $env:RUNNER_TEMP "opense-home"
+          & .\target\release\opense.exe --version
+          if ($LASTEXITCODE -ne 0) { throw "opense --version failed" }
+          $doctor = & .\target\release\opense.exe doctor --json | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or $doctor.schema_version -ne "2.0") { throw "doctor smoke failed" }
-          $status = & .\target\release\openvision.exe status --json | ConvertFrom-Json
+          $status = & .\target\release\opense.exe status --json | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or $null -eq $status.providers) { throw "status smoke failed" }
-          $obs = & .\target\release\openvision.exe observe benchmarks\fixtures\static_slide.mp4 --raw-frames --no-transcribe --json --force | ConvertFrom-Json
+          $obs = & .\target\release\opense.exe observe benchmarks\fixtures\static_slide.mp4 --raw-frames --no-transcribe --json --force | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or $obs.schema_version -ne "2.0") { throw "observe smoke failed" }
           if ($obs.summary -ne "Raw frames extracted: 3 frames from static_slide.mp4") { throw "unexpected observe summary: $($obs.summary)" }
 
@@ -100,16 +97,16 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)
-          NAME="openvision-${VERSION}-${{ matrix.target }}"
+          NAME="opense-${VERSION}-${{ matrix.target }}"
           mkdir -p "dist-native/$NAME"
-          cp target/release/openvision "dist-native/$NAME/"
-          cp README.md LICENSE docs/sbom.cdx.json docs/third-party-licenses.md "dist-native/$NAME/"
+          cp target/release/opense "dist-native/$NAME/"
+          cp README.md LICENSE "dist-native/$NAME/"
           (
             cd "dist-native/$NAME"
             if command -v sha256sum >/dev/null 2>&1; then
-              sha256sum openvision > SHA256SUMS.txt
+              sha256sum opense > SHA256SUMS.txt
             else
-              shasum -a 256 openvision > SHA256SUMS.txt
+              shasum -a 256 opense > SHA256SUMS.txt
             fi
           )
           tar -czf "dist-native/${NAME}.tar.gz" -C dist-native "$NAME"
@@ -122,13 +119,13 @@ jobs:
           $ErrorActionPreference = "Stop"
           $match = Select-String -Path Cargo.toml -Pattern '^version = "(.+)"$' | Select-Object -First 1
           $version = $match.Matches[0].Groups[1].Value
-          $name = "openvision-$version-${{ matrix.target }}"
+          $name = "opense-$version-${{ matrix.target }}"
           $stage = Join-Path "dist-native" $name
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item target\release\openvision.exe $stage
-          Copy-Item README.md,LICENSE,docs\sbom.cdx.json,docs\third-party-licenses.md $stage
-          $hash = (Get-FileHash (Join-Path $stage "openvision.exe") -Algorithm SHA256).Hash.ToLower()
-          "$hash  openvision.exe" | Set-Content -Encoding ASCII (Join-Path $stage "SHA256SUMS.txt")
+          Copy-Item target\release\opense.exe $stage
+          Copy-Item README.md,LICENSE $stage
+          $hash = (Get-FileHash (Join-Path $stage "opense.exe") -Algorithm SHA256).Hash.ToLower()
+          "$hash  opense.exe" | Set-Content -Encoding ASCII (Join-Path $stage "SHA256SUMS.txt")
           Compress-Archive -Path $stage -DestinationPath "dist-native\$name.zip"
           Get-Item "dist-native\$name.zip" | Select-Object FullName,Length
 
@@ -165,5 +162,5 @@ jobs:
           if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release create "$GITHUB_REF_NAME" --generate-notes --title "$GITHUB_REF_NAME"
           fi
-          gh release upload "$GITHUB_REF_NAME" dist-native/* docs/sbom.cdx.json docs/third-party-licenses.md --clobber
+          gh release upload "$GITHUB_REF_NAME" dist-native/* --clobber
 

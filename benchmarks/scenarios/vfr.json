@@ -17,9 +17,9 @@
     "estimated_processing_cost": "low"
   },
   "commands": [
-    "openvision probe benchmarks/fixtures/vfr_capture.mp4 --json",
-    "openvision observe benchmarks/fixtures/vfr_capture.mp4 --raw-frames --no-transcribe --json",
-    "openvision benchmark --scenario vfr --mode balanced --repeats 5 --json"
+    "opense probe benchmarks/fixtures/vfr_capture.mp4 --json",
+    "opense observe benchmarks/fixtures/vfr_capture.mp4 --raw-frames --no-transcribe --json",
+    "opense benchmark --scenario vfr --mode balanced --repeats 5 --json"
   ],
   "annotations": {
     "events": [

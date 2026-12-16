@@ -1,5 +1,5 @@
 //! SQLite/FTS5 audiovisual memory, schema-compatible with the legacy
-//! `openvision.core.video_memory.VideoMemoryStore`.
+//! `opense.core.video_memory.VideoMemoryStore`.
 //!
 //! The Rust runtime reads and writes the same `video_memory_nodes`,
 //! `video_memory_fts` and `video_agent_notes` tables using the same

@@ -42,12 +42,12 @@ impl OpenAiCompatBackend {
             .connect_timeout(Duration::from_secs(5))
             .build()
             .map_err(|e| OvError::backend_error(format!("Failed to build HTTP client: {e}")))?;
-        let timeout_ms = std::env::var("OPENVISION_VLM_TIMEOUT_MS")
+        let timeout_ms = std::env::var("OPENSE_VLM_TIMEOUT_MS")
             .ok()
             .and_then(|v| v.parse().ok())
             .unwrap_or(120_000);
-        let retries = std::env::var("OPENVISION_VLM_RETRIES").ok().and_then(|v| v.parse().ok()).unwrap_or(1);
-        let cost = std::env::var("OPENVISION_VLM_COST_PER_1K_USD").ok().and_then(|v| v.parse().ok());
+        let retries = std::env::var("OPENSE_VLM_RETRIES").ok().and_then(|v| v.parse().ok()).unwrap_or(1);
+        let cost = std::env::var("OPENSE_VLM_COST_PER_1K_USD").ok().and_then(|v| v.parse().ok());
         Ok(OpenAiCompatBackend {
             base_url: base,
             model,
@@ -87,7 +87,7 @@ impl OpenAiCompatBackend {
                 (body, model)
             }
             InferenceInput::TranscribeAudio { .. } => {
-                return Err(OvError::not_supported("OpenAI-compatible backend in VLM mode cannot transcribe audio; configure OPENVISION_STT_URL"));
+                return Err(OvError::not_supported("OpenAI-compatible backend in VLM mode cannot transcribe audio; configure OPENSE_STT_URL"));
             }
         };
 

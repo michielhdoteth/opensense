@@ -1,18 +1,18 @@
-# OpenVision 2.0 Runtime Architecture
+# OpenSense 2.0 Runtime Architecture
 
 This document describes the native Rust runtime implemented in the single
-`openvision` crate (`Cargo.toml` at the repository root).
+`opense` crate (`Cargo.toml` at the repository root).
 
 ## Goals and non-goals
 
-- One binary (`openvision`) provides the native CLI and localhost HTTP service.
+- One binary (`opense`) provides the native CLI and localhost HTTP service.
 - FFmpeg/ffprobe are external media tools; the runtime shells out to them for
   probing and CPU decode. No media library is linked into the binary.
 - Model inference stays behind a backend trait. The runtime ships remote/HTTP
   adapters (`openai-compatible`, `whisper.cpp`-compatible and OpenAI-style
   transcription) plus a `raw` raw-frames backend. Local HTTP servers were
   validated with real SmolVLM-500M, Parakeet and whisper.cpp runs on Windows;
-  no in-process model runtime is included. See `docs/compatibility-matrix.md`.
+  in-process ONNX inference is available behind the `onnx` feature.
 - No paid service or cloud dependency is required. Endpoints are configured by
   the user through environment variables or CLI flags.
 
@@ -30,7 +30,6 @@ src/
   memory/      fingerprinting, artifact cache, SQLite + FTS5 video memory
   models.rs    read-only local model cache discovery (GGUF + whisper.cpp)
   sidecar.rs   managed local llama-server / whisper-server lifecycle + serve pool
-  sbom.rs      deterministic CycloneDX SBOM + license inventory generator
   diarization.rs  native speaker diarization via sherpa-onnx (--features diarize)
   grounding.rs    LocateAnything-compatible grounding worker client
   runtime/     observe, ask, transcribe, benchmark pipelines
@@ -45,10 +44,9 @@ src/
 | `perception` | Decode downscaled frames incrementally, compute cheap features (luma histogram, grayscale thumbnail difference), novelty scores, and select frames with coverage anchors and a bounded max-frame budget. Modes: `balanced`, `fast`, `accurate`, `transcript`. |
 | `inference` | `InferenceBackend` trait (`capabilities`, `estimate_resources`, `health`, `load`, `submit`, `unload`) with capability metadata, model specs and typed inputs. `Scheduler` bounds concurrent model work using a semaphore and memory admission estimate, with cancellation tokens. |
 | `backends` | `raw` returns frame evidence without a model; `openai_compatible` sends base64 data-URL images to `/chat/completions`; `whisper_server` supports whisper.cpp `/inference` and OpenAI `/v1/audio/transcriptions` (multipart). |
-| `memory` | SQLite database at `$OPENVISION_HOME/runs/runs.db` using the legacy schema and FTS5 index; builds hierarchical root / 5-minute section / 30-second chunk nodes from visual observations, transcript segments and notes; `search`, `outline`, `ask`, `note`. |
-| `models` | Read-only discovery of local model caches (`openvision models`): scans OpenVision, LM Studio, llama.cpp, whisper.cpp and Hugging Face locations plus `OPENVISION_MODEL_DIRS`/explicit roots, parses GGUF metadata, pairs VLM weights with `mmproj`/clip projectors in the same directory, and reports paths without copying or launching files. |
+| `memory` | SQLite database at `$OPENSE_HOME/runs/runs.db` using the legacy schema and FTS5 index; builds hierarchical root / 5-minute section / 30-second chunk nodes from visual observations, transcript segments and notes; `search`, `outline`, `ask`, `note`. |
+| `models` | Read-only discovery of local model caches (`opense models`): scans OpenSense, LM Studio, llama.cpp, whisper.cpp and Hugging Face locations plus `OPENSE_MODEL_DIRS`/explicit roots, parses GGUF metadata, pairs VLM weights with `mmproj`/clip projectors in the same directory, and reports paths without copying or launching files. |
 | `sidecar` | Managed local sidecar lifecycle for `local-managed` providers: selects a discovered VLM (weights + projector) or whisper model, resolves the server binary from env/PATH, allocates a free loopback port, launches `llama-server`/`whisper-server` with loopback-only arguments and captured stderr, polls `/health`, injects the transient endpoint into the run config, and kills the child on drop, shutdown, error or cancellation. Discovery/fingerprinting stays read-only for stable cache keys. |
-| `sbom` | Deterministic CycloneDX 1.5 SBOM and Markdown third-party license inventory generation from `cargo metadata --locked` and `Cargo.lock` checksums; embedded in the binary via `include_str!` and exposed by `openvision sbom`. No timestamps or host data, so committed files can be drift-checked in CI. |
 | `runtime` | `observe` orchestrates probe, sampling, optional VLM and overlapping STT stages, caches results by fingerprint+options+backend, emits result/summary/done. `ask_video` and `ask_memory` answer with evidence frames verified by a VLM when configured. `benchmark_fixture` measures probe and decode/select stages separately. |
 | `server` | Localhost-only HTTP service (`/health`, `/v1/jobs`, `/v1/jobs/{id}`, `/v1/jobs/{id}/events`, `/v1/jobs/{id}/cancel`). Refuses non-loopback binds without a bearer token; rejects URL sources (`remote_ingestion: false`); bounded active jobs and total jobs. |
 | `cli` | Legacy-compatible command names and flags; JSON/JSONL shapes; exit codes (0 success, 1 runtime error, 2 CLI usage/conflict). |
@@ -101,8 +99,7 @@ in-process llama.cpp/ONNX adapter is not included; `doctor` labels the GPU as
 not execute CUDA kernels. The HTTP adapters were validated against a real local
 `llama-server` serving SmolVLM-500M-Instruct-Q8_0 (with CUDA offload), a real
 `whisper-server.exe` b5907 serving `ggml-base.en-q5_1.bin` on CPU, and a
-local HTTP harness serving Parakeet TDT 0.6B v3 INT8; see
-`docs/compatibility-matrix.md`. This lets users plug any compatible local
+local HTTP harness serving Parakeet TDT 0.6B v3 INT8. This lets users plug any compatible local
 server (llama.cpp server, vLLM, whisper.cpp server, faster-whisper server). No
 backend is invoked unless configured.
 
@@ -147,7 +144,7 @@ multi-tenant deployment is claimed.
 
 ### ADR-009: Stdio MCP adapter over the public interfaces
 
-`src/mcp.rs` implements `openvision mcp` as a newline-delimited JSON-RPC 2.0
+`src/mcp.rs` implements `opense mcp` as a newline-delimited JSON-RPC 2.0
 server (MCP protocol `2024-11-05`) on stdio. `probe`, `observe`, `transcribe`,
 `ask`, memory search/ask, `inspect_interval` and `models` spawn the same
 executable's CLI with `--json` and return its output as text content;
@@ -175,7 +172,7 @@ entry/string/array limits, skips tokenizer arrays without loading the model,
 and pairs each non-projector GGUF in a directory with a `mmproj`/clip
 projector in the same directory when present. Paths and detected metadata
 (for example size, architecture, quantization, context length and license) are
-reported as JSON by `openvision models` (and used in-process by
+reported as JSON by `opense models` (and used in-process by
 `src/sidecar.rs` for model selection); no model is modified and discovery
 itself launches nothing. Managed execution layers on top of this registry
 while keeping the existing HTTP adapters unchanged.
@@ -196,26 +193,12 @@ and `transcribe` start sidecars at most once per run (guarded by a config flag
 so nested calls such as `ask_video -> observe` do not double-start). Failures
 (missing model, missing projector, missing binary, early exit, readiness
 timeout) are structured `BACKEND_UNAVAILABLE`/`BACKEND_TIMEOUT` errors with no
-silent fallback to remote endpoints. Persistent model residency and
-in-process runtimes remain out of scope.
+silent fallback to remote endpoints. Persistent model residency remains out of
+scope.
 
-### ADR-012: Deterministic embedded SBOM and license inventory
+### ADR-012: Server-scoped managed sidecar pool
 
-`src/sbom.rs` and `examples/generate_sbom.rs` generate `docs/sbom.cdx.json`
-(CycloneDX 1.5) and `docs/third-party-licenses.md` from `cargo metadata
---locked` plus `Cargo.lock` SHA-256 checksums. The serial number is derived
-from the sorted component list and no timestamp or host-specific data is
-emitted, so regenerating on another machine produces identical files and
-`generate_sbom --check` can fail CI on drift. The generated files are embedded
-with `include_str!` for `openvision sbom --json/--licenses` and copied into
-native release archives; the release-assets job also attaches them on tagged
-releases. External tools (FFmpeg, llama.cpp/whisper.cpp servers) and model
-weights are not redistributed and therefore intentionally excluded from the
-inventory.
-
-### ADR-013: Server-scoped managed sidecar pool
-
-`openvision serve` keeps a `ManagedSidecarPool` in the axum application state
+`opense serve` keeps a `ManagedSidecarPool` in the axum application state
 instead of starting and stopping `local-managed` children for every job. The
 pool is keyed by modality, selected model id/path, projector, device and CPU
 thread count; a job that matches a healthy child reuses its loopback endpoint,

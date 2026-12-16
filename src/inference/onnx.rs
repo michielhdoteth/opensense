@@ -96,7 +96,7 @@ impl OnnxBackend {
     async fn environment(&self) -> OvResult<Environment> {
         self.environment
             .get_or_try_init(|| async {
-                init().with_name("openvision").build()
+                init().with_name("opense").build()
             })
             .await
             .map(Clone::clone)

@@ -51,7 +51,7 @@ pub fn resolve_vlm(cfg: &RuntimeConfig) -> OvResult<Arc<dyn InferenceBackend>> {
 fn resolve_base_url(provider: &str, cfg: &RuntimeConfig) -> OvResult<String> {
     resolve_base_url_optional(provider, cfg).ok_or_else(|| {
         OvError::backend_unavailable(format!(
-            "Provider '{provider}' requires a base URL. Pass --base-url or set OPENVISION_VLM_BASE_URL."
+            "Provider '{provider}' requires a base URL. Pass --base-url or set OPENSE_VLM_BASE_URL."
         ))
     })
 }
@@ -63,12 +63,12 @@ fn resolve_base_url_optional(provider: &str, cfg: &RuntimeConfig) -> Option<Stri
         }
     }
     let env_keys: &[&str] = match provider {
-        "lmstudio" => &["LMSTUDIO_BASE_URL", "OPENVISION_VLM_BASE_URL"],
-        "llamacpp" | "llama.cpp" => &["LLAMACPP_BASE_URL", "OPENVISION_VLM_BASE_URL"],
-        "openai" => &["OPENAI_BASE_URL", "OPENVISION_VLM_BASE_URL"],
+        "lmstudio" => &["LMSTUDIO_BASE_URL", "OPENSE_VLM_BASE_URL"],
+        "llamacpp" | "llama.cpp" => &["LLAMACPP_BASE_URL", "OPENSE_VLM_BASE_URL"],
+        "openai" => &["OPENAI_BASE_URL", "OPENSE_VLM_BASE_URL"],
         "local-managed" | "local_managed" | "managed" | "sidecar" => &[],
-        "openai-compatible" | "openai_compatible" | "vllm" | "localai" | "auto" => &["OPENVISION_VLM_BASE_URL"],
-        _ => &["OPENVISION_VLM_BASE_URL"],
+        "openai-compatible" | "openai_compatible" | "vllm" | "localai" | "auto" => &["OPENSE_VLM_BASE_URL"],
+        _ => &["OPENSE_VLM_BASE_URL"],
     };
     for k in env_keys {
         if let Ok(v) = std::env::var(k) {
@@ -82,8 +82,8 @@ fn resolve_base_url_optional(provider: &str, cfg: &RuntimeConfig) -> Option<Stri
 
 fn vlm_api_key(provider: &str) -> Option<String> {
     let keys: &[&str] = match provider {
-        "openai" => &["OPENVISION_VLM_API_KEY", "OPENAI_API_KEY"],
-        _ => &["OPENVISION_VLM_API_KEY"],
+        "openai" => &["OPENSE_VLM_API_KEY", "OPENAI_API_KEY"],
+        _ => &["OPENSE_VLM_API_KEY"],
     };
     for k in keys {
         if let Ok(v) = std::env::var(k) {
@@ -104,7 +104,7 @@ pub fn resolve_stt(cfg: &RuntimeConfig) -> Option<Arc<dyn InferenceBackend>> {
     let url = cfg
         .stt_url
         .clone()
-        .or_else(|| std::env::var("OPENVISION_STT_URL").ok())
+        .or_else(|| std::env::var("OPENSE_STT_URL").ok())
         .filter(|v| !v.trim().is_empty())?;
     match WhisperServerBackend::new(url) {
         Ok(b) => Some(Arc::new(b)),

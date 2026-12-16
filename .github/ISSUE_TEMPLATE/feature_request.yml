@@ -14,7 +14,7 @@ body:
     id: problem
     attributes:
       label: What Problem Does This Solve?
-      description: Focus on the problem, not the solution. What are you trying to do that Open Vision can't currently handle?
+      description: Focus on the problem, not the solution. What are you trying to do that OpenSense can't currently handle?
       placeholder: |
         When processing a 2-hour video, I have no way to get just the frames where the speaker changes. I end up processing the entire video and filtering manually.
     validations:

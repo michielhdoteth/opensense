@@ -168,7 +168,7 @@ pub struct RuntimeConfig {
     /// STT provider name: `auto` or `local-managed`.
     #[serde(default = "default_stt_provider")]
     pub stt_provider: String,
-    /// Resolved STT endpoint (managed sidecar or `OPENVISION_STT_URL`).
+    /// Resolved STT endpoint (managed sidecar or `OPENSE_STT_URL`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stt_url: Option<String>,
     /// Optional STT model selector (for managed sidecars, a local model id or path).
@@ -220,7 +220,7 @@ pub struct RuntimeConfig {
 
 impl Default for RuntimeConfig {
     fn default() -> Self {
-        let home = openvision_home();
+        let home = opense_home();
         RuntimeConfig {
             sampling: SamplingConfig::default(),
             budgets: BudgetConfig::default(),
@@ -265,9 +265,9 @@ impl Default for RuntimeConfig {
     }
 }
 
-/// `OPENVISION_HOME` (or legacy `OPHANIM_HOME`), else `~/.openvision`.
-pub fn openvision_home() -> PathBuf {
-    if let Ok(h) = std::env::var("OPENVISION_HOME") {
+/// `OPENSE_HOME` (or legacy `OPHANIM_HOME`), else `~/.opense`.
+pub fn opense_home() -> PathBuf {
+    if let Ok(h) = std::env::var("OPENSE_HOME") {
         if !h.trim().is_empty() {
             return PathBuf::from(h);
         }
@@ -277,7 +277,7 @@ pub fn openvision_home() -> PathBuf {
             return PathBuf::from(h);
         }
     }
-    home_dir().join(".openvision")
+    home_dir().join(".opense")
 }
 
 fn home_dir() -> PathBuf {
@@ -297,7 +297,7 @@ fn home_dir() -> PathBuf {
 impl RuntimeConfig {
     /// Apply environment overrides for the data home and backend endpoints.
     pub fn with_env(mut self) -> Self {
-        let home = openvision_home();
+        let home = opense_home();
         if self.cache_dir == RuntimeConfig::default().cache_dir {
             self.cache_dir = home.join("runs");
         }
@@ -305,28 +305,28 @@ impl RuntimeConfig {
             self.memory_db = home.join("runs").join("runs.db");
         }
         if self.base_url.is_none() {
-            if let Ok(u) = std::env::var("OPENVISION_VLM_BASE_URL") {
+            if let Ok(u) = std::env::var("OPENSE_VLM_BASE_URL") {
                 if !u.trim().is_empty() {
                     self.base_url = Some(u);
                 }
             }
         }
         if self.model.is_none() {
-            if let Ok(m) = std::env::var("OPENVISION_VLM_MODEL") {
+            if let Ok(m) = std::env::var("OPENSE_VLM_MODEL") {
                 if !m.trim().is_empty() {
                     self.model = Some(m);
                 }
             }
         }
         if self.stt_provider.trim().eq_ignore_ascii_case("auto") {
-            if let Ok(p) = std::env::var("OPENVISION_STT_PROVIDER") {
+            if let Ok(p) = std::env::var("OPENSE_STT_PROVIDER") {
                 if !p.trim().is_empty() {
                     self.stt_provider = p;
                 }
             }
         }
         if self.stt_model.is_none() {
-            if let Ok(m) = std::env::var("OPENVISION_STT_MODEL") {
+            if let Ok(m) = std::env::var("OPENSE_STT_MODEL") {
                 if !m.trim().is_empty() {
                     self.stt_model = Some(m);
                 }
@@ -375,7 +375,7 @@ impl RuntimeConfig {
     pub fn stt_model_name(&self) -> String {
         self.stt_model
             .clone()
-            .or_else(|| std::env::var("OPENVISION_STT_MODEL").ok().filter(|v| !v.trim().is_empty()))
+            .or_else(|| std::env::var("OPENSE_STT_MODEL").ok().filter(|v| !v.trim().is_empty()))
             .unwrap_or_else(|| "whisper-1".to_string())
     }
 

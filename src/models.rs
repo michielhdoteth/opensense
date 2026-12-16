@@ -1,7 +1,7 @@
 //! Local model cache discovery.
 //!
 //! Finds GGUF VLM/LLM weights, paired multimodal projectors and whisper.cpp
-//! GGML models that already exist on disk in OpenVision, LM Studio, llama.cpp,
+//! GGML models that already exist on disk in OpenSense, LM Studio, llama.cpp,
 //! Hugging Face and user-provided directories. Files are referenced in place;
 //! nothing is downloaded, copied, moved or modified.
 
@@ -13,7 +13,7 @@ use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 
-use crate::core::config::openvision_home;
+use crate::core::config::opense_home;
 use crate::core::events::SCHEMA_VERSION;
 
 const MAX_METADATA_ENTRIES: usize = 512;
@@ -135,16 +135,16 @@ fn default_roots() -> Vec<ModelRoot> {
     let mut roots = Vec::new();
     let mut seen = HashSet::new();
 
-    if let Some(dirs) = env_path("OPENVISION_MODEL_DIRS") {
+    if let Some(dirs) = env_path("OPENSE_MODEL_DIRS") {
         for p in env::split_paths(&dirs) {
             if !p.as_os_str().is_empty() {
-                push_root(&mut roots, &mut seen, p, "OPENVISION_MODEL_DIRS");
+                push_root(&mut roots, &mut seen, p, "OPENSE_MODEL_DIRS");
             }
         }
     }
 
-    let home = openvision_home();
-    push_root(&mut roots, &mut seen, home.join("models"), "openvision_models");
+    let home = opense_home();
+    push_root(&mut roots, &mut seen, home.join("models"), "opense_models");
 
     let candidate_roots: Vec<(PathBuf, &'static str)> = {
         let mut v = Vec::new();
@@ -724,8 +724,8 @@ pub fn discover_models_in_roots(roots: &[ModelRoot]) -> ModelDiscoveryReport {
     }
 }
 
-/// Discover models using OpenVision, LM Studio, llama.cpp, whisper.cpp and
-/// Hugging Face cache locations plus `OPENVISION_MODEL_DIRS`. When `dirs` is
+/// Discover models using OpenSense, LM Studio, llama.cpp, whisper.cpp and
+/// Hugging Face cache locations plus `OPENSE_MODEL_DIRS`. When `dirs` is
 /// non-empty, only those directories are scanned.
 pub fn discover_models(dirs: &[PathBuf]) -> ModelDiscoveryReport {
     let roots = if dirs.is_empty() {

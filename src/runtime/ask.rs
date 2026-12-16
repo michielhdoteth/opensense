@@ -40,7 +40,7 @@ pub struct AskResult {
     pub tokens: Option<TokenUsage>,
 }
 
-/// Evidence item emitted by legacy `openvision ask VIDEO QUESTION --json`.
+/// Evidence item emitted by legacy `opense ask VIDEO QUESTION --json`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VideoAskEvidence {
     pub timestamp: String,
@@ -49,7 +49,7 @@ pub struct VideoAskEvidence {
     pub confidence: Confidence,
 }
 
-/// Legacy `openvision ask VIDEO QUESTION --json` result shape.
+/// Legacy `opense ask VIDEO QUESTION --json` result shape.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct VideoAskResult {
     pub answer: String,
@@ -83,7 +83,7 @@ pub async fn ask_memory(
     if hits.is_empty() {
         return Ok(AskResult {
             answer: "No matching indexed evidence. Build richer coverage with \
-                     `openvision observe VIDEO --memory --max-frames N`."
+                     `opense observe VIDEO --memory --max-frames N`."
                 .to_string(),
             evidence: vec![],
             confidence: Confidence::Low,
@@ -101,7 +101,7 @@ pub async fn ask_memory(
     };
     if is_raw(&backend) {
         return Ok(low_no_vlm(
-            "no VLM endpoint configured (pass --base-url/--provider or set OPENVISION_VLM_BASE_URL)",
+            "no VLM endpoint configured (pass --base-url/--provider or set OPENSE_VLM_BASE_URL)",
         ));
     }
     let health = backend.health().await;

@@ -952,7 +952,7 @@ async fn observe_core(
             })
             .collect();
         let html = crate::media::viewer::render_viewer(
-            "OpenVision Viewer",
+            "OpenSense Viewer",
             &summary,
             &viewer_frames,
             &transcript,
@@ -1222,7 +1222,7 @@ async fn run_stt(
     }
     let Some(backend) = resolve_stt(cfg) else {
         return empty(StageReport::skipped(
-            "no STT endpoint configured (set OPENVISION_STT_URL to a whisper.cpp-compatible server)",
+            "no STT endpoint configured (set OPENSE_STT_URL to a whisper.cpp-compatible server)",
         ));
     };
     let started = Instant::now();
@@ -1332,7 +1332,7 @@ Quote it exactly under a 'Visible text:' label, preserve line breaks where usefu
 and mark uncertain characters as [unclear]. Do not guess obscured or unreadable text.";
 
 /// Parse the `Visible text:` section emitted under `--read-text`, mirroring
-/// legacy `_visible_text_lines` in `openvision/cli/commands/observe.py`.
+/// legacy `_visible_text_lines` in `opense/cli/commands/observe.py`.
 pub fn visible_text_lines(description: &str) -> Vec<String> {
     let lines: Vec<&str> = description.lines().collect();
     let mut found: Option<(usize, String)> = None;

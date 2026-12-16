@@ -1,4 +1,4 @@
-//! Shared contracts for the OpenVision 2.0 runtime.
+//! Shared contracts for the OpenSense 2.0 runtime.
 //!
 //! This crate has no I/O of its own beyond capability probing. It defines the
 //! data shapes that cross crate and process boundaries: probe results, evidence

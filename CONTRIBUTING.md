@@ -1,12 +1,12 @@
-# Contributing to Open Vision
+# Contributing to OpenSense
 
-Thanks for your interest in contributing. Open Vision is a local CLI tool that gives AI agents visual perception. Contributions are welcome.
+Thanks for your interest in contributing. OpenSense is a local CLI tool that gives AI agents visual perception. Contributions are welcome.
 
 ## Getting Started
 
 ```bash
-git clone https://github.com/michielhdoteth/openvision.git
-cd openvision
+git clone https://github.com/michielhdoteth/opense.git
+cd opense
 cargo test --locked --all-targets
 cargo build --release --locked
 ```
@@ -17,9 +17,9 @@ You need Rust stable, ffmpeg, and optionally a GPU for VLM inference.
 
 ### Good first issues
 
-- [Bug reports](https://github.com/michielhdoteth/openvision/issues?q=is%3Aissue+is%3Aopen+label%3Abug) -- something broken
-- [Documentation](https://github.com/michielhdoteth/openvision/issues?q=is%3Aissue+is%3Aopen+label%3Adocs) -- missing or unclear docs
-- [Good first issue](https://github.com/michielhdoteth/openvision/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) -- beginner-friendly
+- [Bug reports](https://github.com/michielhdoteth/opense/issues?q=is%3Aissue+is%3Aopen+label%3Abug) -- something broken
+- [Documentation](https://github.com/michielhdoteth/opense/issues?q=is%3Aissue+is%3Aopen+label%3Adocs) -- missing or unclear docs
+- [Good first issue](https://github.com/michielhdoteth/opense/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22) -- beginner-friendly
 
 ### Harder to review
 
@@ -87,4 +87,4 @@ cargo test --locked --test rust_runtime      # Integration tests only
 
 ## Security
 
-If you discover a security vulnerability, do not open a public issue. Report it privately through GitHub security advisories: https://github.com/michielhdoteth/openvision/security/advisories/new
+If you discover a security vulnerability, do not open a public issue. Report it privately through GitHub security advisories: https://github.com/michielhdoteth/opense/security/advisories/new

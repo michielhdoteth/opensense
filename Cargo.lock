@@ -1673,6 +1673,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "opense"
+version = "2.0.0"
+dependencies = [
+ "async-trait",
+ "axum",
+ "base64 0.22.1",
+ "bytes",
+ "chrono",
+ "clap",
+ "hex",
+ "image",
+ "ort",
+ "reqwest",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "sherpa-onnx",
+ "tempfile",
+ "tokenizers",
+ "tokio",
+ "tokio-util",
+ "uuid",
+ "which",
+ "windows-sys 0.60.2",
+]
+
+[[package]]
 name = "openssl"
 version = "0.10.82"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1713,34 +1741,6 @@ dependencies = [
  "libc",
  "pkg-config",
  "vcpkg",
-]
-
-[[package]]
-name = "openvision"
-version = "2.0.0"
-dependencies = [
- "async-trait",
- "axum",
- "base64 0.22.1",
- "bytes",
- "chrono",
- "clap",
- "hex",
- "image",
- "ort",
- "reqwest",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2 0.10.9",
- "sherpa-onnx",
- "tempfile",
- "tokenizers",
- "tokio",
- "tokio-util",
- "uuid",
- "which",
- "windows-sys 0.60.2",
 ]
 
 [[package]]

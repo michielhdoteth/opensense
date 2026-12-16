@@ -1,9 +1,9 @@
 //! Stdio Model Context Protocol (MCP) adapter.
 //!
-//! `openvision mcp` speaks newline-delimited JSON-RPC 2.0 on stdin/stdout and
-//! exposes OpenVision's public CLI and localhost service as agent tools. It is
+//! `opense mcp` speaks newline-delimited JSON-RPC 2.0 on stdin/stdout and
+//! exposes OpenSense's public CLI and localhost service as agent tools. It is
 //! a thin adapter: analysis and model discovery run through the existing
-//! `openvision` binary (or the localhost HTTP API for job
+//! `opense` binary (or the localhost HTTP API for job
 //! status/cancellation), so the core is not coupled to any agent framework.
 //! Stdout carries protocol messages only; diagnostics belong on stderr.
 
@@ -148,7 +148,7 @@ fn tool_defs() -> Vec<Value> {
         }),
         json!({
             "name": "models",
-            "description": "List local model files (GGUF LLMs/VLMs with paired mmproj projectors, and whisper.cpp ggml models) discovered read-only in OpenVision, LM Studio, llama.cpp, whisper.cpp and Hugging Face caches. Optional directories override the default cache roots. No files are downloaded, copied or launched.",
+            "description": "List local model files (GGUF LLMs/VLMs with paired mmproj projectors, and whisper.cpp ggml models) discovered read-only in OpenSense, LM Studio, llama.cpp, whisper.cpp and Hugging Face caches. Optional directories override the default cache roots. No files are downloaded, copied or launched.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -164,7 +164,7 @@ fn tool_defs() -> Vec<Value> {
         }),
         json!({
             "name": "job_status",
-            "description": "Fetch status and events for a job from a running localhost `openvision serve` instance.",
+            "description": "Fetch status and events for a job from a running localhost `opense serve` instance.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -178,7 +178,7 @@ fn tool_defs() -> Vec<Value> {
         }),
         json!({
             "name": "job_cancel",
-            "description": "Request cancellation of a job on a running localhost `openvision serve` instance.",
+            "description": "Request cancellation of a job on a running localhost `opense serve` instance.",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -364,7 +364,7 @@ impl Runner {
         let output = cmd
             .output()
             .await
-            .map_err(|e| format!("failed to run openvision CLI: {e}"))?;
+            .map_err(|e| format!("failed to run opense CLI: {e}"))?;
         let stdout = String::from_utf8_lossy(&output.stdout).trim().to_string();
         let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
         if !output.status.success() {
@@ -376,12 +376,12 @@ impl Runner {
                 (true, true) => "no output".to_string(),
             };
             return Err(format!(
-                "openvision {} failed (exit {code}): {detail}",
+                "opense {} failed (exit {code}): {detail}",
                 args.first().map(|s| s.as_str()).unwrap_or("command")
             ));
         }
         if stdout.is_empty() {
-            return Err("openvision CLI returned an empty response".to_string());
+            return Err("opense CLI returned an empty response".to_string());
         }
         Ok(stdout)
     }
@@ -470,8 +470,8 @@ async fn handle_request(runner: &Runner, request: &Value) -> Option<Value> {
             let result = json!({
                 "protocolVersion": PROTOCOL_VERSION,
                 "capabilities": {"tools": {}},
-                "serverInfo": {"name": "openvision", "version": VERSION},
-                "instructions": "OpenVision local multimodal perception. Use observe with raw_frames=true for vision-capable agents, or observe/ask/transcribe with a configured local VLM/STT endpoint. Memory tools query the shared local timeline database."
+                "serverInfo": {"name": "opense", "version": VERSION},
+                "instructions": "OpenSense local multimodal perception. Use observe with raw_frames=true for vision-capable agents, or observe/ask/transcribe with a configured local VLM/STT endpoint. Memory tools query the shared local timeline database."
             });
             Some(json!({"jsonrpc": "2.0", "id": id, "result": result}))
         }

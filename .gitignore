@@ -26,10 +26,10 @@ env/
 *~
 .opencode/
 
-# Open Vision runtime (root-level data only; keep src/media and src/memory tracked)
+# OpenSense runtime (root-level data only; keep src/media and src/memory tracked)
 /runs/
 /memory/
-openvision_test_output.json
+opense_test_output.json
 .firecrawl/
 
 # Model files (downloaded on first use)

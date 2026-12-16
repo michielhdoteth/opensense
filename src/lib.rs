@@ -1,4 +1,4 @@
-//! OpenVision 2.0 — Rust-native multimodal perception runtime.
+//! OpenSense 2.0 — Rust-native multimodal perception runtime.
 //!
 //! One crate, layered modules:
 //!
@@ -10,7 +10,6 @@
 //! - [`memory`]: content-addressed cache and SQLite/FTS5 audiovisual memory
 //! - [`models`]: local model cache discovery for GGUF/llama.cpp/LM Studio and whisper.cpp
 //! - [`sidecar`]: managed local llama-server/whisper-server lifecycle for discovered models
-//! - [`sbom`]: deterministic CycloneDX SBOM and third-party license report generation
 //! - [`runtime`]: pipeline orchestration, streaming events, ask/transcribe/benchmark
 //! - [`server`]: optional localhost HTTP service
 //! - [`mcp`]: stdio Model Context Protocol adapter over the public CLI/service
@@ -29,7 +28,6 @@ pub mod decision;
 pub mod grounding;
 pub mod install;
 pub mod runtime;
-pub mod sbom;
 pub mod sidecar;
 pub mod server;
 pub mod mcp;

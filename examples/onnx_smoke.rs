@@ -8,8 +8,8 @@
 
 use std::path::PathBuf;
 
-use openvision::core::error::{OvError, OvResult};
-use openvision::inference::onnx::OnnxBackend;
+use opense::core::error::{OvError, OvResult};
+use opense::inference::onnx::OnnxBackend;
 use ort::value::Tensor;
 
 #[tokio::main]

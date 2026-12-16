@@ -20,7 +20,7 @@ use super::observe::observe_with_default_sink;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BenchmarkEnvironment {
-    pub openvision_version: String,
+    pub opense_version: String,
     pub os: String,
     pub arch: String,
     pub logical_cores: usize,
@@ -198,7 +198,7 @@ pub async fn benchmark_fixture(
             codec: meta.codec,
         },
         environment: BenchmarkEnvironment {
-            openvision_version: crate::VERSION.to_string(),
+            opense_version: crate::VERSION.to_string(),
             os: caps.hardware.os,
             arch: caps.hardware.arch,
             logical_cores: caps.hardware.logical_cores,

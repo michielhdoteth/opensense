@@ -45,9 +45,6 @@ jobs:
       - name: Run native Rust tests
         run: cargo test --locked --all-targets
 
-      - name: Check SBOM and license inventory are current
-        run: cargo run --locked --example generate_sbom -- --check
-
       - name: Build release binary
         run: cargo build --release --locked
 
@@ -56,11 +53,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          export OPENVISION_HOME="$RUNNER_TEMP/openvision-home"
-          ./target/release/openvision --version
-          ./target/release/openvision doctor --json > "$RUNNER_TEMP/doctor.json"
-          ./target/release/openvision status --json > "$RUNNER_TEMP/status.json"
-          ./target/release/openvision observe benchmarks/fixtures/static_slide.mp4 --raw-frames --no-transcribe --json --force > "$RUNNER_TEMP/observe.json"
+          export OPENSE_HOME="$RUNNER_TEMP/opense-home"
+          ./target/release/opense --version
+          ./target/release/opense doctor --json > "$RUNNER_TEMP/doctor.json"
+          ./target/release/opense status --json > "$RUNNER_TEMP/status.json"
+          ./target/release/opense observe benchmarks/fixtures/static_slide.mp4 --raw-frames --no-transcribe --json --force > "$RUNNER_TEMP/observe.json"
           grep -q '"schema_version": "2.0"' "$RUNNER_TEMP/doctor.json"
           grep -q '"schema_version": "2.0"' "$RUNNER_TEMP/observe.json"
           grep -q '"summary": "Raw frames extracted: 3 frames from static_slide.mp4"' "$RUNNER_TEMP/observe.json"
@@ -72,14 +69,14 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = "Stop"
-          $env:OPENVISION_HOME = Join-Path $env:RUNNER_TEMP "openvision-home"
-          & .\target\release\openvision.exe --version
-          if ($LASTEXITCODE -ne 0) { throw "openvision --version failed" }
-          $doctor = & .\target\release\openvision.exe doctor --json | ConvertFrom-Json
+          $env:OPENSE_HOME = Join-Path $env:RUNNER_TEMP "opense-home"
+          & .\target\release\opense.exe --version
+          if ($LASTEXITCODE -ne 0) { throw "opense --version failed" }
+          $doctor = & .\target\release\opense.exe doctor --json | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or $doctor.schema_version -ne "2.0") { throw "doctor smoke failed" }
-          $status = & .\target\release\openvision.exe status --json | ConvertFrom-Json
+          $status = & .\target\release\opense.exe status --json | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or $null -eq $status.providers) { throw "status smoke failed" }
-          $obs = & .\target\release\openvision.exe observe benchmarks\fixtures\static_slide.mp4 --raw-frames --no-transcribe --json --force | ConvertFrom-Json
+          $obs = & .\target\release\opense.exe observe benchmarks\fixtures\static_slide.mp4 --raw-frames --no-transcribe --json --force | ConvertFrom-Json
           if ($LASTEXITCODE -ne 0 -or $obs.schema_version -ne "2.0") { throw "observe smoke failed" }
           if ($obs.summary -ne "Raw frames extracted: 3 frames from static_slide.mp4") { throw "unexpected observe summary: $($obs.summary)" }
           Write-Output "native smoke passed on $env:RUNNER_OS $env:PROCESSOR_ARCHITECTURE"

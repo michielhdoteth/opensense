@@ -16,8 +16,8 @@
     "estimated_processing_cost": "low"
   },
   "commands": [
-    "openvision probe benchmarks/fixtures/audio_only.m4a --json",
-    "openvision transcribe benchmarks/fixtures/audio_only.m4a --json"
+    "opense probe benchmarks/fixtures/audio_only.m4a --json",
+    "opense transcribe benchmarks/fixtures/audio_only.m4a --json"
   ],
   "annotations": {
     "events": [],

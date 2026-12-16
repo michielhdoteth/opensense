@@ -1,59 +1,71 @@
-# Open Vision
+# OpenSense
 
-![Open Vision - local vision for AI agents](.github/banner.png)
+**Give your AI agents eyes and ears: OpenSense turns video, images and media URLs into timestamped, machine-readable evidence - frames, transcripts, speaker labels, detections and searchable memory - as JSON, JSONL and files.**
 
-Open Vision is a local-first video and image analysis CLI for AI agents. Give it a video file, URL, or still image to extract frames, transcribe audio, and return timestamped evidence as JSON, JSONL, and files. Vision-capable agents can inspect the frames directly; other agents can use results from a configured vision model. Transcripts are persisted to a local SQLite index and become searchable for their video.
+[![Tests](https://github.com/michielhdoteth/opense/actions/workflows/test.yml/badge.svg)](https://github.com/michielhdoteth/opense/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platforms](https://img.shields.io/badge/platforms-linux%20%7C%20macOS%20%7C%20Windows-lightgrey)
+![MCP](https://img.shields.io/badge/agent%20interface-CLI%20%2B%20MCP-6f42c1)
 
-The flow is simple: **video or URL → Open Vision → visual and audio evidence → JSON, JSONL, and files → agent.** The CLI works with any agent that can run a command and consume its output. No framework-specific SDK is required.
+![OpenSense - local vision for AI agents](.github/banner.png)
 
-Open Vision is local-first. Local video, local models, and the local SQLite index stay on your machine. Nothing is uploaded unless you use a remote source such as a video URL or configure a hosted model provider. Local providers need no API key or cloud account.
+OpenSense is a local-first perception CLI for agents and the people who build them. Point it at a video, a still image or a URL; it probes the media, samples the meaningful frames, transcribes speech, and returns a structured timeline your agent can quote, store and search. It works with any agent that can run a command and read stdout - no framework SDK required - and ships a stdio MCP adapter for tool-calling agents.
 
-```
-openvision observe video.mp4
-openvision observe screenshot.png
-openvision ask video.mp4 "what color is the car?"
-openvision ask screenshot.png "what text is on this form?"
-openvision transcribe video.mp4
-openvision ask video.mp4 "is there a person?" --decision noul
-```
-
-## For Agents
-
-Choose the handoff that matches your agent. Vision-capable agents can inspect the original frame images; text-only agents can use observations from a configured local or hosted VLM.
-
-### Vision-capable agents
+Local media, local models and the local SQLite index stay on your machine. Nothing is uploaded unless you fetch a remote URL or point it at a hosted model.
 
 ```bash
-openvision observe video.mp4 --raw-frames --transcribe --json
+opense observe video.mp4
+opense ask video.mp4 "what color is the car?"
+opense transcribe video.mp4 --diarize
+opense memory search "when does the speaker open the settings panel?"
+opense segment video.mp4 "person"
 ```
 
-This skips local VLM analysis and returns frame paths with the audio timeline, so your agent can do the visual reasoning. Use `--jsonl` for incremental events in streaming pipelines:
+## Why agents use it
+
+- **One binary, many jobs** - probe, observe, ask, transcribe, diarize, segment, track, ground, remember, serve and speak MCP.
+- **Evidence, not vibes** - every answer carries timestamps, frame paths and a JSON schema (`schema_version: "2.0"`), so downstream tools can verify instead of trusting.
+- **Local-first** - no account, no API key for local providers, no media leaving the machine.
+- **Built for long recordings** - automatic frame selection with coverage reporting, plus a SQLite/FTS5 memory index that keeps a whole-video hierarchy searchable across sessions.
+- **Agent-native output** - JSON for one-shot calls, JSONL for streaming pipelines, files for artifacts, and MCP tools for tool-calling agents.
+
+## Quick start
 
 ```bash
-openvision observe video.mp4 --raw-frames --transcribe --jsonl
+# 1. Check the environment (FFmpeg, models, backends)
+opense status
+
+# 2. Analyze a video, an image or a URL
+opense observe video.mp4
+
+# 3. Ask a targeted question about the result
+opense ask video.mp4 "is there a dog?"
 ```
 
-### Text-only agents
+`observe` prints a summary and stores its artifacts under `~/.opense` (override with `OPENSE_HOME`). Add `--json` for the full machine-readable result or `--jsonl` for incremental events:
 
 ```bash
-openvision observe video.mp4 --json
+opense observe video.mp4 --json
+opense observe video.mp4 --jsonl
 ```
 
-Open Vision analyzes the sampled frames with a configured vision model and returns structured observations and time-grounded evidence. Machine-readable output can be saved, passed to another tool, or consumed directly by the agent.
+Sample (abridged) `observe --raw-frames --no-transcribe --json` fields on the 20 s fixture `benchmarks/fixtures/screen_recording.mp4`:
 
-### Video memory for agents
-
-Open Vision can turn separate observations into a persistent, searchable timeline. Successful `observe` runs index available evidence in a local SQLite database. `transcribe` runs are also persisted and merged into the same index, so speech becomes searchable alongside visual evidence. Agents can search across videos, inspect a video's time hierarchy, or ask a question about one source and have retrieved intervals checked against stored evidence frames.
-
-This gives agents a way to return to specific moments across long recordings and multiple videos, instead of relying on a single summary or reprocessing the source from scratch. Speech, visual notes, speakers, and frame or mask references remain distinct and time-grounded. Speaker labels are associated with nearby visual events by time; they do not identify a visible person.
-
-```bash
-openvision memory sources
-openvision memory search "when does the speaker demonstrate the setup?"
-openvision memory ask lecture.mp4 "What happens during the setup demonstration?"
+```json
+{
+  "duration_seconds": 20.0,
+  "raw_frames": ["..."],
+  "sampling": {
+    "frames": 5,
+    "coverage_percent": 97.5,
+    "frames_decoded": 40,
+    "frames_dropped": 35
+  },
+  "schema_version": "2.0",
+  "timings": { "probe_ms": 50.1, "decode_select_ms": 452.3, "inference_ms": 0.0, "total_ms": 504.0 },
+  "cached": false
+}
 ```
-
-The index uses SQLite full-text search, not embeddings. `memory ask` uses the configured VLM to verify retrieved intervals against stored evidence frames.
 
 ## Install
 
@@ -61,126 +73,87 @@ The index uses SQLite full-text search, not embeddings. `memory ask` uses the co
 cargo install --path .
 ```
 
-That's it. FFmpeg and FFprobe must be on PATH; `yt-dlp` is optional for YouTube URLs. Speech and vision model weights are installed separately (`openvision install ...` or discovered from local model caches with `openvision models`). No GPU required (but it helps with vision and diarization).
+Requirements:
 
-Transcription uses a locally installed whisper.cpp model (`openvision install whisper`). Diarization uses sherpa-onnx models when the `diarize` feature is compiled and the model files are present. In-process segmentation and detection require the `onnx` feature and user-provided ONNX weights. The CLI reports unavailable stages instead of pretending they ran.
+- **FFmpeg and FFprobe** on `PATH` - media probing and decoding.
+- **`yt-dlp`** (optional) - YouTube and other remote URLs.
+- **Model weights** (optional) - `opense install` manages whisper.cpp models; `opense models` discovers GGUF/whisper models you already have in OpenSense, LM Studio, llama.cpp, whisper.cpp and Hugging Face caches. In-process segmentation, detection and diarization additionally need the `onnx`/`diarize` build features and user-provided ONNX weights.
 
-## 30-Second Start
+No GPU is required. If your vision or speech server uses one, that server gets the speedup.
 
-```bash
-# Check that everything works
-openvision status
+Prebuilt archives for linux-x64, windows-x64 and macos-arm64 are produced by the release workflow; see [Releases](https://github.com/michielhdoteth/opense/releases).
 
-# Analyze a video
-openvision observe video.mp4
+## What it does
 
-# Ask a specific question
-openvision ask video.mp4 "is there a dog in this video?"
+| Capability | Command |
+|---|---|
+| Visual analysis of video or image | `opense observe video.mp4` |
+| Targeted Q&A with evidence frames | `opense ask video.mp4 "question"` |
+| Typed decisions (noul / choice / score) | `opense ask video.mp4 "is there a dog?" --decision noul` |
+| Read visible text | `opense observe video.mp4 --read-text` |
+| Speech-to-text, persisted to memory | `opense transcribe video.mp4` |
+| Speaker labels | `opense transcribe video.mp4 --diarize` |
+| Automatic memory indexing | `opense observe video.mp4` |
+| Higher-coverage long-video memory | `opense observe video.mp4 --memory` |
+| Browse and search indexed videos | `opense memory sources` / `opense memory search "query"` |
+| Ask across stored evidence | `opense memory ask video.mp4 "question"` |
+| Object segmentation | `opense segment video.mp4 "person"` |
+| Object tracking | `opense track video.mp4 "person"` |
+| Grounding worker query | `opense ground video.mp4 "person holding a cup"` |
+| Remote URL ingestion | `opense observe "https://youtube.com/watch?v=..."` |
+| Time window | `opense observe video.mp4 --start 1:30 --end 2:00` |
+| Contact sheet / HTML viewer / report | `opense observe video.mp4 --grid --viewer --report` |
+| Streaming events | `opense observe video.mp4 --jsonl` |
+| Local job service | `opense serve --host 127.0.0.1 --port 8765` |
+| Agent tool adapter | `opense mcp` |
 
-# Typed decision (cheaper, returns probability)
-openvision ask video.mp4 "is there a dog?" --decision noul
+### Video memory
 
-# Transcribe with speaker labels
-openvision transcribe video.mp4 --diarize
-
-# Works with YouTube too
-openvision observe "https://youtube.com/watch?v=..."
-```
-
-## What It Does
-
-**Observe:** Extracts keyframes from video or analyzes a still image, runs a vision model, and builds a cross-modal timeline (visual + audio). Returns a structured summary. Use `observe --read-text` to ask the VLM to quote clearly legible text.
-
-**Ask:** Targeted question about video or image content. "What color is the car?" returns a direct answer with evidence frames. Use `--decision noul|choice|score` for typed answers (probabilities instead of prose) — cheaper and faster for classification. Decision models include Luna (OpenAI/OpenRouter), Clef, Clef Flash, Clef Omni, Jev (OpenRouter), and Jev via OpenCode Zen (text-only, free). Select with `--provider clef`, `--provider jev`, `--provider zen`, or `--provider luna-decisions`.
-
-**Transcribe:** Speech-to-text using Parakeet (default, fast, runs on CPU) or Whisper. Supports speaker diarization. Every run is persisted to the local SQLite index and becomes searchable for its video.
-
-**Segment:** Text-prompt object segmentation. "person" returns masked regions with bounding boxes.
-
-**Video memory:** Successful video `observe` runs automatically index their available evidence into the local SQLite database and report the indexing result in `stages.memory`. `--memory` requests denser long-video coverage (about one visual sample per 30 seconds, capped at 300 frames), transcription/diarization, and sampled segmentation. The database keeps a whole-video root, five-minute sections, and thirty-second evidence windows.
-
-**Track:** Frame-by-frame object tracking across a video.
-
-**Probe:** Video metadata: duration, resolution, FPS, codec, estimated processing cost.
-
-## Features
-
-### Long-video memory details
+Every successful `observe` indexes its evidence in a local SQLite database, and `transcribe` runs are merged into the same index, so speech is searchable next to visual evidence. The index is full-text (FTS5), not embeddings; `memory ask` retrieves matching intervals and asks the configured vision model to verify them against the stored evidence frames.
 
 ```bash
-# Run a higher-coverage analysis. Its transcript and visual evidence join the
-# same local index used by every other successful observe run.
-openvision observe lecture.mp4 --memory
-
-# Discover indexed videos, inspect the hierarchy, search across all sources,
-# or ask about one source video.
-openvision memory status
-openvision memory sources
-openvision memory outline --video lecture.mp4
-openvision memory search "when does the speaker demonstrate the setup?"
-openvision memory search "red dial" --video lecture.mp4
-openvision memory ask lecture.mp4 "What happens during the setup demonstration?"
+opense observe lecture.mp4 --memory
+opense memory status
+opense memory outline --video lecture.mp4
+opense memory search "red dial" --video lecture.mp4
+opense memory ask lecture.mp4 "What happens during the setup demonstration?"
 ```
 
-`observe` saves run artifacts and indexes the evidence it produced in `~/.openvision/runs/runs.db` (or the configured cache directory). `--save-observations` is separate: it writes a human-readable Markdown note under `~/.openvision/observations/videos/`; it is not required for database search. `memory search` works across all indexed sources; add `--video` to filter. `memory sources` lists what is available, and `memory outline` shows its time hierarchy. `memory ask VIDEO QUESTION` retrieves matching intervals and asks the configured VLM to verify them against stored evidence frames; it needs a reachable VLM. Retrieval uses SQLite full-text search, not embeddings.
+Raw-frame runs hand original images to a vision-capable agent; their transcript is indexed, but the images stay unlabeled until an agent describes them. Re-running an unchanged observation uses the cache and refreshes its index; `--force` recomputes.
 
-Raw-frame mode is an agent handoff: its transcript can be indexed, but its images have no searchable visual descriptions until a vision-capable agent analyzes them. Use normal `observe` (or `observe --memory`) when you want visual evidence indexed for later retrieval. Re-running an unchanged observation uses its cache and refreshes its memory index; `--force` recomputes it.
+## For agents
 
-| Feature | Command |
-|---------|---------|
-| Visual analysis | `observe video.mp4` or `observe image.png` |
-| Targeted Q&A | `ask video.mp4 "question"` or `ask image.png "question"` |
-| Typed decisions (noul/choice/score) | `ask video.mp4 "question" --decision noul --provider clef` |
-| Read visible text with the VLM | `observe video.mp4 --read-text` |
-| Speech-to-text (persisted) | `transcribe video.mp4` |
-| Speaker labels | `transcribe video.mp4 --diarize` |
-| Automatic memory indexing | `observe video.mp4` |
-| Higher-coverage long-video memory | `observe video.mp4 --memory` |
-| Browse indexed videos | `memory sources` |
-| Memory retrieval | `memory search "query"` / `memory ask video.mp4 "question"` |
-| Object segmentation | `segment video.mp4 "prompt"` |
-| Object tracking | `track video.mp4 "prompt"` |
-| YouTube support | `observe "https://..."` |
-| Time windowing | `observe video.mp4 --start 1:30 --end 2:00` |
-| Contact sheets | `observe video.mp4 --grid` |
-| HTML viewer | `observe video.mp4 --viewer` |
-| Frame selection report | `observe video.mp4 --report` |
-| Keep audio | `observe video.mp4 --keep-audio` |
-| Cookie auth | `observe "url" --cookies-from-browser chrome` |
-| Inline DNN inference | `observe video.mp4 --dnn-model yolov8n.onnx` |
-| Streaming JSONL | `observe video.mp4 --jsonl` |
-## Agent integration
+The CLI is the stable interface; the MCP adapter wraps it for tool-calling agents.
 
-The CLI is the stable, framework-independent agent interface. Any agent that can invoke a command and read standard output can integrate through JSON for one-shot calls or JSONL for incremental events:
+- **Vision-capable agents** can take frames directly: `opense observe video.mp4 --raw-frames --json` returns frame paths plus the audio timeline, and `--jsonl` streams events as they happen.
+- **Text-only agents** can rely on a configured vision model: `opense observe video.mp4 --json`.
+- **Tool-calling agents** can run `opense mcp` and get probe, observe, transcribe, ask, memory, interval inspection and localhost job status/cancellation tools over stdio.
+- **Pipelines** can post jobs to `opense serve` and poll `/v1/jobs/{id}` or stream `/v1/jobs/{id}/events`.
 
-```bash
-openvision observe video.mp4 --json
-openvision memory search "the presenter changes the setting" --json
-```
-
-The automated tests exercise both machine-output protocols and check that JSONL output contains only parseable events. This validates the integration contract without tying Open Vision to a particular agent framework.
+See `docs/agent-quickstart.md` for the MCP tool list and argument schemas.
 
 ## Backends
 
-Open Vision auto-detects what's running. No config needed.
+OpenSense auto-detects what is running; no configuration is needed for the common cases.
 
-**Vision models:** LM Studio, llama.cpp, Gemini (video-capable), OpenAI, Groq, Together AI, vLLM. Auto-detects what's running — no port or URL configuration needed. For a non-standard port, set `models.vlm.<provider>.base_url` once in `~/.openvision/config.yaml`.
+- **Vision (VLM):** any OpenAI-compatible chat endpoint - llama.cpp server, LM Studio, vLLM, LocalAI and similar - plus managed local sidecars (`--provider local-managed`) that start a discovered `llama-server` on loopback for the run.
+- **Speech (STT):** whisper.cpp-compatible servers (`/inference`), OpenAI-style transcription endpoints (`/v1/audio/transcriptions`), and managed `whisper-server` sidecars.
+- **Decisions:** typed `noul` / `choice` / `score` answers run through the configured chat backend with a JSON instruction, returning probabilities instead of prose.
+- **Diarization:** native speaker turns through sherpa-onnx when the `diarize` feature and models are present.
+- **Grounding:** a LocateAnything-compatible worker over `POST /v1/grounding`.
+- **In-process ONNX:** MobileSAM point prompts, SAM 3 text prompts, a YOLOv8-style detector and greedy IoU tracking behind the `onnx` feature.
 
-**Decision models:** Luna (OpenAI/OpenRouter), Clef, Clef Flash, Clef Omni, Jev (OpenRouter), Jev via OpenCode Zen (text-only, free). Typed answers (noul/choice/score) return probabilities instead of prose — cheaper and faster for classification. Use `--provider clef`, `--provider jev`, `--provider zen`, or `--provider luna-decisions`. Zen is text-only (frames rejected with `DECISION_TEXT_ONLY`).
-
-**Speech-to-text:** Parakeet TDT 0.6B v3 (default, INT8, ~640MB, CPU), Whisper (optional). Every transcript is persisted to the local SQLite index and becomes searchable.
-
-**Hardware:** Works on CPU. GPU (CUDA) is faster for VLM inference. Parakeet runs efficiently on CPU. Text-only models are detected before inference and fail fast with an actionable message.
+Set `OPENSE_VLM_BASE_URL`, `OPENSE_STT_URL` and friends for non-standard ports, or put them in `~/.opense/config.yaml`.
 
 ## Configuration
 
-Defaults work out of the box. Customize via `~/.openvision/config.yaml` or environment variables:
+Defaults work out of the box. Override with environment variables or `~/.opense/config.yaml`:
 
 ```bash
-export OPENVISION_CONFIG=my_config.yaml
-export OPENVISION_HOME=/path/to/data
-export OPENVISION_VLM_BASE_URL=http://127.0.0.1:9999/v1
-export OPENVISION_VLM_MODEL=google/gemma-4-e2b
+export OPENSE_CONFIG=my_config.yaml
+export OPENSE_HOME=/path/to/data
+export OPENSE_VLM_BASE_URL=http://127.0.0.1:9999/v1
+export OPENSE_VLM_MODEL=my-local-model
 ```
 
 Three processing modes:
@@ -191,106 +164,19 @@ Three processing modes:
 | `balanced` (default) | Most workflows |
 | `detailed` | High-value clips, maximum detail |
 
-All data lives in `~/.openvision` (override with `OPENVISION_HOME`).
-
-## Rust runtime (2.0)
-
-The native Rust runtime is the `openvision` CLI. It builds as one binary (`openvision`) from a single crate at the repository root and preserves legacy command names, flags, JSON field names, JSONL event semantics and exit codes. It requires `ffmpeg` and `ffprobe` on PATH and does not require Python.
-
-```powershell
-# Build (Rust stable; Windows x86_64 was the platform validated locally for the benchmark report,
-# and the CI test workflow also passed the Rust test/smoke jobs on Linux x86_64 and macOS ARM64)
-cargo build --release --locked
-
-# Capability check
-.\target\release\openvision.exe doctor --json
-
-# Probe and observe a local video with raw frame evidence (no model server required)
-.\target\release\openvision.exe probe your_video.mp4 --json
-.\target\release\openvision.exe observe your_video.mp4 --raw-frames --no-transcribe --json
-.\target\release\openvision.exe observe your_video.mp4 --raw-frames --no-transcribe --jsonl
-
-# Discover already-downloaded GGUF/whisper models in OpenVision, LM Studio, llama.cpp
-# and whisper.cpp caches without downloading, copying or launching anything
-.\target\release\openvision.exe models --json
-.\target\release\openvision.exe models --root C:\path\to\models
-
-# Managed local sidecars: reuse discovered models and launch llama-server /
-# whisper-server on loopback for this run only (no download or copy; children exit with the command)
-$env:OPENVISION_LLAMA_SERVER = "C:\path\to\llama-server.exe"
-$env:OPENVISION_WHISPER_SERVER = "C:\path\to\whisper-server.exe"
-.\target\release\openvision.exe observe your_video.mp4 --provider local-managed --stt-provider local-managed --model-dir C:\path\to\models --json
-
-# With an OpenAI-compatible local VLM server (for example llama.cpp server)
-$env:OPENVISION_VLM_BASE_URL = "http://127.0.0.1:8080/v1"
-$env:OPENVISION_VLM_MODEL = "your-local-model"
-.\target\release\openvision.exe observe your_video.mp4 --json --memory
-
-# With a real whisper.cpp server (validated: whisper-server b5907 + ggml-base.en-q5_1.bin)
-# whisper-server.exe -m ggml-base.en-q5_1.bin --host 127.0.0.1 --port 8082 -t 4
-$env:OPENVISION_STT_URL = "http://127.0.0.1:8082"
-$env:OPENVISION_STT_MODEL = "ggml-base.en-q5_1.bin"
-.\target\release\openvision.exe transcribe your_video.mp4 --json
-
-# OpenAI-style speech servers use a /v1 base URL (mock-tested only so far)
-$env:OPENVISION_STT_URL = "http://127.0.0.1:8081/v1"
-
-# Localhost service, stdio MCP agent adapter, and offline benchmark
-# Localhost job service. With --provider local-managed jobs it keeps sidecars
-# warm across jobs until shutdown; pass --no-reuse-managed to restart per job.
-.\target\release\openvision.exe serve --host 127.0.0.1 --port 8765
-.\target\release\openvision.exe mcp
-.\target\release\openvision.exe benchmark --scenario screen-recording --repeats 5 --json --output benchmarks\reports
-
-# SBOM and third-party license inventory (embedded in the binary and committed under docs/)
-.\target\release\openvision.exe sbom --json
-.\target\release\openvision.exe sbom --licenses
-
-# Tests (115 total: 99 unit + 16 integration using local mock servers and synthetic fixtures)
-cargo test --locked
-```
-
-Sample (abridged) `observe --raw-frames --no-transcribe --json` result fields on the 20 s synthetic fixture `benchmarks/fixtures/screen_recording.mp4`; the timing values shown are the benchmark medians below:
-
-```json
-{
-  "duration_seconds": 20.0,
-  "timeline": ["..."],
-  "raw_frames": ["..."],
-  "sampling": {
-    "frames": 5,
-    "duration_seconds": 20.0,
-    "sampled_start_seconds": 0.0,
-    "sampled_end_seconds": 19.5,
-    "coverage_percent": 97.5,
-    "frames_decoded": 40,
-    "frames_dropped": 35,
-    "max_gap_seconds": 10.0
-  },
-  "schema_version": "2.0",
-  "job_id": "...",
-  "timings": { "probe_ms": 50.1, "decode_select_ms": 452.3, "inference_ms": 0.0, "total_ms": 504.0 },
-  "cached": false
-}
-```
-
-Measured on Windows x86_64 (FFmpeg 9.0.1 CPU decode, no VLM/STT calls), release build, 5 repeats, `balanced` mode: median total time was 504.0 ms for the 20 s screen-recording fixture (probe 50.1 ms + decode/select 452.3 ms), selecting 5 frames from 40 observed with 97.5% coverage. Full tables, methodology and caveats are in `docs/benchmark-methodology.md` and `benchmarks/reports/`.
-
-Hardware support is deliberately narrow: Windows x86_64 with CPU FFmpeg decode was built and validated locally; the CI test workflow passed the Rust test/smoke jobs on Ubuntu (linux-x64), Windows (windows-x64) and macOS (macos-arm64), but no real-model validation was run on Linux or macOS and GPU media decoding was not validated. Still-image `observe`/`ask` runs emit the legacy `ImageResult` shape (`description`, `objects`, `text_detected`, `confidence`, `tokens`, `stages`). Vision and speech run through HTTP-compatible backends validated by automated tests against in-process mock servers and by recorded local runs against a real SmolVLM-500M-Instruct `llama-server` (CUDA offload on RTX 4050), a real Parakeet TDT 0.6B v3 local HTTP STT harness, and a real whisper.cpp `whisper-server.exe` b5907 + `ggml-base.en-q5_1.bin` CPU server. On the synthetic `spoken_slides.mp4` fixture the native full `observe` run selected all 3 critical events (3/3 recall) and transcribed with WER 0.0. On the synthetic `ocr_card.png` fixture (`ERROR 503` / `SERVER DOWN`) the same 500M model failed the OCR and answer gates for both native and legacy CLIs (it answered "Server down." without the status code); stronger VLMs are untested. See `docs/benchmark-methodology.md`, `benchmarks/reports/legacy-baseline.json`, and `benchmarks/reports/real/whisper-server-validation.json`. Local model cache discovery (`openvision models`) reads GGUF metadata and pairs `mmproj` projectors for models already present in OpenVision, LM Studio, llama.cpp, whisper.cpp, Hugging Face and `OPENVISION_MODEL_DIRS` locations; it only reports paths and metadata (no download, copy or delete). The `local-managed` VLM/STT provider uses that discovery to launch a loopback `llama-server` or `whisper-server` child process for the run (binary from PATH or `OPENVISION_LLAMA_SERVER`/`OPENVISION_WHISPER_SERVER`, model selected by `--model` or first discovered, killed on exit/cancel). There is no persistent model daemon or model downloader, and no real-model validation on other platforms; in-process ONNX inference is available behind `--features onnx` for `segment`, `track`, `observe --dnn-model` and text-prompted SAM 3 segmentation. `openvision mcp` is a stdio MCP adapter exposing probe, observe, transcribe, ask, memory, interval-inspection, and localhost job status/cancellation tools; see `docs/agent-quickstart.md`. See `docs/compatibility-matrix.md`, `docs/release-readiness.md` (PRD checklist and deferred scope), `docs/migration.md`, and `docs/architecture/overview.md`.
-
-`cargo install --path .` works for local installation once FFmpeg is present. Release CI packages `openvision-<version>-<target>` archives (binary, README, LICENSE, `SHA256SUMS.txt`) for linux-x64, windows-x64 and macos-arm64; workflow-dispatch run `49683486720` built and uploaded all three archives and their checksums were verified locally (tag-gated public release publishing was not triggered). See `docs/compatibility-matrix.md` and `docs/release-readiness.md`.
+All data lives in `~/.opense` (override with `OPENSE_HOME`).
 
 ## Contributing
 
 ```bash
-git clone https://github.com/michielhdoteth/openvision.git
-cd openvision
+git clone https://github.com/michielhdoteth/opense.git
+cd opense
 cargo test --locked --all-targets
 ```
 
-Architecture: a single Rust crate under `src/` - `cli/` (command surface), `runtime/` (observe, ask, transcribe, benchmark pipelines), `media/` (FFmpeg-backed probing, decoding, viewer), `inference/` (backend contract, scheduler, ONNX, SAM/SAM 3, tracking, detection), `memory/`, `server/`, `mcp/`, `grounding`, `diarization`, `decision`, `install`, `models`, `sidecar` and `sbom`. The command-line interface and its JSON and JSONL output are the agent integration contract.
+`src/` is organized by job: `cli/` (command surface), `runtime/` (observe, ask, transcribe, benchmark pipelines), `media/` (probing, decoding, viewer), `inference/` (backend contract, scheduler, ONNX, SAM/SAM 3, tracking, detection), `memory/`, `server/`, `mcp/`, plus the grounding, diarization, decision, install, models, sidecar and skill modules. The CLI and its JSON/JSONL output are the agent integration contract. See `CONTRIBUTING.md` and `docs/architecture/overview.md`.
 
-If Open Vision makes video useful to your agent, [give the project a star](https://github.com/michielhdoteth/openvision). It helps more people discover the project and tells us what to keep building.
+If OpenSense makes video useful for your agent, [give the project a star](https://github.com/michielhdoteth/opense) - it helps more people discover it.
 
 ## License
 

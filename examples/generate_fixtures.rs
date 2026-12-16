@@ -1,10 +1,10 @@
-//! Generates deterministic synthetic fixtures for OpenVision benchmarks and tests.
+//! Generates deterministic synthetic fixtures for OpenSense benchmarks and tests.
 //!
 //! Usage (from repository root):
 //!   cargo run --example generate_fixtures
 //!
-//! Requires `ffmpeg` on PATH (override with `OPENVISION_FFMPEG`). Set
-//! `OPENVISION_FIXTURE_DIR` to write somewhere other than `benchmarks/fixtures`.
+//! Requires `ffmpeg` on PATH (override with `OPENSE_FFMPEG`). Set
+//! `OPENSE_FIXTURE_DIR` to write somewhere other than `benchmarks/fixtures`.
 //! Every clip is built from FFmpeg lavfi sources and the OCR card is rendered
 //! with a built-in bitmap font, so no third-party media is redistributed.
 //! `spoken_slides.mp4` is a pre-generated synthetic narration fixture committed
@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 fn ffmpeg_bin() -> String {
-    std::env::var("OPENVISION_FFMPEG").unwrap_or_else(|_| "ffmpeg".to_string())
+    std::env::var("OPENSE_FFMPEG").unwrap_or_else(|_| "ffmpeg".to_string())
 }
 
 fn run_ffmpeg(dir: &Path, args: &[String]) -> Result<(), String> {
@@ -319,7 +319,7 @@ fn generate_ocr_card(path: &Path) -> Result<(), String> {
 }
 
 fn main() {
-    let dir = std::env::var("OPENVISION_FIXTURE_DIR")
+    let dir = std::env::var("OPENSE_FIXTURE_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|_| {
             PathBuf::from(env!("CARGO_MANIFEST_DIR"))
