@@ -36,6 +36,36 @@ ending in `/v1` targets OpenAI-style `POST /v1/audio/transcriptions`
 (mock-tested only; whisper.cpp `whisper-server` b5907 returns 404 on that
 route).
 
+### Managed local sidecars (`local-managed`)
+
+Instead of starting a server by hand, point OpenVision at already-downloaded
+models and let it manage a loopback server for the duration of one command:
+
+```powershell
+$env:OPENVISION_LLAMA_SERVER = "C:\tools\llama.cpp\bin\llama-server.exe"
+$env:OPENVISION_WHISPER_SERVER = "C:\tools\whisper.cpp\whisper-server.exe"
+.\target\release\openvision.exe observe your_video.mp4 `
+  --provider local-managed --stt-provider local-managed `
+  --model-dir C:\path\to\models --json
+```
+
+- Models are found by the same read-only discovery as `openvision models`
+  (explicit `--model-dir`/positional dirs override default cache roots, which
+  also read `OPENVISION_MODEL_DIRS`). No model is downloaded, copied or edited.
+- `--model` (VLM) / `transcribe --model` (STT) select a discovered model id,
+  name, file name or path; otherwise the first discovered VLM (with paired
+  `mmproj`/projector) or whisper model is used. Missing models return
+  `BACKEND_UNAVAILABLE` with the available ids; missing binaries return
+  `BACKEND_UNAVAILABLE` naming `OPENVISION_LLAMA_SERVER` /
+  `OPENVISION_WHISPER_SERVER` and PATH.
+- The servers bind only to `127.0.0.1` on ephemeral ports and are killed when
+  the run finishes, fails or is cancelled. Child stderr goes to a temporary log
+  whose tail is included in startup errors and which is removed at exit.
+  `OPENVISION_SIDECAR_STARTUP_TIMEOUT_MS` overrides the 120 s readiness
+  timeout. There is no silent fallback to a remote endpoint.
+- For managed runs, the loopback URL is used only transiently; cache keys
+  identify the selected model id/path instead of the ephemeral port.
+
 ### CI and release artifacts
 
 `.github/workflows/test.yml` runs the native test suite and release-binary
@@ -61,13 +91,14 @@ locally. Tag-gated `release-assets` and `publish` jobs were skipped; see
 | `openvision probe <video> --json` | `openvision probe <video> --json` | Same core fields; JSONL emits `probe` + `done {"type":"probe"}` |
 | `openvision observe <video> ...` | `openvision observe <video> ...` | Legacy flags and aliases accepted; result has additive `schema_version`, `job_id`, `timings`, `cached`. Still images emit legacy `ImageResult` JSON and JSONL (`start`, `probe`, `stage`, `result`, `done`) |
 | `openvision ask <video> <question>` | `openvision ask <video> <question>` | Video result uses legacy `AskResult` (`answer`, `evidence` items with `timestamp`/`time_seconds`/`answer`/`confidence`, `confidence`, `tokens`). Still images use the same legacy `ImageResult` path as `observe`; `--tier decision` returns `NOT_SUPPORTED` natively |
-| `openvision transcribe <video>` | `openvision transcribe <video>` | Requires an STT endpoint (`OPENVISION_STT_URL`); legacy JSON shape preserved |
+| `openvision transcribe <video>` | `openvision transcribe <video>` | Requires an STT endpoint (`OPENVISION_STT_URL`) or `--provider local-managed`; legacy JSON shape preserved |
 | `openvision memory ...` | `openvision memory ...` | Same SQLite/FTS5 database; can open legacy databases |
 | `openvision status --json` | `openvision status --json` | |
 | `openvision observations list/view` | `openvision observations list/view` | Basic compatibility |
 | `openvision serve` / HTTP API | `openvision serve` (new route set) | Localhost job API; see below. Legacy `openvision.api` Python module remains |
 | Agent skill / MCP | `openvision mcp` (new) | Stdio MCP adapter over the public CLI and localhost job API; see `docs/agent-quickstart.md`. Legacy `SKILL.md` and `openvision skill` remain available |
-| Local model cache inspection | `openvision models [DIR...] [--root DIR] [--json]` (new) | Read-only discovery of GGUF/whisper models already on disk in OpenVision, LM Studio, llama.cpp, whisper.cpp and Hugging Face caches (plus `OPENVISION_MODEL_DIRS`). Reports paths/metadata only; does not download, copy, modify or launch models |
+| Local model cache inspection | `openvision models [DIR...] [--root DIR] [--json]` (new) | Read-only discovery of GGUF/whisper models already on disk in OpenVision, LM Studio, llama.cpp, whisper.cpp and Hugging Face caches (plus `OPENVISION_MODEL_DIRS`). Reports paths/metadata only; does not download, copy or modify models |
+| Managed local model run | `--provider local-managed` (VLM), `--stt-provider local-managed` or `transcribe --provider local-managed` | Launches a loopback `llama-server`/`whisper-server` from a discovered model for the run and shuts it down on exit; existing HTTP providers and explicit endpoints are unchanged |
 | `openvision segment/track/ground` | Not ported | Native command returns `NOT_SUPPORTED` exit 1; keep using legacy Python |
 | `openvision skill/install` | Not ported | Use legacy Python |
 | Remote URLs / yt-dlp / cookies | Not ported | Native runtime is local-file only; server rejects URL sources. Keep using legacy Python |
@@ -97,10 +128,15 @@ locally. Tag-gated `release-assets` and `publish` jobs were skipped; see
 | `OPENVISION_VLM_MODEL` | Model name sent to the VLM endpoint |
 | `OPENVISION_VLM_API_KEY` | Optional bearer token for the VLM endpoint |
 | `OPENVISION_STT_URL` | whisper.cpp-compatible server root or OpenAI-style `.../v1` base URL |
-| `OPENVISION_STT_MODEL` | Optional model name for OpenAI-style transcription |
-| `OPENVISION_MODEL_DIRS` | Extra model directories for `openvision models` (OS path-list separator) |
+| `OPENVISION_STT_PROVIDER` | STT provider: `auto` (default) or `local-managed` |
+| `OPENVISION_STT_MODEL` | Optional model name or managed whisper model selector |
+| `OPENVISION_MODEL_DIRS` | Extra model directories for `openvision models` and `local-managed` discovery (OS path-list separator) |
+| `OPENVISION_LLAMA_SERVER` | Path to `llama-server` binary for `local-managed` VLM (falls back to PATH) |
+| `OPENVISION_WHISPER_SERVER` | Path to `whisper-server` binary for `local-managed` STT (falls back to PATH) |
+| `OPENVISION_SIDECAR_STARTUP_TIMEOUT_MS` | Optional readiness timeout for managed sidecars (default 120000, minimum 1000) |
 
-CLI flags `--provider`, `--base-url`, `--model` override environment values.
+CLI flags `--provider`, `--stt-provider`, `--base-url`, `--model` and global
+`--model-dir` override environment values.
 
 ## Rollback
 
@@ -113,10 +149,13 @@ legacy Python API.
 
 ## Known migration gaps
 
-- No in-process model runtime is included. `openvision models` discovers
-  existing local GGUF/whisper model caches read-only, but execution still goes
-  through HTTP adapters. The HTTP adapters were validated with a local
-  SmolVLM-500M-Instruct `llama-server` (OpenAI-compatible VLM) and a local
+- No in-process model runtime or persistent model daemon is included.
+  `openvision models` discovers existing local GGUF/whisper model caches
+  read-only, and `local-managed` launches per-run loopback `llama-server` /
+  `whisper-server` children, but inference still goes through the HTTP
+  adapters and requires those binaries. The adapters were validated with a
+  local SmolVLM-500M-Instruct `llama-server` (OpenAI-compatible VLM),
+  `whisper-server.exe` b5907 with `ggml-base.en-q5_1.bin`, and a local
   Parakeet TDT 0.6B v3 HTTP harness (whisper.cpp `/inference` shape); other
   servers/models are untested. Use a compatible local HTTP server or stay on
   the legacy Python path.

@@ -22,7 +22,7 @@ for the legacy baseline. Linux and macOS builds were not run here.
 
 | Target | Build | Test suite | Notes |
 |--------|-------|------------|-------|
-| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (63 tests total: 52 unit + 11 integration) locally and in CI | Local smoke/package checks also executed on Windows; release packaging verified in run 49683486720 |
+| Windows x86_64 (MSVC) | Validated locally (`cargo build --release`) and CI | Validated (71 tests total: 58 unit + 13 integration) locally and in CI | Local smoke/package checks also executed on Windows; release packaging verified in run 49683486720 |
 | Linux x86_64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (ubuntu-latest, linux-x64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
 | macOS ARM64 | CI (test + release build + smoke + package) | CI (test + release build + smoke) | `rust (macos-latest, macos-arm64)` passed runs 49680668711 and release run 49683486720; archive checksum verified locally; no local or real-model run recorded |
 | Other targets | Not run | Not run | Unsupported claims withheld |
@@ -57,9 +57,9 @@ and package layout were executed locally before that run.
 |---------|--------|------------------|
 | `doctor` (`--json`) | Validated | Reports tools, GPU detected state, backends configured, cache paths |
 | `probe` (`--json`, `--jsonl`) | Validated | JSONL emits `probe` then `done {"type":"probe"}` |
-| `observe` (`--json`, `--jsonl`, `--force`, `--no-transcribe`, `--start/--end`, `--timestamps`, `--max-frames`, `--raw-frames`, `--memory`, `--detail`, `--mode`, `-d/--device`, `--max-tokens`, `--read-text` on images) | Validated | Legacy aliases accepted; video result includes additive 2.0 fields; still images emit legacy `ImageResult` in JSON and legacy image JSONL order |
+| `observe` (`--json`, `--jsonl`, `--force`, `--no-transcribe`, `--start/--end`, `--timestamps`, `--max-frames`, `--raw-frames`, `--memory`, `--detail`, `--mode`, `-d/--device`, `--max-tokens`, `--read-text` on images, `--provider`, `--stt-provider`, `--model-dir`) | Validated | Legacy aliases accepted; video result includes additive 2.0 fields; still images emit legacy `ImageResult` in JSON and legacy image JSONL order. `--provider local-managed` / `--stt-provider local-managed` launch local loopback sidecars from discovered models for the run |
 | `ask <video> <question>` (`--raw-frames`, mock VLM, `--tier`) and still-image `ask` | Validated with mock VLM; real VLM on still image | Video result preserves legacy `AskResult` fields; still images emit legacy `ImageResult`. Real SmolVLM-500M `ask` on `ocr_card.png` ran (exit 0) but failed the OCR/answer gate (`ERROR 503` missing); see real-model section. `--tier decision` returns `NOT_SUPPORTED` |
-| `transcribe` (`--json`, `--jsonl`, `--from/--to`, whisper.cpp and OpenAI-style endpoints) | Validated with mock servers and real local Parakeet via whisper.cpp-compatible `/inference` | Returns `BACKEND_UNAVAILABLE` exit 1 when no STT endpoint is configured; real OpenAI-style endpoint not run |
+| `transcribe` (`--json`, `--jsonl`, `--from/--to`, `--provider`, `--model`, whisper.cpp and OpenAI-style endpoints) | Validated with mock servers, real local Parakeet via whisper.cpp-compatible `/inference`, real `whisper-server` b5907 (direct HTTP and `local-managed` sidecar) | Returns `BACKEND_UNAVAILABLE` exit 1 when no STT endpoint is configured or managed models/binaries are missing; real OpenAI-style endpoint not run |
 | `memory` (`search`, `outline`, `ask`, `import`, `note`, `notes`, `status`, `sources`) | Validated (mock VLM for `ask`) | SQLite + FTS5; `memory ask` verifies against saved frames via configured VLM |
 | `serve` (`--host`, `--port`, `--token`) | Validated (integration test) | Loopback default; refuses non-loopback without token |
 | `mcp` (stdio MCP: `initialize`, `tools/list`, `tools/call`) | Validated (integration test) | Tools: `probe`, `observe`, `transcribe`, `ask`, `memory_search`, `memory_ask`, `inspect_interval`, `models`, `job_status`, `job_cancel`; see `docs/agent-quickstart.md`. Model-backed tools inherit CLI integration tests; `models` is exercised over stdio with a temporary model directory; real-model MCP calls were not separately recorded |
@@ -79,13 +79,16 @@ and package layout were executed locally before that run.
 | `openai-compatible` VLM (`/chat/completions`, base64 data URLs) | Validated against in-process mock server and real `llama-server` (build 12211, CUDA package) serving SmolVLM-500M-Instruct-Q8_0 + mmproj-Q8_0 with `-ngl 99` | Real run used RTX 4050 GPU offload (CUDA0 listed; llama-server shown as GPU compute process). Other models/servers (vLLM, LM Studio, Qwen-VL, llava) not run |
 | whisper.cpp-compatible STT (`POST /inference`) | Validated against in-process mock server, real `whisper-server.exe` b5907 CPU build (`whisper-bin-x64.zip`) with `ggml-base.en-q5_1.bin`, and local `benchmarks/tools/parakeet_stt_server.py` wrapping NVIDIA Parakeet TDT 0.6B v3 INT8 via sherpa-onnx CPU (4 threads) | Real whisper.cpp server run: 5 segments, WER 0.0, median 4029.7 ms `transcribe` wall (3 runs), 3998.4 ms raw-frames `observe` wall; see `benchmarks/reports/real/whisper-server-validation.json`. Whisper server ran on CPU (4 threads) |
 | OpenAI-style STT (`POST /v1/audio/transcriptions`, multipart) | Validated against in-process mock server | Real OpenAI-style STT model/endpoint not validated: whisper.cpp `whisper-server` b5907 returned 404 for this route, so the OpenAI branch has mock coverage only. A duplicate multipart `file` text field in that branch was removed on 2026-12-15 |
-| Discovery of existing local GGUF / whisper.cpp model caches (`openvision models`) | Implemented and validated | Read-only metadata scan across OpenVision, LM Studio, llama.cpp, whisper.cpp, Hugging Face cache roots and `OPENVISION_MODEL_DIRS`; no files are copied, moved or launched. Files are referenced in place for future managed execution |
-| Native in-process VLM / STT (llama.cpp FFI, ONNX, etc.) | Not implemented in beta | No model auto-download; no mandatory Python. Local cache discovery is available, but execution still uses HTTP servers |
+| Discovery of existing local GGUF / whisper.cpp model caches (`openvision models`) | Implemented and validated | Read-only metadata scan across OpenVision, LM Studio, llama.cpp, whisper.cpp, Hugging Face cache roots and `OPENVISION_MODEL_DIRS`; no files are copied or moved. Files are referenced in place by `local-managed` execution |
+| Managed local sidecars (`--provider local-managed`, `--stt-provider local-managed`) | Validated locally on Windows with real `llama-server` (SmolVLM-500M-Instruct-Q8_0 + mmproj) and real `whisper-server` b5907 (`ggml-base.en-q5_1.bin`) | Reuses `openvision models` discovery, allocates a free loopback port, launches `llama-server`/`whisper-server` (from `OPENVISION_LLAMA_SERVER`/`OPENVISION_WHISPER_SERVER` or PATH) with stderr captured to a temp log, waits for `/health`, routes existing HTTP adapters to it, and kills the child on completion, error or cancellation. Local runs on 2026-12-15: still-image `observe` exit 0 (4.3 s); `transcribe` on `spoken_slides.mp4` exit 0 (3.9 s, 5 segments, expected text); combined VLM+STT `observe` exit 0; no sidecar processes left running after exit. `doctor` reports `local-managed VLM`/`local-managed STT` readiness. No downloads, copies, persistent daemon or remote fallback. Verified against the specific local binary builds only; flag compatibility with other llama.cpp/whisper.cpp releases is untested |
+| Native in-process VLM / STT (llama.cpp FFI, ONNX, etc.) | Not implemented in beta | No model auto-download; no mandatory Python. Local cache discovery and loopback sidecar launch are available, but inference still goes through the existing HTTP adapters |
 | TensorRT / OpenVINO / other accelerators | Not implemented | No hardware acceleration validated |
 
 Environment variables: `OPENVISION_HOME`, `OPENVISION_MODEL_DIRS`,
 `OPENVISION_VLM_BASE_URL`, `OPENVISION_VLM_MODEL`, `OPENVISION_VLM_API_KEY`,
-`OPENVISION_STT_URL`, `OPENVISION_STT_MODEL`.
+`OPENVISION_STT_URL`, `OPENVISION_STT_PROVIDER`, `OPENVISION_STT_MODEL`,
+`OPENVISION_LLAMA_SERVER`, `OPENVISION_WHISPER_SERVER`,
+`OPENVISION_SIDECAR_STARTUP_TIMEOUT_MS`.
 
 ## Hardware / acceleration
 
@@ -102,6 +105,7 @@ Environment variables: `OPENVISION_HOME`, `OPENVISION_MODEL_DIRS`,
 | Item | Status |
 |------|--------|
 | Local files only in native runtime | Validated |
+| Managed sidecar binds only to `127.0.0.1` on an ephemeral free port | Validated (unit argument tests + local run) | `llama-server`/`whisper-server` are launched with `--host 127.0.0.1`; child stderr goes to a temporary log removed on shutdown; no remote fallback when `local-managed` fails |
 | Localhost bind default; non-loopback requires bearer token | Implemented and checked by `validate_bind`; default path tested |
 | Remote URL ingestion in server | Rejected (`NOT_SUPPORTED`) |
 | Secrets in logs/output | Not printed; API keys read from env or config, never echoed in JSON output |

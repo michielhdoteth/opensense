@@ -28,6 +28,7 @@ src/
   backends/    raw, openai-compatible VLM, whisper.cpp / OpenAI STT adapters
   memory/      fingerprinting, artifact cache, SQLite + FTS5 video memory
   models.rs    read-only local model cache discovery (GGUF + whisper.cpp)
+  sidecar.rs   managed local llama-server / whisper-server lifecycle
   runtime/     observe, ask, transcribe, benchmark pipelines
   server/      axum localhost HTTP API
   cli/         clap command tree matching the legacy CLI contracts
@@ -42,6 +43,7 @@ src/
 | `backends` | `raw` returns frame evidence without a model; `openai_compatible` sends base64 data-URL images to `/chat/completions`; `whisper_server` supports whisper.cpp `/inference` and OpenAI `/v1/audio/transcriptions` (multipart). |
 | `memory` | SQLite database at `$OPENVISION_HOME/runs/runs.db` using the legacy schema and FTS5 index; builds hierarchical root / 5-minute section / 30-second chunk nodes from visual observations, transcript segments and notes; `search`, `outline`, `ask`, `note`. |
 | `models` | Read-only discovery of local model caches (`openvision models`): scans OpenVision, LM Studio, llama.cpp, whisper.cpp and Hugging Face locations plus `OPENVISION_MODEL_DIRS`/explicit roots, parses GGUF metadata, pairs VLM weights with `mmproj`/clip projectors in the same directory, and reports paths without copying or launching files. |
+| `sidecar` | Managed local sidecar lifecycle for `local-managed` providers: selects a discovered VLM (weights + projector) or whisper model, resolves the server binary from env/PATH, allocates a free loopback port, launches `llama-server`/`whisper-server` with loopback-only arguments and captured stderr, polls `/health`, injects the transient endpoint into the run config, and kills the child on drop, shutdown, error or cancellation. Discovery/fingerprinting stays read-only for stable cache keys. |
 | `runtime` | `observe` orchestrates probe, sampling, optional VLM and overlapping STT stages, caches results by fingerprint+options+backend, emits result/summary/done. `ask_video` and `ask_memory` answer with evidence frames verified by a VLM when configured. `benchmark_fixture` measures probe and decode/select stages separately. |
 | `server` | Localhost-only HTTP service (`/health`, `/v1/jobs`, `/v1/jobs/{id}`, `/v1/jobs/{id}/events`, `/v1/jobs/{id}/cancel`). Refuses non-loopback binds without a bearer token; rejects URL sources (`remote_ingestion: false`); bounded active jobs and total jobs. |
 | `cli` | Legacy-compatible command names and flags; JSON/JSONL shapes; exit codes (0 success, 1 runtime error, 2 CLI usage/conflict). |
@@ -168,7 +170,26 @@ entry/string/array limits, skips tokenizer arrays without loading the model,
 and pairs each non-projector GGUF in a directory with a `mmproj`/clip
 projector in the same directory when present. Paths and detected metadata
 (for example size, architecture, quantization, context length and license) are
-reported as JSON by `openvision models`; no model server is launched and no
-cached model is modified. This registry is the foundation for later managed
-sidecar or embedded execution while keeping the existing HTTP adapters
-unchanged.
+reported as JSON by `openvision models` (and used in-process by
+`src/sidecar.rs` for model selection); no model is modified and discovery
+itself launches nothing. Managed execution layers on top of this registry
+while keeping the existing HTTP adapters unchanged.
+
+### ADR-011: Managed loopback sidecars reuse the HTTP adapters
+
+`src/sidecar.rs` implements `local-managed` VLM/STT execution without adding
+in-process model runtimes. Before a run resolves its backend, the runtime
+selects a discovered model, starts `llama-server` or `whisper-server` bound to
+`127.0.0.1` on an ephemeral port, waits for `GET /health`, and writes the
+loopback URL into the run's `RuntimeConfig` so the existing OpenAI-compatible
+and whisper.cpp adapters are reused unchanged. Child stderr is captured to a
+temporary log for startup diagnostics; children are owned by RAII handles with
+`kill_on_drop` plus explicit shutdown on drop, error and cancellation, so no
+background server survives a run. The ephemeral endpoint is excluded from
+cache keys and replaced by the selected model id/path; `ask_memory`, `observe`
+and `transcribe` start sidecars at most once per run (guarded by a config flag
+so nested calls such as `ask_video -> observe` do not double-start). Failures
+(missing model, missing projector, missing binary, early exit, readiness
+timeout) are structured `BACKEND_UNAVAILABLE`/`BACKEND_TIMEOUT` errors with no
+silent fallback to remote endpoints. Persistent model residency and
+in-process runtimes remain out of scope.

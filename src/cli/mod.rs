@@ -41,6 +41,9 @@ struct Cli {
     /// Override the ffprobe binary path
     #[arg(long, global = true)]
     ffprobe: Option<String>,
+    /// Model directory for local-managed sidecar discovery (repeatable; overrides default cache roots)
+    #[arg(long = "model-dir", global = true)]
+    model_dir: Vec<PathBuf>,
     #[command(subcommand)]
     command: Option<Command>,
 }
@@ -146,6 +149,7 @@ struct ObserveArgs {
     transcribe: bool,
     #[arg(long)]
     no_transcribe: bool,
+    /// STT provider: auto (OPENVISION_STT_URL) or local-managed (launch whisper-server on a discovered model)
     #[arg(long)]
     stt_provider: Option<String>,
     #[arg(long)]
@@ -175,11 +179,12 @@ struct ObserveArgs {
     /// Extract frames at specific timestamps (comma-separated, e.g. '0:30,2:15')
     #[arg(long)]
     timestamps: Option<String>,
-    /// VLM provider: auto, raw, openai-compatible, llamacpp, lmstudio, vllm, localai, openai
+    /// VLM provider: auto, raw, openai-compatible, llamacpp, lmstudio, vllm, localai, openai, local-managed
     #[arg(long)]
     provider: Option<String>,
     #[arg(long)]
     base_url: Option<String>,
+    /// Model name for HTTP providers, or a discovered model id/path for local-managed
     #[arg(long)]
     model: Option<String>,
     #[arg(long, short = 's')]
@@ -249,11 +254,12 @@ struct AskArgs {
 struct TranscribeArgs {
     /// Path to video or audio file
     path: String,
-    /// STT provider name (accepted for compatibility; native uses OPENVISION_STT_URL)
+    /// STT provider: auto (OPENVISION_STT_URL) or local-managed (launch whisper-server on a discovered model)
     #[arg(long, short = 'p', default_value = "auto")]
     provider: String,
     #[arg(long, short = 'l')]
     language: Option<String>,
+    /// Model name for HTTP providers, or a discovered whisper model id/path for local-managed
     #[arg(long, short = 'm')]
     model: Option<String>,
     #[arg(long, short = 'd', default_value = "auto")]
@@ -450,7 +456,11 @@ pub async fn run() -> i32 {
             return code;
         }
     };
-    let globals = GlobalOpts { ffmpeg: cli.ffmpeg.clone(), ffprobe: cli.ffprobe.clone() };
+    let globals = GlobalOpts {
+        ffmpeg: cli.ffmpeg.clone(),
+        ffprobe: cli.ffprobe.clone(),
+        model_dirs: cli.model_dir.clone(),
+    };
     if cli.version {
         let home = openvision_home();
         println!("openvision {}", crate::VERSION);
@@ -476,6 +486,7 @@ pub async fn run() -> i32 {
 struct GlobalOpts {
     ffmpeg: Option<String>,
     ffprobe: Option<String>,
+    model_dirs: Vec<PathBuf>,
 }
 
 impl GlobalOpts {
@@ -483,6 +494,9 @@ impl GlobalOpts {
         let mut cfg = RuntimeConfig::default().with_env();
         cfg.media.ffmpeg = self.ffmpeg.clone();
         cfg.media.ffprobe = self.ffprobe.clone();
+        if !self.model_dirs.is_empty() {
+            cfg.model_dirs = self.model_dirs.clone();
+        }
         cfg
     }
 }
@@ -744,6 +758,12 @@ fn build_observe_config(args: &ObserveArgs, globals: &GlobalOpts) -> OvResult<Ru
     if let Some(v) = &args.model {
         cfg.model = Some(v.clone());
     }
+    if let Some(v) = &args.stt_provider {
+        cfg.stt_provider = v.clone();
+    }
+    cfg.stt_model = std::env::var("OPENVISION_STT_MODEL")
+        .ok()
+        .filter(|v| !v.trim().is_empty());
     if let Some(v) = &args.artifacts_dir {
         cfg.artifacts_dir = Some(PathBuf::from(v));
     }
@@ -1119,7 +1139,9 @@ async fn cmd_transcribe(args: TranscribeArgs, globals: GlobalOpts) -> OvResult<i
     DeviceChoice::parse(&args.device)?;
     cfg.device = args.device.clone();
     cfg.transcribe = true;
+    cfg.stt_provider = args.provider.clone();
     if let Some(m) = &args.model {
+        cfg.stt_model = Some(m.clone());
         std::env::set_var("OPENVISION_STT_MODEL", m);
     }
     let window_start = match &args.from {

@@ -164,10 +164,14 @@ async fn observe_core(
     let fingerprint = source_fingerprint(source).ok();
     let raw_mode = cfg.raw_frames || matches!(cfg.provider.trim().to_ascii_lowercase().as_str(), "raw" | "none" | "off");
     let cache_key = if !is_image && cfg.cache && !cfg.force && !cfg.memory {
-        let backend = resolve_vlm(&cfg)?;
+        let backend_name = if crate::sidecar::is_managed_provider(&cfg.provider) {
+            "openai-compatible".to_string()
+        } else {
+            resolve_vlm(&cfg)?.name().to_string()
+        };
         let ns = crate::memory::cache::ns::observe(
             fingerprint.as_deref().unwrap_or("unknown"),
-            &options_hash(&cfg, backend.name()),
+            &options_hash(&cfg, &backend_name),
         );
         Some(ArtifactCache::key(&ns, "result"))
     } else {
@@ -192,6 +196,9 @@ async fn observe_core(
             }
         }
     }
+
+    let _managed_sidecars =
+        crate::sidecar::prepare_managed_sidecars(&mut cfg, &cancel).await?;
 
     let run_dir = cfg.resolve_artifacts_dir(&source_path, job_id);
     let frames_dir = run_dir.join("frames");
@@ -847,7 +854,7 @@ async fn run_stt(
         Ok(w) => w,
         Err(e) => return empty(StageReport::failed(format!("audio extraction failed: {}", e.message))),
     };
-    let model = std::env::var("OPENVISION_STT_MODEL").unwrap_or_else(|_| "whisper-1".to_string());
+    let model = cfg.stt_model_name();
     let mut req = InferenceRequest::new(
         0,
         ModelSpec::new(model),
@@ -1061,12 +1068,18 @@ fn build_frame_prompt(cfg: &RuntimeConfig, is_image: bool) -> String {
 }
 
 fn options_hash(cfg: &RuntimeConfig, backend_name: &str) -> String {
+    let managed_vlm = crate::sidecar::is_managed_provider(&cfg.provider);
+    let managed_stt = crate::sidecar::is_managed_provider(&cfg.stt_provider);
     let value = json!({
-        "v": 2,
+        "v": 3,
         "sampling": cfg.sampling,
         "provider": cfg.provider,
-        "base_url": cfg.base_url,
+        "base_url": if managed_vlm { Value::Null } else { json!(cfg.base_url) },
         "model": cfg.model,
+        "managed_models": crate::sidecar::managed_model_fingerprint(cfg),
+        "stt_provider": cfg.stt_provider,
+        "stt_url": if managed_stt { Value::Null } else { json!(cfg.stt_url) },
+        "stt_model": cfg.stt_model,
         "prompt": cfg.prompt,
         "question": cfg.question,
         "extra_prompt_text": cfg.extra_prompt_text,

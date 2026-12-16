@@ -91,6 +91,10 @@ pub async fn ask_memory(
         });
     }
 
+    let mut local_cfg = cfg.clone();
+    let _managed_sidecars =
+        crate::sidecar::prepare_managed_sidecars(&mut local_cfg, &cancel).await?;
+    let cfg = &local_cfg;
     let backend = match resolve_vlm(cfg) {
         Ok(b) => b,
         Err(e) => return Ok(low_no_vlm(&e.message)),

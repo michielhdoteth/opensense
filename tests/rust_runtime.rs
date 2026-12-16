@@ -1001,6 +1001,85 @@ async fn models_command_discovers_cached_gguf_and_whisper_models() {
     assert_eq!(report["warnings"].as_array().unwrap().len(), 1);
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn managed_provider_without_local_models_reports_clear_error() {
+    let home = TempDir::new().unwrap();
+    let empty_models = TempDir::new().unwrap();
+    let out = run_cli(
+        &[
+            "observe",
+            &fixture("still.png"),
+            "--provider",
+            "local-managed",
+            "--model-dir",
+            empty_models.path().to_str().unwrap(),
+            "--no-transcribe",
+            "--json",
+        ],
+        &[("OPENVISION_HOME", home.path().to_str().unwrap())],
+    )
+    .await;
+    assert_eq!(out.status.code(), Some(1));
+    let json = stdout_json(&out);
+    assert_eq!(json["error"], json!("BACKEND_UNAVAILABLE"));
+    assert!(
+        json["message"]
+            .as_str()
+            .unwrap()
+            .contains("No local VLM model with a paired mmproj/projector"),
+        "unexpected error: {json}"
+    );
+
+    let out = run_cli(
+        &[
+            "transcribe",
+            &fixture("spoken_slides.mp4"),
+            "--provider",
+            "local-managed",
+            "--model-dir",
+            empty_models.path().to_str().unwrap(),
+            "--json",
+        ],
+        &[("OPENVISION_HOME", home.path().to_str().unwrap())],
+    )
+    .await;
+    assert_eq!(out.status.code(), Some(1));
+    let json = stdout_json(&out);
+    assert_eq!(json["error"], json!("BACKEND_UNAVAILABLE"));
+    assert!(
+        json["message"]
+            .as_str()
+            .unwrap()
+            .contains("No local whisper.cpp model"),
+        "unexpected error: {json}"
+    );
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn doctor_reports_managed_backends_and_model_discovery() {
+    let home = TempDir::new().unwrap();
+    let out = run_cli(
+        &["doctor", "--json"],
+        &[("OPENVISION_HOME", home.path().to_str().unwrap())],
+    )
+    .await;
+    assert!(
+        out.status.success(),
+        "doctor failed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let report = stdout_json(&out);
+    let backends = report["backends"].as_array().expect("backends array");
+    for name in ["local-managed VLM", "local-managed STT"] {
+        let entry = backends
+            .iter()
+            .find(|b| b["name"] == json!(name))
+            .unwrap_or_else(|| panic!("missing backend {name}: {report}"));
+        assert!(entry["note"].is_string());
+        assert!(entry["status"].is_string());
+    }
+}
+
 #[test]
 fn fixture_checksums_match_manifest() {
     use sha2::{Digest, Sha256};

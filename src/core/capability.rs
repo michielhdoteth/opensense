@@ -192,6 +192,50 @@ fn detect_ffmpeg_hwaccels(ffmpeg: &Option<String>) -> Vec<String> {
     }
 }
 
+fn managed_backend_status(
+    name: &str,
+    kind: &str,
+    env_key: &str,
+    default_binary: &str,
+    model_kind: &str,
+    model_count: usize,
+    hint: &str,
+) -> BackendStatus {
+    let binary_ready = std::env::var(env_key)
+        .ok()
+        .filter(|v| !v.trim().is_empty())
+        .map(|v| std::path::Path::new(v.trim()).is_file())
+        .unwrap_or_else(|| which::which(default_binary).is_ok());
+    let (status, note) = if model_count > 0 && binary_ready {
+        (
+            "available",
+            format!(
+                "{model_count} discovered {model_kind} model(s); {default_binary} found. Launched on demand by `--provider local-managed`"
+            ),
+        )
+    } else if model_count == 0 {
+        (
+            "not_configured",
+            format!("No {model_kind} model discovered. {hint}"),
+        )
+    } else {
+        (
+            "unavailable",
+            format!(
+                "{model_count} {model_kind} model(s) discovered, but '{default_binary}' was not found on PATH or via {env_key}"
+            ),
+        )
+    };
+    BackendStatus {
+        name: name.into(),
+        kind: kind.into(),
+        configured: model_count > 0 && binary_ready,
+        status: status.into(),
+        endpoint: None,
+        note: Some(note),
+    }
+}
+
 /// Build the full capability report. `requested_device` may be `auto`.
 pub fn probe_capabilities(ffmpeg: Option<&str>, ffprobe: Option<&str>, requested_device: &str) -> CapabilityReport {
     let ffmpeg_tool = ToolReport::detect("ffmpeg", ffmpeg, &["-version"]);
@@ -203,6 +247,7 @@ pub fn probe_capabilities(ffmpeg: Option<&str>, ffprobe: Option<&str>, requested
     let arch = std::env::consts::ARCH.to_string();
 
     let (selected, reason, fallback) = select_device(requested_device, &gpus, &hwaccels, cores);
+    let local_models = crate::models::discover_models(&[]);
 
     let matrix = vec![
         AccelerationRow {
@@ -314,6 +359,24 @@ pub fn probe_capabilities(ffmpeg: Option<&str>, ffprobe: Option<&str>, requested
                 endpoint: std::env::var("OPENVISION_STT_URL").ok(),
                 note: Some("Set OPENVISION_STT_URL to a whisper.cpp server endpoint".into()),
             },
+            managed_backend_status(
+                "local-managed VLM",
+                "vlm",
+                "OPENVISION_LLAMA_SERVER",
+                "llama-server",
+                "VLM",
+                local_models.counts.vlm,
+                "Add GGUF weights + mmproj to OPENVISION_MODEL_DIRS or a local cache (see `openvision models`).",
+            ),
+            managed_backend_status(
+                "local-managed STT",
+                "stt",
+                "OPENVISION_WHISPER_SERVER",
+                "whisper-server",
+                "whisper",
+                local_models.counts.whisper,
+                "Add a whisper.cpp ggml model to OPENVISION_MODEL_DIRS or a local cache (see `openvision models`).",
+            ),
         ],
         acceleration_matrix: matrix,
         python_required: false,

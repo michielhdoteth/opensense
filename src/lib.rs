@@ -9,6 +9,7 @@
 //! - [`backends`]: feature adapters (raw evidence, OpenAI-compatible VLM, whisper.cpp server)
 //! - [`memory`]: content-addressed cache and SQLite/FTS5 audiovisual memory
 //! - [`models`]: local model cache discovery for GGUF/llama.cpp/LM Studio and whisper.cpp
+//! - [`sidecar`]: managed local llama-server/whisper-server lifecycle for discovered models
 //! - [`runtime`]: pipeline orchestration, streaming events, ask/transcribe/benchmark
 //! - [`server`]: optional localhost HTTP service
 //! - [`mcp`]: stdio Model Context Protocol adapter over the public CLI/service
@@ -22,6 +23,7 @@ pub mod memory;
 pub mod models;
 pub mod perception;
 pub mod runtime;
+pub mod sidecar;
 pub mod server;
 pub mod mcp;
 pub mod cli;

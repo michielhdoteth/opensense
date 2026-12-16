@@ -28,7 +28,7 @@ pub fn resolve_vlm(cfg: &RuntimeConfig) -> OvResult<Arc<dyn InferenceBackend>> {
     match provider.as_str() {
         "raw" | "none" | "off" => Ok(Arc::new(RawBackend::new("raw"))),
         "openai-compatible" | "openai_compatible" | "llamacpp" | "llama.cpp" | "lmstudio" | "vllm"
-        | "localai" | "openai" => {
+        | "localai" | "openai" | "local-managed" | "local_managed" | "managed" | "sidecar" => {
             let base = resolve_base_url(&provider, cfg)?;
             let model = cfg.model.clone().unwrap_or_else(|| "local-model".to_string());
             let api_key = vlm_api_key(&provider);
@@ -43,7 +43,7 @@ pub fn resolve_vlm(cfg: &RuntimeConfig) -> OvResult<Arc<dyn InferenceBackend>> {
             }
         }
         other => Err(OvError::config(format!(
-            "Unknown VLM provider '{other}'. Valid: auto, raw, openai-compatible, llamacpp, lmstudio, vllm, localai, openai"
+            "Unknown VLM provider '{other}'. Valid: auto, raw, openai-compatible, llamacpp, lmstudio, vllm, localai, openai, local-managed"
         ))),
     }
 }
@@ -66,6 +66,7 @@ fn resolve_base_url_optional(provider: &str, cfg: &RuntimeConfig) -> Option<Stri
         "lmstudio" => &["LMSTUDIO_BASE_URL", "OPENVISION_VLM_BASE_URL"],
         "llamacpp" | "llama.cpp" => &["LLAMACPP_BASE_URL", "OPENVISION_VLM_BASE_URL"],
         "openai" => &["OPENAI_BASE_URL", "OPENVISION_VLM_BASE_URL"],
+        "local-managed" | "local_managed" | "managed" | "sidecar" => &[],
         "openai-compatible" | "openai_compatible" | "vllm" | "localai" | "auto" => &["OPENVISION_VLM_BASE_URL"],
         _ => &["OPENVISION_VLM_BASE_URL"],
     };
@@ -100,7 +101,11 @@ pub fn resolve_stt(cfg: &RuntimeConfig) -> Option<Arc<dyn InferenceBackend>> {
     if !cfg.transcribe {
         return None;
     }
-    let url = std::env::var("OPENVISION_STT_URL").ok().filter(|v| !v.trim().is_empty())?;
+    let url = cfg
+        .stt_url
+        .clone()
+        .or_else(|| std::env::var("OPENVISION_STT_URL").ok())
+        .filter(|v| !v.trim().is_empty())?;
     match WhisperServerBackend::new(url) {
         Ok(b) => Some(Arc::new(b)),
         Err(_) => None,

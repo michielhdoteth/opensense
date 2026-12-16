@@ -56,6 +56,7 @@ async fn transcribe_core(
     if !source_path.exists() {
         return Err(OvError::video_not_found(source));
     }
+    let mut cfg = cfg.clone();
     let probe_started = Instant::now();
     let meta = probe(
         &source_path,
@@ -72,7 +73,9 @@ async fn transcribe_core(
     if !meta.has_audio {
         return Err(OvError::media_error(format!("No audio stream found in {}", source_path.display())));
     }
-    let Some(backend) = resolve_stt(cfg) else {
+    let _managed_sidecars =
+        crate::sidecar::prepare_managed_sidecars(&mut cfg, &cancel).await?;
+    let Some(backend) = resolve_stt(&cfg) else {
         return Err(OvError::backend_unavailable(
             "No STT endpoint configured. Set OPENVISION_STT_URL to a whisper.cpp-compatible server \
              (or an OpenAI-compatible .../v1 base URL).",
@@ -94,7 +97,7 @@ async fn transcribe_core(
     if cancel.is_cancelled() {
         return Err(OvError::cancelled());
     }
-    let model = std::env::var("OPENVISION_STT_MODEL").unwrap_or_else(|_| "whisper-1".to_string());
+    let model = cfg.stt_model_name();
     let mut req = InferenceRequest::new(
         0,
         ModelSpec::new(model),

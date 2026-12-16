@@ -151,16 +151,35 @@ impl Default for SamplingConfig {
     }
 }
 
+fn default_stt_provider() -> String {
+    "auto".to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct RuntimeConfig {
     pub sampling: SamplingConfig,
     pub budgets: BudgetConfig,
     pub media: MediaConfig,
     pub device: String,
-    /// Provider name: `auto`, `raw`, `openai-compatible`.
+    /// Provider name: `auto`, `raw`, `openai-compatible`, or `local-managed`.
     pub provider: String,
     pub base_url: Option<String>,
     pub model: Option<String>,
+    /// STT provider name: `auto` or `local-managed`.
+    #[serde(default = "default_stt_provider")]
+    pub stt_provider: String,
+    /// Resolved STT endpoint (managed sidecar or `OPENVISION_STT_URL`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stt_url: Option<String>,
+    /// Optional STT model selector (for managed sidecars, a local model id or path).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stt_model: Option<String>,
+    /// Extra model directories for managed sidecar discovery (overrides default roots when non-empty).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub model_dirs: Vec<PathBuf>,
+    /// Internal flag set after managed sidecars have been started for this run.
+    #[serde(skip)]
+    pub managed_started: bool,
     pub prompt: Option<String>,
     pub question: Option<String>,
     pub max_tokens: u32,
@@ -198,6 +217,11 @@ impl Default for RuntimeConfig {
             provider: "auto".to_string(),
             base_url: None,
             model: None,
+            stt_provider: default_stt_provider(),
+            stt_url: None,
+            stt_model: None,
+            model_dirs: Vec::new(),
+            managed_started: false,
             prompt: None,
             question: None,
             max_tokens: 1024,
@@ -276,6 +300,20 @@ impl RuntimeConfig {
                 }
             }
         }
+        if self.stt_provider.trim().eq_ignore_ascii_case("auto") {
+            if let Ok(p) = std::env::var("OPENVISION_STT_PROVIDER") {
+                if !p.trim().is_empty() {
+                    self.stt_provider = p;
+                }
+            }
+        }
+        if self.stt_model.is_none() {
+            if let Ok(m) = std::env::var("OPENVISION_STT_MODEL") {
+                if !m.trim().is_empty() {
+                    self.stt_model = Some(m);
+                }
+            }
+        }
         self
     }
 
@@ -313,6 +351,14 @@ impl RuntimeConfig {
     /// Cache root directory for content-addressed artifacts.
     pub fn artifacts_root(&self) -> PathBuf {
         self.cache_dir.join("artifacts")
+    }
+
+    /// Selected STT model identifier used in inference requests.
+    pub fn stt_model_name(&self) -> String {
+        self.stt_model
+            .clone()
+            .or_else(|| std::env::var("OPENVISION_STT_MODEL").ok().filter(|v| !v.trim().is_empty()))
+            .unwrap_or_else(|| "whisper-1".to_string())
     }
 
     pub fn resolve_artifacts_dir(&self, source: &Path, job_id: &str) -> PathBuf {

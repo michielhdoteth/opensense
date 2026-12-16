@@ -40,8 +40,14 @@ Model endpoints are optional for `probe`, raw-frame `observe`,
 `inspect_interval` (with `raw_frames: true`), and `memory_search`;
 model-backed tools inherit the same `OPENVISION_VLM_*` / `OPENVISION_STT_*`
 environment variables as the CLI. No paid API key is required for local use.
-`OPENVISION_HOME` controls where cache artifacts and the memory database are
-stored; the default is `~/.openvision`.
+To let MCP-launched `observe`/`transcribe`/`ask`/`memory_ask` calls start
+managed loopback sidecars from discovered models, set
+`OPENVISION_MODEL_DIRS` (or use default model caches) plus
+`OPENVISION_LLAMA_SERVER` / `OPENVISION_WHISPER_SERVER` when the binaries are
+not on PATH, and pass `provider: "local-managed"` to `observe`/`memory_ask`
+(or export `OPENVISION_STT_PROVIDER=local-managed`). `OPENVISION_HOME`
+controls where cache artifacts and the memory database are stored; the default
+is `~/.openvision`.
 
 ## Protocol summary
 
