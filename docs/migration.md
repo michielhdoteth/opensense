@@ -99,6 +99,7 @@ locally. Tag-gated `release-assets` and `publish` jobs were skipped; see
 | Agent skill / MCP | `openvision mcp` (new) | Stdio MCP adapter over the public CLI and localhost job API; see `docs/agent-quickstart.md`. Legacy `SKILL.md` and `openvision skill` remain available |
 | Local model cache inspection | `openvision models [DIR...] [--root DIR] [--json]` (new) | Read-only discovery of GGUF/whisper models already on disk in OpenVision, LM Studio, llama.cpp, whisper.cpp and Hugging Face caches (plus `OPENVISION_MODEL_DIRS`). Reports paths/metadata only; does not download, copy or modify models |
 | SBOM / license inventory | `openvision sbom [--json] [--licenses]` (new) | Embedded CycloneDX 1.5 SBOM and Markdown third-party license inventory generated deterministically from `cargo metadata --locked` + `Cargo.lock`; `cargo run --locked --example generate_sbom -- --check` verifies committed files |
+| Python integration with native runtime | `from openvision import native` (new, additive) | Thin synchronous adapter around the native binary (`doctor`, `probe`, `observe`, `ask`, `transcribe`, `models`, `memory_search`, `memory_ask`, `sbom`); returns parsed JSON, raises `NativeOpenVisionError` with structured codes, and locates the binary via `OPENVISION_BIN`, PATH or `target/{release,debug}`. No shell calls or new dependencies; legacy `openvision.api` is unchanged |
 | Managed local model run | `--provider local-managed` (VLM), `--stt-provider local-managed` or `transcribe --provider local-managed` | Launches a loopback `llama-server`/`whisper-server` from a discovered model for the run and shuts it down on exit; existing HTTP providers and explicit endpoints are unchanged |
 | `openvision segment/track/ground` | Not ported | Native command returns `NOT_SUPPORTED` exit 1; keep using legacy Python |
 | `openvision skill/install` | Not ported | Use legacy Python |
@@ -162,7 +163,11 @@ legacy Python API.
   the legacy Python path.
 - No native remote URL ingestion, `segment`, `track`, `ground`, `skill` or
   `install`.
-- Python bindings (`ov-python`) are not implemented. The stdio MCP adapter
-  (`openvision mcp`) is implemented and covered by a stdio integration test;
-  see `docs/agent-quickstart.md` for tools and configuration.
+- Compiled in-process Python extension bindings (PyO3/maturin) are not
+  implemented. An additive Python adapter, `openvision.native`, invokes the
+  native binary as a subprocess, parses JSON and raises structured
+  `NativeOpenVisionError` exceptions; the legacy `openvision.api` remains
+  unchanged. The stdio MCP adapter (`openvision mcp`) is implemented and
+  covered by a stdio integration test; see `docs/agent-quickstart.md` for
+  tools and configuration.
 - See `docs/compatibility-matrix.md` for the complete verified/unverified list.

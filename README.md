@@ -251,6 +251,10 @@ $env:OPENVISION_STT_URL = "http://127.0.0.1:8081/v1"
 .\target\release\openvision.exe sbom --json
 .\target\release\openvision.exe sbom --licenses
 
+# Optional Python adapter (additive; legacy openvision.api remains unchanged).
+# Finds the native binary via OPENVISION_BIN, PATH, or target/{release,debug}.
+.\.venv\Scripts\python.exe -c "from openvision import native; print(native.observe('video.mp4', provider='local-managed')['summary'])"
+
 # Tests (75 total: 61 unit + 14 integration using local mock servers and synthetic fixtures)
 cargo test --locked
 ```
