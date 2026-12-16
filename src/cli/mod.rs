@@ -488,6 +488,15 @@ struct SegmentArgs {
     /// MobileSAM decoder ONNX path
     #[arg(long)]
     decoder: Option<String>,
+    /// Video only: start time (e.g. 0:10)
+    #[arg(long)]
+    start: Option<String>,
+    /// Video only: end time
+    #[arg(long)]
+    end: Option<String>,
+    /// Video only: maximum sampled frames
+    #[arg(long, default_value_t = 6)]
+    max_frames: usize,
     #[arg(long)]
     json: bool,
 }
@@ -1291,10 +1300,17 @@ async fn cmd_segment(args: SegmentArgs, globals: GlobalOpts) -> OvResult<i32> {
         return Ok(print_error(&OvError::video_not_found(&args.path), args.json));
     }
     if !crate::runtime::is_image_source(Path::new(&args.path)) {
-        let err = OvError::not_supported(
-            "native segmentation currently supports images; video segmentation is not ported yet",
-        );
-        return Ok(print_error(&err, args.json));
+        #[cfg(feature = "onnx")]
+        {
+            return segment_video(&args, &points, &globals).await;
+        }
+        #[cfg(not(feature = "onnx"))]
+        {
+            let err = OvError::not_supported(
+                "native segmentation requires a build with --features onnx",
+            );
+            return Ok(print_error(&err, args.json));
+        }
     }
 
     #[cfg(feature = "onnx")]
@@ -1371,6 +1387,111 @@ async fn cmd_segment(args: SegmentArgs, globals: GlobalOpts) -> OvResult<i32> {
         let err = OvError::not_supported("native segmentation requires a build with --features onnx");
         Ok(print_error(&err, args.json))
     }
+}
+
+#[cfg(feature = "onnx")]
+async fn segment_video(
+    args: &SegmentArgs,
+    points: &[(f32, f32, bool)],
+    globals: &GlobalOpts,
+) -> OvResult<i32> {
+    let mut cfg = globals.config().with_env();
+    cfg.raw_frames = true;
+    cfg.transcribe = false;
+    cfg.cache = false;
+    cfg.force = true;
+    cfg.save_frames = true;
+    cfg.sampling.max_frames = args.max_frames.clamp(1, 60);
+    if let Some(start) = &args.start {
+        cfg.start_seconds = parse_time(start);
+    }
+    if let Some(end) = &args.end {
+        cfg.end_seconds = parse_time(end);
+    }
+    cfg.validate()?;
+    cfg.ensure_dirs().ok();
+    let out_dir = cfg.cache_dir.join("segmentation");
+    std::fs::create_dir_all(&out_dir).map_err(|e| OvError::io(e.to_string()))?;
+
+    let encoder = args
+        .encoder
+        .clone()
+        .unwrap_or_else(|| "models/mobile-sam/encoder.onnx".to_string());
+    let decoder = args
+        .decoder
+        .clone()
+        .unwrap_or_else(|| "models/mobile-sam/decoder.onnx".to_string());
+    let model = crate::inference::sam::SamModel::new(encoder, decoder, 2);
+
+    let sink: Arc<dyn EventSink> = Arc::new(NullSink::new(uuid::Uuid::new_v4().to_string()));
+    let observed = match observe(cfg, &args.path, sink, CancellationToken::new()).await {
+        Ok(result) => result,
+        Err(e) => return Ok(print_error(&e, args.json)),
+    };
+    let frames = observed.raw_frames.unwrap_or_default();
+    if frames.is_empty() {
+        let err = OvError::media_error("No frames were selected for segmentation");
+        return Ok(print_error(&err, args.json));
+    }
+
+    let mut entries: Vec<Value> = Vec::new();
+    for frame in &frames {
+        let path = &frame.path;
+        let image = match image::open(path) {
+            Ok(image) => image.to_rgb8(),
+            Err(e) => {
+                eprintln!("Warning: could not read frame {path}: {e}");
+                continue;
+            }
+        };
+        let embedding = match model.embed(&image).await {
+            Ok(e) => e,
+            Err(e) => return Ok(print_error(&e, args.json)),
+        };
+        let mask = match model.segment(&embedding, points).await {
+            Ok(m) => m,
+            Err(e) => return Ok(print_error(&e, args.json)),
+        };
+        let mask_path = out_dir.join(format!("frame_{:010}_mask.png", (frame.timestamp * 100.0) as u64));
+        let gray = image::GrayImage::from_raw(
+            mask.width,
+            mask.height,
+            mask.mask.iter().map(|v| v * 255).collect(),
+        )
+        .ok_or_else(|| OvError::io("could not build mask image"))?;
+        gray.save(&mask_path).map_err(|e| OvError::io(e.to_string()))?;
+        entries.push(json!({
+            "timestamp": frame.timestamp,
+            "score": mask.score,
+            "bbox": mask.bbox,
+            "area": mask.area(),
+            "mask_path": mask_path.to_string_lossy(),
+        }));
+    }
+
+    let payload = json!({
+        "schema_version": crate::core::events::SCHEMA_VERSION,
+        "source": args.path,
+        "prompt": args.prompt,
+        "points": points.iter().map(|(x, y, positive)| json!({"x": x, "y": y, "positive": positive})).collect::<Vec<_>>(),
+        "frames_processed": entries.len(),
+        "frames": entries,
+    });
+    if args.json {
+        print_json(&payload);
+    } else {
+        println!("Segmented {} frame(s) from {}", entries.len(), args.path);
+        for entry in &payload["frames"].as_array().cloned().unwrap_or_default() {
+            println!(
+                "[{:.2}s] score {:.3} area {} bbox {}",
+                entry["timestamp"].as_f64().unwrap_or(0.0),
+                entry["score"].as_f64().unwrap_or(0.0),
+                entry["area"].as_u64().unwrap_or(0),
+                entry["bbox"]
+            );
+        }
+    }
+    Ok(0)
 }
 
 async fn cmd_transcribe(mut args: TranscribeArgs, globals: GlobalOpts) -> OvResult<i32> {
