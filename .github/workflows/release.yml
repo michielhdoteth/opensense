@@ -162,5 +162,5 @@ jobs:
           if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             gh release create "$GITHUB_REF_NAME" --generate-notes --title "$GITHUB_REF_NAME"
           fi
-          gh release upload "$GITHUB_REF_NAME" dist-native/* --clobber
+          gh release upload "$GITHUB_REF_NAME" dist-native/*.tar.gz dist-native/*.zip dist-native/SHA256SUMS.txt --clobber
 
