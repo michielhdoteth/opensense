@@ -1,0 +1,46 @@
+{
+  "name": "pilot-synthetic",
+  "repeats": 3,
+  "cases": [
+    {
+      "id": "probe-screen-recording",
+      "args": ["probe", "benchmarks/fixtures/screen_recording.mp4", "--json"],
+      "quality": { "field": "duration_seconds", "min": 19.9, "max": 20.1 }
+    },
+    {
+      "id": "probe-audio-only",
+      "args": ["probe", "benchmarks/fixtures/audio_only.m4a", "--json"],
+      "quality": { "field": "has_audio", "min": 1 }
+    },
+    {
+      "id": "observe-raw-screen-recording",
+      "args": ["observe", "benchmarks/fixtures/screen_recording.mp4", "--raw-frames", "--no-transcribe", "--json", "--force"],
+      "quality": { "field": "sampling.frames", "min": 1 }
+    },
+    {
+      "id": "observe-raw-static-slide",
+      "args": ["observe", "benchmarks/fixtures/static_slide.mp4", "--raw-frames", "--no-transcribe", "--json", "--force"],
+      "quality": { "field": "sampling.frames", "min": 1 }
+    },
+    {
+      "id": "observe-raw-vfr-capture",
+      "args": ["observe", "benchmarks/fixtures/vfr_capture.mp4", "--raw-frames", "--no-transcribe", "--json", "--force"],
+      "quality": { "field": "sampling.frames", "min": 1 }
+    },
+    {
+      "id": "observe-raw-silent-clip",
+      "args": ["observe", "benchmarks/fixtures/silent_clip.mp4", "--raw-frames", "--no-transcribe", "--json", "--force"],
+      "quality": { "field": "sampling.frames", "min": 1 }
+    },
+    {
+      "id": "observe-jsonl-screen-recording",
+      "args": ["observe", "benchmarks/fixtures/screen_recording.mp4", "--raw-frames", "--no-transcribe", "--jsonl", "--force"],
+      "note": "JSONL stream; wall time and memory only"
+    },
+    {
+      "id": "benchmark-screen-recording",
+      "args": ["benchmark", "--scenario", "screen-recording", "--repeats", "1", "--json"],
+      "quality": { "field": "metrics.frames_selected", "min": 1 }
+    }
+  ]
+}

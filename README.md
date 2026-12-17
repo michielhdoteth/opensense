@@ -174,7 +174,7 @@ cd opensense
 cargo test --locked --all-targets
 ```
 
-`src/` is organized by job: `cli/` (command surface), `runtime/` (observe, ask, transcribe, benchmark pipelines), `media/` (probing, decoding, viewer), `inference/` (backend contract, scheduler, ONNX, SAM/SAM 3, tracking, detection), `memory/`, `server/`, `mcp/`, plus the grounding, diarization, decision, install, models, sidecar and skill modules. The CLI and its JSON/JSONL output are the agent integration contract. See `CONTRIBUTING.md` and `docs/architecture/overview.md`.
+`src/` is organized by job: `cli/` (command surface), `runtime/` (observe, ask, transcribe, benchmark pipelines), `media/` (probing, decoding, viewer), `inference/` (backend contract, scheduler, ONNX, SAM/SAM 3, tracking, detection), `memory/`, `server/`, `mcp/`, plus the grounding, diarization, decision, install, models, sidecar and skill modules. The CLI and its JSON/JSONL output are the agent integration contract. See `CONTRIBUTING.md` and `docs/architecture/overview.md`. Reproducible measurements and their limitations are in `BENCHMARKS.md`.
 
 If OpenSense makes video useful for your agent, [give the project a star](https://github.com/michielhdoteth/opensense) - it helps more people discover it.
 

@@ -1,0 +1,2536 @@
+{
+  "cases": [
+    {
+      "args": [
+        "probe",
+        "benchmarks/fixtures/screen_recording.mp4",
+        "--json"
+      ],
+      "bin": "target\\release\\opensense.exe",
+      "failures": 0,
+      "id": "probe-screen-recording",
+      "note": null,
+      "peak_working_set_mb": {
+        "max": 9.1,
+        "mean": 9.1,
+        "median": 9.1,
+        "min": 9.0,
+        "n": 3,
+        "p95": 9.1,
+        "stddev": 0.0
+      },
+      "quality": {
+        "checks": [
+          {
+            "actual": 20.0,
+            "expected": 19.9,
+            "kind": "min",
+            "matched": true
+          },
+          {
+            "actual": 20.0,
+            "expected": 20.1,
+            "kind": "max",
+            "matched": true
+          }
+        ],
+        "field": "duration_seconds",
+        "passed": true,
+        "value": 20.0
+      },
+      "repeats": 3,
+      "runs": [
+        {
+          "exit_code": 0,
+          "metrics": {},
+          "output": {
+            "audio_channels": 1,
+            "audio_codec": "aac",
+            "audio_sample_rate": 16000,
+            "bit_rate": 73312,
+            "codec": "h264",
+            "color_range": "unknown",
+            "display_height": 720,
+            "display_width": 1280,
+            "duration_seconds": 20.0,
+            "estimated_processing_cost": "low",
+            "fps": 30.0,
+            "frame_count": 600,
+            "has_audio": true,
+            "has_video": true,
+            "height": 720,
+            "pixel_format": "yuv420p",
+            "start_time": 0.0,
+            "time_base": "1/15360",
+            "vfr_mode": "cfr",
+            "width": 1280
+          },
+          "peak_working_set_mb": 9.0,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 238.6
+        },
+        {
+          "exit_code": 0,
+          "metrics": {},
+          "output": {
+            "audio_channels": 1,
+            "audio_codec": "aac",
+            "audio_sample_rate": 16000,
+            "bit_rate": 73312,
+            "codec": "h264",
+            "color_range": "unknown",
+            "display_height": 720,
+            "display_width": 1280,
+            "duration_seconds": 20.0,
+            "estimated_processing_cost": "low",
+            "fps": 30.0,
+            "frame_count": 600,
+            "has_audio": true,
+            "has_video": true,
+            "height": 720,
+            "pixel_format": "yuv420p",
+            "start_time": 0.0,
+            "time_base": "1/15360",
+            "vfr_mode": "cfr",
+            "width": 1280
+          },
+          "peak_working_set_mb": 9.1,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 211.4
+        },
+        {
+          "exit_code": 0,
+          "metrics": {},
+          "output": {
+            "audio_channels": 1,
+            "audio_codec": "aac",
+            "audio_sample_rate": 16000,
+            "bit_rate": 73312,
+            "codec": "h264",
+            "color_range": "unknown",
+            "display_height": 720,
+            "display_width": 1280,
+            "duration_seconds": 20.0,
+            "estimated_processing_cost": "low",
+            "fps": 30.0,
+            "frame_count": 600,
+            "has_audio": true,
+            "has_video": true,
+            "height": 720,
+            "pixel_format": "yuv420p",
+            "start_time": 0.0,
+            "time_base": "1/15360",
+            "vfr_mode": "cfr",
+            "width": 1280
+          },
+          "peak_working_set_mb": 9.1,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 232.7
+        }
+      ],
+      "wall_ms": {
+        "max": 238.6,
+        "mean": 227.6,
+        "median": 232.7,
+        "min": 211.4,
+        "n": 3,
+        "p95": 238.6,
+        "stddev": 11.7
+      }
+    },
+    {
+      "args": [
+        "probe",
+        "benchmarks/fixtures/audio_only.m4a",
+        "--json"
+      ],
+      "bin": "target\\release\\opensense.exe",
+      "failures": 0,
+      "id": "probe-audio-only",
+      "note": null,
+      "peak_working_set_mb": {
+        "max": 9.1,
+        "mean": 9.0,
+        "median": 9.0,
+        "min": 9.0,
+        "n": 3,
+        "p95": 9.1,
+        "stddev": 0.0
+      },
+      "quality": {
+        "checks": [
+          {
+            "actual": 1.0,
+            "expected": 1.0,
+            "kind": "min",
+            "matched": true
+          }
+        ],
+        "field": "has_audio",
+        "passed": true,
+        "value": true
+      },
+      "repeats": 3,
+      "runs": [
+        {
+          "exit_code": 0,
+          "metrics": {},
+          "output": {
+            "audio_channels": 1,
+            "audio_codec": "aac",
+            "audio_sample_rate": 16000,
+            "bit_rate": 0,
+            "codec": "unknown",
+            "color_range": "unknown",
+            "duration_seconds": 12.0,
+            "estimated_processing_cost": "low",
+            "fps": 0.0,
+            "frame_count": 0,
+            "has_audio": true,
+            "has_video": false,
+            "height": 0,
+            "pixel_format": "unknown",
+            "vfr_mode": "unknown",
+            "width": 0
+          },
+          "peak_working_set_mb": 9.0,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 241.1
+        },
+        {
+          "exit_code": 0,
+          "metrics": {},
+          "output": {
+            "audio_channels": 1,
+            "audio_codec": "aac",
+            "audio_sample_rate": 16000,
+            "bit_rate": 0,
+            "codec": "unknown",
+            "color_range": "unknown",
+            "duration_seconds": 12.0,
+            "estimated_processing_cost": "low",
+            "fps": 0.0,
+            "frame_count": 0,
+            "has_audio": true,
+            "has_video": false,
+            "height": 0,
+            "pixel_format": "unknown",
+            "vfr_mode": "unknown",
+            "width": 0
+          },
+          "peak_working_set_mb": 9.1,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 271.7
+        },
+        {
+          "exit_code": 0,
+          "metrics": {},
+          "output": {
+            "audio_channels": 1,
+            "audio_codec": "aac",
+            "audio_sample_rate": 16000,
+            "bit_rate": 0,
+            "codec": "unknown",
+            "color_range": "unknown",
+            "duration_seconds": 12.0,
+            "estimated_processing_cost": "low",
+            "fps": 0.0,
+            "frame_count": 0,
+            "has_audio": true,
+            "has_video": false,
+            "height": 0,
+            "pixel_format": "unknown",
+            "vfr_mode": "unknown",
+            "width": 0
+          },
+          "peak_working_set_mb": 9.0,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 183.9
+        }
+      ],
+      "wall_ms": {
+        "max": 271.7,
+        "mean": 232.2,
+        "median": 241.1,
+        "min": 183.9,
+        "n": 3,
+        "p95": 271.7,
+        "stddev": 36.4
+      }
+    },
+    {
+      "args": [
+        "observe",
+        "benchmarks/fixtures/screen_recording.mp4",
+        "--raw-frames",
+        "--no-transcribe",
+        "--json",
+        "--force"
+      ],
+      "bin": "target\\release\\opensense.exe",
+      "failures": 0,
+      "id": "observe-raw-screen-recording",
+      "note": null,
+      "peak_working_set_mb": {
+        "max": 18.0,
+        "mean": 17.9,
+        "median": 17.9,
+        "min": 17.8,
+        "n": 3,
+        "p95": 18.0,
+        "stddev": 0.1
+      },
+      "quality": {
+        "checks": [
+          {
+            "actual": 5.0,
+            "expected": 1.0,
+            "kind": "min",
+            "matched": true
+          }
+        ],
+        "field": "sampling.frames",
+        "passed": true,
+        "value": 5
+      },
+      "repeats": 3,
+      "runs": [
+        {
+          "exit_code": 0,
+          "metrics": {
+            "cached": false,
+            "sampling.coverage_percent": 97.5,
+            "sampling.frames": 5,
+            "sampling.frames_decoded": 40,
+            "sampling.frames_dropped": 35,
+            "timings.decode_select_ms": 2705.6,
+            "timings.inference_ms": 0.4,
+            "timings.probe_ms": 216.3,
+            "timings.total_ms": 2928.3
+          },
+          "output": {
+            "artifacts_dir": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-2fa54006",
+            "audio_segments": [],
+            "cached": false,
+            "confidence": "medium",
+            "duration_seconds": 20.0,
+            "entities": [],
+            "job_id": "2fa54006-dd6b-400a-adb5-9f3164a80e69",
+            "raw_frames": [
+              {
+                "index": 0,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-2fa54006\\frames\\frame_0000.jpg",
+                "timestamp": 0.0
+              },
+              {
+                "index": 1,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-2fa54006\\frames\\frame_0001.jpg",
+                "timestamp": 10.0
+              },
+              {
+                "index": 2,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-2fa54006\\frames\\frame_0002.jpg",
+                "timestamp": 12.0
+              },
+              {
+                "index": 3,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-2fa54006\\frames\\frame_0003.jpg",
+                "timestamp": 14.0
+              },
+              {
+                "index": 4,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-2fa54006\\frames\\frame_0004.jpg",
+                "timestamp": 19.5
+              }
+            ],
+            "sampling": {
+              "achievements": [
+                "40 observed frames, 5 selected"
+              ],
+              "coverage_percent": 97.5,
+              "duration_seconds": 20.0,
+              "frames": 5,
+              "frames_decoded": 40,
+              "frames_dropped": 35,
+              "max_gap_seconds": 10.0,
+              "sampled_end_seconds": 19.5,
+              "sampled_span_seconds": 19.5,
+              "sampled_start_seconds": 0.0
+            },
+            "schema_version": "2.0",
+            "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\screen_recording.mp4",
+            "stages": {
+              "diarization": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "grounding": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "segmentation": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              },
+              "transcription": {
+                "reason": "disabled (--no-transcribe)",
+                "status": "skipped"
+              },
+              "visual": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              }
+            },
+            "summary": "Raw frames extracted: 5 frames from screen_recording.mp4",
+            "timeline": [
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-2fa54006\\frames\\frame_0000.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 0,
+                "time_seconds": 0.0,
+                "timestamp": "00:00"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-2fa54006\\frames\\frame_0001.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 1,
+                "time_seconds": 10.0,
+                "timestamp": "00:10"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-2fa54006\\frames\\frame_0002.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 2,
+                "time_seconds": 12.0,
+                "timestamp": "00:12"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-2fa54006\\frames\\frame_0003.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 3,
+                "time_seconds": 14.0,
+                "timestamp": "00:14"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-2fa54006\\frames\\frame_0004.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 4,
+                "time_seconds": 19.5,
+                "timestamp": "00:20"
+              }
+            ],
+            "timings": {
+              "decode_select_ms": 2705.6,
+              "inference_ms": 0.4,
+              "probe_ms": 216.3,
+              "total_ms": 2928.3
+            }
+          },
+          "peak_working_set_mb": 17.8,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 2970.4
+        },
+        {
+          "exit_code": 0,
+          "metrics": {
+            "cached": false,
+            "sampling.coverage_percent": 97.5,
+            "sampling.frames": 5,
+            "sampling.frames_decoded": 40,
+            "sampling.frames_dropped": 35,
+            "timings.decode_select_ms": 13944.5,
+            "timings.inference_ms": 0.3,
+            "timings.probe_ms": 257.9,
+            "timings.total_ms": 14206.8
+          },
+          "output": {
+            "artifacts_dir": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-e13309c5",
+            "audio_segments": [],
+            "cached": false,
+            "confidence": "medium",
+            "duration_seconds": 20.0,
+            "entities": [],
+            "job_id": "e13309c5-11e6-420f-9d6a-396afbfa5cd8",
+            "raw_frames": [
+              {
+                "index": 0,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-e13309c5\\frames\\frame_0000.jpg",
+                "timestamp": 0.0
+              },
+              {
+                "index": 1,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-e13309c5\\frames\\frame_0001.jpg",
+                "timestamp": 10.0
+              },
+              {
+                "index": 2,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-e13309c5\\frames\\frame_0002.jpg",
+                "timestamp": 12.0
+              },
+              {
+                "index": 3,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-e13309c5\\frames\\frame_0003.jpg",
+                "timestamp": 14.0
+              },
+              {
+                "index": 4,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-e13309c5\\frames\\frame_0004.jpg",
+                "timestamp": 19.5
+              }
+            ],
+            "sampling": {
+              "achievements": [
+                "40 observed frames, 5 selected"
+              ],
+              "coverage_percent": 97.5,
+              "duration_seconds": 20.0,
+              "frames": 5,
+              "frames_decoded": 40,
+              "frames_dropped": 35,
+              "max_gap_seconds": 10.0,
+              "sampled_end_seconds": 19.5,
+              "sampled_span_seconds": 19.5,
+              "sampled_start_seconds": 0.0
+            },
+            "schema_version": "2.0",
+            "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\screen_recording.mp4",
+            "stages": {
+              "diarization": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "grounding": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "segmentation": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              },
+              "transcription": {
+                "reason": "disabled (--no-transcribe)",
+                "status": "skipped"
+              },
+              "visual": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              }
+            },
+            "summary": "Raw frames extracted: 5 frames from screen_recording.mp4",
+            "timeline": [
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-e13309c5\\frames\\frame_0000.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 0,
+                "time_seconds": 0.0,
+                "timestamp": "00:00"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-e13309c5\\frames\\frame_0001.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 1,
+                "time_seconds": 10.0,
+                "timestamp": "00:10"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-e13309c5\\frames\\frame_0002.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 2,
+                "time_seconds": 12.0,
+                "timestamp": "00:12"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-e13309c5\\frames\\frame_0003.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 3,
+                "time_seconds": 14.0,
+                "timestamp": "00:14"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-e13309c5\\frames\\frame_0004.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 4,
+                "time_seconds": 19.5,
+                "timestamp": "00:20"
+              }
+            ],
+            "timings": {
+              "decode_select_ms": 13944.5,
+              "inference_ms": 0.3,
+              "probe_ms": 257.9,
+              "total_ms": 14206.8
+            }
+          },
+          "peak_working_set_mb": 18.0,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 14283.5
+        },
+        {
+          "exit_code": 0,
+          "metrics": {
+            "cached": false,
+            "sampling.coverage_percent": 97.5,
+            "sampling.frames": 5,
+            "sampling.frames_decoded": 40,
+            "sampling.frames_dropped": 35,
+            "timings.decode_select_ms": 1493.7,
+            "timings.inference_ms": 0.6,
+            "timings.probe_ms": 233.2,
+            "timings.total_ms": 1734.3
+          },
+          "output": {
+            "artifacts_dir": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-715bbc7c",
+            "audio_segments": [],
+            "cached": false,
+            "confidence": "medium",
+            "duration_seconds": 20.0,
+            "entities": [],
+            "job_id": "715bbc7c-645f-4052-b204-fd0a6a4d8722",
+            "raw_frames": [
+              {
+                "index": 0,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-715bbc7c\\frames\\frame_0000.jpg",
+                "timestamp": 0.0
+              },
+              {
+                "index": 1,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-715bbc7c\\frames\\frame_0001.jpg",
+                "timestamp": 10.0
+              },
+              {
+                "index": 2,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-715bbc7c\\frames\\frame_0002.jpg",
+                "timestamp": 12.0
+              },
+              {
+                "index": 3,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-715bbc7c\\frames\\frame_0003.jpg",
+                "timestamp": 14.0
+              },
+              {
+                "index": 4,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-715bbc7c\\frames\\frame_0004.jpg",
+                "timestamp": 19.5
+              }
+            ],
+            "sampling": {
+              "achievements": [
+                "40 observed frames, 5 selected"
+              ],
+              "coverage_percent": 97.5,
+              "duration_seconds": 20.0,
+              "frames": 5,
+              "frames_decoded": 40,
+              "frames_dropped": 35,
+              "max_gap_seconds": 10.0,
+              "sampled_end_seconds": 19.5,
+              "sampled_span_seconds": 19.5,
+              "sampled_start_seconds": 0.0
+            },
+            "schema_version": "2.0",
+            "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\screen_recording.mp4",
+            "stages": {
+              "diarization": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "grounding": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "segmentation": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              },
+              "transcription": {
+                "reason": "disabled (--no-transcribe)",
+                "status": "skipped"
+              },
+              "visual": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              }
+            },
+            "summary": "Raw frames extracted: 5 frames from screen_recording.mp4",
+            "timeline": [
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-715bbc7c\\frames\\frame_0000.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 0,
+                "time_seconds": 0.0,
+                "timestamp": "00:00"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-715bbc7c\\frames\\frame_0001.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 1,
+                "time_seconds": 10.0,
+                "timestamp": "00:10"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-715bbc7c\\frames\\frame_0002.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 2,
+                "time_seconds": 12.0,
+                "timestamp": "00:12"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-715bbc7c\\frames\\frame_0003.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 3,
+                "time_seconds": 14.0,
+                "timestamp": "00:14"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\screen_recording-715bbc7c\\frames\\frame_0004.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 4,
+                "time_seconds": 19.5,
+                "timestamp": "00:20"
+              }
+            ],
+            "timings": {
+              "decode_select_ms": 1493.7,
+              "inference_ms": 0.6,
+              "probe_ms": 233.2,
+              "total_ms": 1734.3
+            }
+          },
+          "peak_working_set_mb": 17.9,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 1804.7
+        }
+      ],
+      "wall_ms": {
+        "max": 14283.5,
+        "mean": 6352.9,
+        "median": 2970.4,
+        "min": 1804.7,
+        "n": 3,
+        "p95": 14283.5,
+        "stddev": 5628.0
+      }
+    },
+    {
+      "args": [
+        "observe",
+        "benchmarks/fixtures/static_slide.mp4",
+        "--raw-frames",
+        "--no-transcribe",
+        "--json",
+        "--force"
+      ],
+      "bin": "target\\release\\opensense.exe",
+      "failures": 0,
+      "id": "observe-raw-static-slide",
+      "note": null,
+      "peak_working_set_mb": {
+        "max": 16.0,
+        "mean": 15.9,
+        "median": 15.9,
+        "min": 15.8,
+        "n": 3,
+        "p95": 16.0,
+        "stddev": 0.1
+      },
+      "quality": {
+        "checks": [
+          {
+            "actual": 3.0,
+            "expected": 1.0,
+            "kind": "min",
+            "matched": true
+          }
+        ],
+        "field": "sampling.frames",
+        "passed": true,
+        "value": 3
+      },
+      "repeats": 3,
+      "runs": [
+        {
+          "exit_code": 0,
+          "metrics": {
+            "cached": false,
+            "sampling.coverage_percent": 96.7,
+            "sampling.frames": 3,
+            "sampling.frames_decoded": 30,
+            "sampling.frames_dropped": 27,
+            "timings.decode_select_ms": 901.5,
+            "timings.inference_ms": 0.2,
+            "timings.probe_ms": 162.6,
+            "timings.total_ms": 1072.1
+          },
+          "output": {
+            "artifacts_dir": "C:\\Users\\michi\\.opensense\\runs\\static_slide-ed3b0356",
+            "audio_segments": [],
+            "cached": false,
+            "confidence": "medium",
+            "duration_seconds": 15.0,
+            "entities": [],
+            "job_id": "ed3b0356-f1f9-48f6-8c06-a929c5f70e4b",
+            "raw_frames": [
+              {
+                "index": 0,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-ed3b0356\\frames\\frame_0000.jpg",
+                "timestamp": 0.0
+              },
+              {
+                "index": 1,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-ed3b0356\\frames\\frame_0001.jpg",
+                "timestamp": 7.5
+              },
+              {
+                "index": 2,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-ed3b0356\\frames\\frame_0002.jpg",
+                "timestamp": 14.5
+              }
+            ],
+            "sampling": {
+              "achievements": [
+                "30 observed frames, 3 selected"
+              ],
+              "coverage_percent": 96.7,
+              "duration_seconds": 15.0,
+              "frames": 3,
+              "frames_decoded": 30,
+              "frames_dropped": 27,
+              "max_gap_seconds": 7.5,
+              "sampled_end_seconds": 14.5,
+              "sampled_span_seconds": 14.5,
+              "sampled_start_seconds": 0.0
+            },
+            "schema_version": "2.0",
+            "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\static_slide.mp4",
+            "stages": {
+              "diarization": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "grounding": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "segmentation": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              },
+              "transcription": {
+                "reason": "disabled (--no-transcribe)",
+                "status": "skipped"
+              },
+              "visual": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              }
+            },
+            "summary": "Raw frames extracted: 3 frames from static_slide.mp4",
+            "timeline": [
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-ed3b0356\\frames\\frame_0000.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 0,
+                "time_seconds": 0.0,
+                "timestamp": "00:00"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-ed3b0356\\frames\\frame_0001.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 1,
+                "time_seconds": 7.5,
+                "timestamp": "00:08"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-ed3b0356\\frames\\frame_0002.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 2,
+                "time_seconds": 14.5,
+                "timestamp": "00:15"
+              }
+            ],
+            "timings": {
+              "decode_select_ms": 901.5,
+              "inference_ms": 0.2,
+              "probe_ms": 162.6,
+              "total_ms": 1072.1
+            }
+          },
+          "peak_working_set_mb": 15.9,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 1141.6
+        },
+        {
+          "exit_code": 0,
+          "metrics": {
+            "cached": false,
+            "sampling.coverage_percent": 96.7,
+            "sampling.frames": 3,
+            "sampling.frames_decoded": 30,
+            "sampling.frames_dropped": 27,
+            "timings.decode_select_ms": 965.3,
+            "timings.inference_ms": 0.2,
+            "timings.probe_ms": 253.2,
+            "timings.total_ms": 1221.0
+          },
+          "output": {
+            "artifacts_dir": "C:\\Users\\michi\\.opensense\\runs\\static_slide-429e1020",
+            "audio_segments": [],
+            "cached": false,
+            "confidence": "medium",
+            "duration_seconds": 15.0,
+            "entities": [],
+            "job_id": "429e1020-8f23-4c77-81e5-874f726c9341",
+            "raw_frames": [
+              {
+                "index": 0,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-429e1020\\frames\\frame_0000.jpg",
+                "timestamp": 0.0
+              },
+              {
+                "index": 1,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-429e1020\\frames\\frame_0001.jpg",
+                "timestamp": 7.5
+              },
+              {
+                "index": 2,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-429e1020\\frames\\frame_0002.jpg",
+                "timestamp": 14.5
+              }
+            ],
+            "sampling": {
+              "achievements": [
+                "30 observed frames, 3 selected"
+              ],
+              "coverage_percent": 96.7,
+              "duration_seconds": 15.0,
+              "frames": 3,
+              "frames_decoded": 30,
+              "frames_dropped": 27,
+              "max_gap_seconds": 7.5,
+              "sampled_end_seconds": 14.5,
+              "sampled_span_seconds": 14.5,
+              "sampled_start_seconds": 0.0
+            },
+            "schema_version": "2.0",
+            "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\static_slide.mp4",
+            "stages": {
+              "diarization": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "grounding": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "segmentation": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              },
+              "transcription": {
+                "reason": "disabled (--no-transcribe)",
+                "status": "skipped"
+              },
+              "visual": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              }
+            },
+            "summary": "Raw frames extracted: 3 frames from static_slide.mp4",
+            "timeline": [
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-429e1020\\frames\\frame_0000.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 0,
+                "time_seconds": 0.0,
+                "timestamp": "00:00"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-429e1020\\frames\\frame_0001.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 1,
+                "time_seconds": 7.5,
+                "timestamp": "00:08"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-429e1020\\frames\\frame_0002.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 2,
+                "time_seconds": 14.5,
+                "timestamp": "00:15"
+              }
+            ],
+            "timings": {
+              "decode_select_ms": 965.3,
+              "inference_ms": 0.2,
+              "probe_ms": 253.2,
+              "total_ms": 1221.0
+            }
+          },
+          "peak_working_set_mb": 16.0,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 1256.0
+        },
+        {
+          "exit_code": 0,
+          "metrics": {
+            "cached": false,
+            "sampling.coverage_percent": 96.7,
+            "sampling.frames": 3,
+            "sampling.frames_decoded": 30,
+            "sampling.frames_dropped": 27,
+            "timings.decode_select_ms": 1055.5,
+            "timings.inference_ms": 0.2,
+            "timings.probe_ms": 147.8,
+            "timings.total_ms": 1206.3
+          },
+          "output": {
+            "artifacts_dir": "C:\\Users\\michi\\.opensense\\runs\\static_slide-2537f227",
+            "audio_segments": [],
+            "cached": false,
+            "confidence": "medium",
+            "duration_seconds": 15.0,
+            "entities": [],
+            "job_id": "2537f227-b274-4eb8-937f-87c545db1ef2",
+            "raw_frames": [
+              {
+                "index": 0,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-2537f227\\frames\\frame_0000.jpg",
+                "timestamp": 0.0
+              },
+              {
+                "index": 1,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-2537f227\\frames\\frame_0001.jpg",
+                "timestamp": 7.5
+              },
+              {
+                "index": 2,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-2537f227\\frames\\frame_0002.jpg",
+                "timestamp": 14.5
+              }
+            ],
+            "sampling": {
+              "achievements": [
+                "30 observed frames, 3 selected"
+              ],
+              "coverage_percent": 96.7,
+              "duration_seconds": 15.0,
+              "frames": 3,
+              "frames_decoded": 30,
+              "frames_dropped": 27,
+              "max_gap_seconds": 7.5,
+              "sampled_end_seconds": 14.5,
+              "sampled_span_seconds": 14.5,
+              "sampled_start_seconds": 0.0
+            },
+            "schema_version": "2.0",
+            "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\static_slide.mp4",
+            "stages": {
+              "diarization": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "grounding": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "segmentation": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              },
+              "transcription": {
+                "reason": "disabled (--no-transcribe)",
+                "status": "skipped"
+              },
+              "visual": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              }
+            },
+            "summary": "Raw frames extracted: 3 frames from static_slide.mp4",
+            "timeline": [
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-2537f227\\frames\\frame_0000.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 0,
+                "time_seconds": 0.0,
+                "timestamp": "00:00"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-2537f227\\frames\\frame_0001.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 1,
+                "time_seconds": 7.5,
+                "timestamp": "00:08"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\static_slide-2537f227\\frames\\frame_0002.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 2,
+                "time_seconds": 14.5,
+                "timestamp": "00:15"
+              }
+            ],
+            "timings": {
+              "decode_select_ms": 1055.5,
+              "inference_ms": 0.2,
+              "probe_ms": 147.8,
+              "total_ms": 1206.3
+            }
+          },
+          "peak_working_set_mb": 15.8,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 1257.4
+        }
+      ],
+      "wall_ms": {
+        "max": 1257.4,
+        "mean": 1218.3,
+        "median": 1256.0,
+        "min": 1141.6,
+        "n": 3,
+        "p95": 1257.4,
+        "stddev": 54.3
+      }
+    },
+    {
+      "args": [
+        "observe",
+        "benchmarks/fixtures/vfr_capture.mp4",
+        "--raw-frames",
+        "--no-transcribe",
+        "--json",
+        "--force"
+      ],
+      "bin": "target\\release\\opensense.exe",
+      "failures": 0,
+      "id": "observe-raw-vfr-capture",
+      "note": null,
+      "peak_working_set_mb": {
+        "max": 17.2,
+        "mean": 16.1,
+        "median": 15.8,
+        "min": 15.2,
+        "n": 3,
+        "p95": 17.2,
+        "stddev": 0.8
+      },
+      "quality": {
+        "checks": [
+          {
+            "actual": 5.0,
+            "expected": 1.0,
+            "kind": "min",
+            "matched": true
+          }
+        ],
+        "field": "sampling.frames",
+        "passed": true,
+        "value": 5
+      },
+      "repeats": 3,
+      "runs": [
+        {
+          "exit_code": 0,
+          "metrics": {
+            "cached": false,
+            "sampling.coverage_percent": 97.2,
+            "sampling.frames": 5,
+            "sampling.frames_decoded": 36,
+            "sampling.frames_dropped": 31,
+            "timings.decode_select_ms": 552.2,
+            "timings.inference_ms": 0.3,
+            "timings.probe_ms": 138.6,
+            "timings.total_ms": 693.3
+          },
+          "output": {
+            "artifacts_dir": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-d78338c7",
+            "audio_segments": [],
+            "cached": false,
+            "confidence": "medium",
+            "duration_seconds": 18.0,
+            "entities": [],
+            "job_id": "d78338c7-5bb8-4dcf-b5a1-ab97c9b32af3",
+            "raw_frames": [
+              {
+                "index": 0,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-d78338c7\\frames\\frame_0000.jpg",
+                "timestamp": 0.0
+              },
+              {
+                "index": 1,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-d78338c7\\frames\\frame_0001.jpg",
+                "timestamp": 3.0
+              },
+              {
+                "index": 2,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-d78338c7\\frames\\frame_0002.jpg",
+                "timestamp": 9.0
+              },
+              {
+                "index": 3,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-d78338c7\\frames\\frame_0003.jpg",
+                "timestamp": 13.5
+              },
+              {
+                "index": 4,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-d78338c7\\frames\\frame_0004.jpg",
+                "timestamp": 17.5
+              }
+            ],
+            "sampling": {
+              "achievements": [
+                "36 observed frames, 5 selected"
+              ],
+              "coverage_percent": 97.2,
+              "duration_seconds": 18.0,
+              "frames": 5,
+              "frames_decoded": 36,
+              "frames_dropped": 31,
+              "max_gap_seconds": 6.0,
+              "sampled_end_seconds": 17.5,
+              "sampled_span_seconds": 17.5,
+              "sampled_start_seconds": 0.0
+            },
+            "schema_version": "2.0",
+            "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\vfr_capture.mp4",
+            "stages": {
+              "diarization": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "grounding": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "segmentation": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              },
+              "transcription": {
+                "reason": "disabled (--no-transcribe)",
+                "status": "skipped"
+              },
+              "visual": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              }
+            },
+            "summary": "Raw frames extracted: 5 frames from vfr_capture.mp4",
+            "timeline": [
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-d78338c7\\frames\\frame_0000.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 0,
+                "time_seconds": 0.0,
+                "timestamp": "00:00"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-d78338c7\\frames\\frame_0001.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 1,
+                "time_seconds": 3.0,
+                "timestamp": "00:03"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-d78338c7\\frames\\frame_0002.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 2,
+                "time_seconds": 9.0,
+                "timestamp": "00:09"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-d78338c7\\frames\\frame_0003.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 3,
+                "time_seconds": 13.5,
+                "timestamp": "00:14"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-d78338c7\\frames\\frame_0004.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 4,
+                "time_seconds": 17.5,
+                "timestamp": "00:18"
+              }
+            ],
+            "timings": {
+              "decode_select_ms": 552.2,
+              "inference_ms": 0.3,
+              "probe_ms": 138.6,
+              "total_ms": 693.3
+            }
+          },
+          "peak_working_set_mb": 15.2,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 755.9
+        },
+        {
+          "exit_code": 0,
+          "metrics": {
+            "cached": false,
+            "sampling.coverage_percent": 97.2,
+            "sampling.frames": 5,
+            "sampling.frames_decoded": 36,
+            "sampling.frames_dropped": 31,
+            "timings.decode_select_ms": 641.9,
+            "timings.inference_ms": 0.2,
+            "timings.probe_ms": 196.2,
+            "timings.total_ms": 843.0
+          },
+          "output": {
+            "artifacts_dir": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-991dbd93",
+            "audio_segments": [],
+            "cached": false,
+            "confidence": "medium",
+            "duration_seconds": 18.0,
+            "entities": [],
+            "job_id": "991dbd93-a165-428d-813f-570909efc45f",
+            "raw_frames": [
+              {
+                "index": 0,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-991dbd93\\frames\\frame_0000.jpg",
+                "timestamp": 0.0
+              },
+              {
+                "index": 1,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-991dbd93\\frames\\frame_0001.jpg",
+                "timestamp": 3.0
+              },
+              {
+                "index": 2,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-991dbd93\\frames\\frame_0002.jpg",
+                "timestamp": 9.0
+              },
+              {
+                "index": 3,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-991dbd93\\frames\\frame_0003.jpg",
+                "timestamp": 13.5
+              },
+              {
+                "index": 4,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-991dbd93\\frames\\frame_0004.jpg",
+                "timestamp": 17.5
+              }
+            ],
+            "sampling": {
+              "achievements": [
+                "36 observed frames, 5 selected"
+              ],
+              "coverage_percent": 97.2,
+              "duration_seconds": 18.0,
+              "frames": 5,
+              "frames_decoded": 36,
+              "frames_dropped": 31,
+              "max_gap_seconds": 6.0,
+              "sampled_end_seconds": 17.5,
+              "sampled_span_seconds": 17.5,
+              "sampled_start_seconds": 0.0
+            },
+            "schema_version": "2.0",
+            "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\vfr_capture.mp4",
+            "stages": {
+              "diarization": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "grounding": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "segmentation": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              },
+              "transcription": {
+                "reason": "disabled (--no-transcribe)",
+                "status": "skipped"
+              },
+              "visual": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              }
+            },
+            "summary": "Raw frames extracted: 5 frames from vfr_capture.mp4",
+            "timeline": [
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-991dbd93\\frames\\frame_0000.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 0,
+                "time_seconds": 0.0,
+                "timestamp": "00:00"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-991dbd93\\frames\\frame_0001.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 1,
+                "time_seconds": 3.0,
+                "timestamp": "00:03"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-991dbd93\\frames\\frame_0002.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 2,
+                "time_seconds": 9.0,
+                "timestamp": "00:09"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-991dbd93\\frames\\frame_0003.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 3,
+                "time_seconds": 13.5,
+                "timestamp": "00:14"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-991dbd93\\frames\\frame_0004.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 4,
+                "time_seconds": 17.5,
+                "timestamp": "00:18"
+              }
+            ],
+            "timings": {
+              "decode_select_ms": 641.9,
+              "inference_ms": 0.2,
+              "probe_ms": 196.2,
+              "total_ms": 843.0
+            }
+          },
+          "peak_working_set_mb": 15.8,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 923.2
+        },
+        {
+          "exit_code": 0,
+          "metrics": {
+            "cached": false,
+            "sampling.coverage_percent": 97.2,
+            "sampling.frames": 5,
+            "sampling.frames_decoded": 36,
+            "sampling.frames_dropped": 31,
+            "timings.decode_select_ms": 740.8,
+            "timings.inference_ms": 0.5,
+            "timings.probe_ms": 175.1,
+            "timings.total_ms": 921.5
+          },
+          "output": {
+            "artifacts_dir": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-b58f9c12",
+            "audio_segments": [],
+            "cached": false,
+            "confidence": "medium",
+            "duration_seconds": 18.0,
+            "entities": [],
+            "job_id": "b58f9c12-8a57-4ca2-9666-e7606538adb8",
+            "raw_frames": [
+              {
+                "index": 0,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-b58f9c12\\frames\\frame_0000.jpg",
+                "timestamp": 0.0
+              },
+              {
+                "index": 1,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-b58f9c12\\frames\\frame_0001.jpg",
+                "timestamp": 3.0
+              },
+              {
+                "index": 2,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-b58f9c12\\frames\\frame_0002.jpg",
+                "timestamp": 9.0
+              },
+              {
+                "index": 3,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-b58f9c12\\frames\\frame_0003.jpg",
+                "timestamp": 13.5
+              },
+              {
+                "index": 4,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-b58f9c12\\frames\\frame_0004.jpg",
+                "timestamp": 17.5
+              }
+            ],
+            "sampling": {
+              "achievements": [
+                "36 observed frames, 5 selected"
+              ],
+              "coverage_percent": 97.2,
+              "duration_seconds": 18.0,
+              "frames": 5,
+              "frames_decoded": 36,
+              "frames_dropped": 31,
+              "max_gap_seconds": 6.0,
+              "sampled_end_seconds": 17.5,
+              "sampled_span_seconds": 17.5,
+              "sampled_start_seconds": 0.0
+            },
+            "schema_version": "2.0",
+            "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\vfr_capture.mp4",
+            "stages": {
+              "diarization": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "grounding": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "segmentation": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              },
+              "transcription": {
+                "reason": "disabled (--no-transcribe)",
+                "status": "skipped"
+              },
+              "visual": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              }
+            },
+            "summary": "Raw frames extracted: 5 frames from vfr_capture.mp4",
+            "timeline": [
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-b58f9c12\\frames\\frame_0000.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 0,
+                "time_seconds": 0.0,
+                "timestamp": "00:00"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-b58f9c12\\frames\\frame_0001.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 1,
+                "time_seconds": 3.0,
+                "timestamp": "00:03"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-b58f9c12\\frames\\frame_0002.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 2,
+                "time_seconds": 9.0,
+                "timestamp": "00:09"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-b58f9c12\\frames\\frame_0003.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 3,
+                "time_seconds": 13.5,
+                "timestamp": "00:14"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\vfr_capture-b58f9c12\\frames\\frame_0004.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 4,
+                "time_seconds": 17.5,
+                "timestamp": "00:18"
+              }
+            ],
+            "timings": {
+              "decode_select_ms": 740.8,
+              "inference_ms": 0.5,
+              "probe_ms": 175.1,
+              "total_ms": 921.5
+            }
+          },
+          "peak_working_set_mb": 17.2,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 971.4
+        }
+      ],
+      "wall_ms": {
+        "max": 971.4,
+        "mean": 883.5,
+        "median": 923.2,
+        "min": 755.9,
+        "n": 3,
+        "p95": 971.4,
+        "stddev": 92.3
+      }
+    },
+    {
+      "args": [
+        "observe",
+        "benchmarks/fixtures/silent_clip.mp4",
+        "--raw-frames",
+        "--no-transcribe",
+        "--json",
+        "--force"
+      ],
+      "bin": "target\\release\\opensense.exe",
+      "failures": 0,
+      "id": "observe-raw-silent-clip",
+      "note": null,
+      "peak_working_set_mb": {
+        "max": 18.1,
+        "mean": 17.1,
+        "median": 17.4,
+        "min": 15.9,
+        "n": 3,
+        "p95": 18.1,
+        "stddev": 0.9
+      },
+      "quality": {
+        "checks": [
+          {
+            "actual": 6.0,
+            "expected": 1.0,
+            "kind": "min",
+            "matched": true
+          }
+        ],
+        "field": "sampling.frames",
+        "passed": true,
+        "value": 6
+      },
+      "repeats": 3,
+      "runs": [
+        {
+          "exit_code": 0,
+          "metrics": {
+            "cached": false,
+            "sampling.coverage_percent": 93.8,
+            "sampling.frames": 6,
+            "sampling.frames_decoded": 16,
+            "sampling.frames_dropped": 10,
+            "timings.decode_select_ms": 655.5,
+            "timings.inference_ms": 0.4,
+            "timings.probe_ms": 246.8,
+            "timings.total_ms": 911.0
+          },
+          "output": {
+            "artifacts_dir": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e05df0a2",
+            "audio_segments": [],
+            "cached": false,
+            "confidence": "medium",
+            "duration_seconds": 8.0,
+            "entities": [],
+            "job_id": "e05df0a2-027a-404a-a0c7-621a0d695fae",
+            "raw_frames": [
+              {
+                "index": 0,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e05df0a2\\frames\\frame_0000.jpg",
+                "timestamp": 0.0
+              },
+              {
+                "index": 1,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e05df0a2\\frames\\frame_0001.jpg",
+                "timestamp": 1.0
+              },
+              {
+                "index": 2,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e05df0a2\\frames\\frame_0002.jpg",
+                "timestamp": 3.0
+              },
+              {
+                "index": 3,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e05df0a2\\frames\\frame_0003.jpg",
+                "timestamp": 4.0
+              },
+              {
+                "index": 4,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e05df0a2\\frames\\frame_0004.jpg",
+                "timestamp": 6.0
+              },
+              {
+                "index": 5,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e05df0a2\\frames\\frame_0005.jpg",
+                "timestamp": 7.5
+              }
+            ],
+            "sampling": {
+              "achievements": [
+                "16 observed frames, 6 selected"
+              ],
+              "coverage_percent": 93.8,
+              "duration_seconds": 8.0,
+              "frames": 6,
+              "frames_decoded": 16,
+              "frames_dropped": 10,
+              "max_gap_seconds": 2.0,
+              "sampled_end_seconds": 7.5,
+              "sampled_span_seconds": 7.5,
+              "sampled_start_seconds": 0.0
+            },
+            "schema_version": "2.0",
+            "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\silent_clip.mp4",
+            "stages": {
+              "diarization": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "grounding": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "segmentation": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              },
+              "transcription": {
+                "reason": "disabled (--no-transcribe)",
+                "status": "skipped"
+              },
+              "visual": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              }
+            },
+            "summary": "Raw frames extracted: 6 frames from silent_clip.mp4",
+            "timeline": [
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e05df0a2\\frames\\frame_0000.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 0,
+                "time_seconds": 0.0,
+                "timestamp": "00:00"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e05df0a2\\frames\\frame_0001.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 1,
+                "time_seconds": 1.0,
+                "timestamp": "00:01"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e05df0a2\\frames\\frame_0002.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 2,
+                "time_seconds": 3.0,
+                "timestamp": "00:03"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e05df0a2\\frames\\frame_0003.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 3,
+                "time_seconds": 4.0,
+                "timestamp": "00:04"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e05df0a2\\frames\\frame_0004.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 4,
+                "time_seconds": 6.0,
+                "timestamp": "00:06"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e05df0a2\\frames\\frame_0005.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 5,
+                "time_seconds": 7.5,
+                "timestamp": "00:08"
+              }
+            ],
+            "timings": {
+              "decode_select_ms": 655.5,
+              "inference_ms": 0.4,
+              "probe_ms": 246.8,
+              "total_ms": 911.0
+            }
+          },
+          "peak_working_set_mb": 18.1,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 967.9
+        },
+        {
+          "exit_code": 0,
+          "metrics": {
+            "cached": false,
+            "sampling.coverage_percent": 93.8,
+            "sampling.frames": 6,
+            "sampling.frames_decoded": 16,
+            "sampling.frames_dropped": 10,
+            "timings.decode_select_ms": 651.5,
+            "timings.inference_ms": 0.2,
+            "timings.probe_ms": 193.6,
+            "timings.total_ms": 868.4
+          },
+          "output": {
+            "artifacts_dir": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e91f2c2f",
+            "audio_segments": [],
+            "cached": false,
+            "confidence": "medium",
+            "duration_seconds": 8.0,
+            "entities": [],
+            "job_id": "e91f2c2f-8cb7-4378-a766-2282850c401a",
+            "raw_frames": [
+              {
+                "index": 0,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e91f2c2f\\frames\\frame_0000.jpg",
+                "timestamp": 0.0
+              },
+              {
+                "index": 1,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e91f2c2f\\frames\\frame_0001.jpg",
+                "timestamp": 1.0
+              },
+              {
+                "index": 2,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e91f2c2f\\frames\\frame_0002.jpg",
+                "timestamp": 3.0
+              },
+              {
+                "index": 3,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e91f2c2f\\frames\\frame_0003.jpg",
+                "timestamp": 4.0
+              },
+              {
+                "index": 4,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e91f2c2f\\frames\\frame_0004.jpg",
+                "timestamp": 6.0
+              },
+              {
+                "index": 5,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e91f2c2f\\frames\\frame_0005.jpg",
+                "timestamp": 7.5
+              }
+            ],
+            "sampling": {
+              "achievements": [
+                "16 observed frames, 6 selected"
+              ],
+              "coverage_percent": 93.8,
+              "duration_seconds": 8.0,
+              "frames": 6,
+              "frames_decoded": 16,
+              "frames_dropped": 10,
+              "max_gap_seconds": 2.0,
+              "sampled_end_seconds": 7.5,
+              "sampled_span_seconds": 7.5,
+              "sampled_start_seconds": 0.0
+            },
+            "schema_version": "2.0",
+            "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\silent_clip.mp4",
+            "stages": {
+              "diarization": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "grounding": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "segmentation": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              },
+              "transcription": {
+                "reason": "disabled (--no-transcribe)",
+                "status": "skipped"
+              },
+              "visual": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              }
+            },
+            "summary": "Raw frames extracted: 6 frames from silent_clip.mp4",
+            "timeline": [
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e91f2c2f\\frames\\frame_0000.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 0,
+                "time_seconds": 0.0,
+                "timestamp": "00:00"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e91f2c2f\\frames\\frame_0001.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 1,
+                "time_seconds": 1.0,
+                "timestamp": "00:01"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e91f2c2f\\frames\\frame_0002.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 2,
+                "time_seconds": 3.0,
+                "timestamp": "00:03"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e91f2c2f\\frames\\frame_0003.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 3,
+                "time_seconds": 4.0,
+                "timestamp": "00:04"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e91f2c2f\\frames\\frame_0004.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 4,
+                "time_seconds": 6.0,
+                "timestamp": "00:06"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-e91f2c2f\\frames\\frame_0005.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 5,
+                "time_seconds": 7.5,
+                "timestamp": "00:08"
+              }
+            ],
+            "timings": {
+              "decode_select_ms": 651.5,
+              "inference_ms": 0.2,
+              "probe_ms": 193.6,
+              "total_ms": 868.4
+            }
+          },
+          "peak_working_set_mb": 17.4,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 900.4
+        },
+        {
+          "exit_code": 0,
+          "metrics": {
+            "cached": false,
+            "sampling.coverage_percent": 93.8,
+            "sampling.frames": 6,
+            "sampling.frames_decoded": 16,
+            "sampling.frames_dropped": 10,
+            "timings.decode_select_ms": 634.4,
+            "timings.inference_ms": 0.3,
+            "timings.probe_ms": 194.0,
+            "timings.total_ms": 833.8
+          },
+          "output": {
+            "artifacts_dir": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-4c9f0cf0",
+            "audio_segments": [],
+            "cached": false,
+            "confidence": "medium",
+            "duration_seconds": 8.0,
+            "entities": [],
+            "job_id": "4c9f0cf0-d61e-4569-af3e-854a093f4b1d",
+            "raw_frames": [
+              {
+                "index": 0,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-4c9f0cf0\\frames\\frame_0000.jpg",
+                "timestamp": 0.0
+              },
+              {
+                "index": 1,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-4c9f0cf0\\frames\\frame_0001.jpg",
+                "timestamp": 1.0
+              },
+              {
+                "index": 2,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-4c9f0cf0\\frames\\frame_0002.jpg",
+                "timestamp": 3.0
+              },
+              {
+                "index": 3,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-4c9f0cf0\\frames\\frame_0003.jpg",
+                "timestamp": 4.0
+              },
+              {
+                "index": 4,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-4c9f0cf0\\frames\\frame_0004.jpg",
+                "timestamp": 6.0
+              },
+              {
+                "index": 5,
+                "path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-4c9f0cf0\\frames\\frame_0005.jpg",
+                "timestamp": 7.5
+              }
+            ],
+            "sampling": {
+              "achievements": [
+                "16 observed frames, 6 selected"
+              ],
+              "coverage_percent": 93.8,
+              "duration_seconds": 8.0,
+              "frames": 6,
+              "frames_decoded": 16,
+              "frames_dropped": 10,
+              "max_gap_seconds": 2.0,
+              "sampled_end_seconds": 7.5,
+              "sampled_span_seconds": 7.5,
+              "sampled_start_seconds": 0.0
+            },
+            "schema_version": "2.0",
+            "source_path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\silent_clip.mp4",
+            "stages": {
+              "diarization": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "grounding": {
+                "reason": "not requested",
+                "status": "skipped"
+              },
+              "segmentation": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              },
+              "transcription": {
+                "reason": "disabled (--no-transcribe)",
+                "status": "skipped"
+              },
+              "visual": {
+                "reason": "raw-frames mode",
+                "status": "skipped"
+              }
+            },
+            "summary": "Raw frames extracted: 6 frames from silent_clip.mp4",
+            "timeline": [
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-4c9f0cf0\\frames\\frame_0000.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 0,
+                "time_seconds": 0.0,
+                "timestamp": "00:00"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-4c9f0cf0\\frames\\frame_0001.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 1,
+                "time_seconds": 1.0,
+                "timestamp": "00:01"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-4c9f0cf0\\frames\\frame_0002.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 2,
+                "time_seconds": 3.0,
+                "timestamp": "00:03"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-4c9f0cf0\\frames\\frame_0003.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 3,
+                "time_seconds": 4.0,
+                "timestamp": "00:04"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-4c9f0cf0\\frames\\frame_0004.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 4,
+                "time_seconds": 6.0,
+                "timestamp": "00:06"
+              },
+              {
+                "evidence_kind": "evidence",
+                "frame_path": "C:\\Users\\michi\\.opensense\\runs\\silent_clip-4c9f0cf0\\frames\\frame_0005.jpg",
+                "modality": "visual",
+                "observation": "[FRAME] not yet described",
+                "seq": 5,
+                "time_seconds": 7.5,
+                "timestamp": "00:08"
+              }
+            ],
+            "timings": {
+              "decode_select_ms": 634.4,
+              "inference_ms": 0.3,
+              "probe_ms": 194.0,
+              "total_ms": 833.8
+            }
+          },
+          "peak_working_set_mb": 15.9,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 912.0
+        }
+      ],
+      "wall_ms": {
+        "max": 967.9,
+        "mean": 926.8,
+        "median": 912.0,
+        "min": 900.4,
+        "n": 3,
+        "p95": 967.9,
+        "stddev": 29.5
+      }
+    },
+    {
+      "args": [
+        "observe",
+        "benchmarks/fixtures/screen_recording.mp4",
+        "--raw-frames",
+        "--no-transcribe",
+        "--jsonl",
+        "--force"
+      ],
+      "bin": "target\\release\\opensense.exe",
+      "failures": 0,
+      "id": "observe-jsonl-screen-recording",
+      "note": "JSONL stream; wall time and memory only",
+      "peak_working_set_mb": {
+        "max": 18.2,
+        "mean": 18.1,
+        "median": 18.0,
+        "min": 18.0,
+        "n": 3,
+        "p95": 18.2,
+        "stddev": 0.1
+      },
+      "quality": null,
+      "repeats": 3,
+      "runs": [
+        {
+          "exit_code": 0,
+          "peak_working_set_mb": 18.0,
+          "status": "ok",
+          "stderr_tail": "",
+          "stdout_tail": "\":\"4049e13c-7b1b-4c07-8d0d-1879edecc3e7\",\"event_id\":14}\n{\"event\":\"done\",\"data\":{\"cached\":false,\"coverage_percent\":97.5,\"duration_ms\":1612.7,\"raw_frames\":5,\"timings\":{\"decode_select_ms\":1399.8,\"inference_ms\":0.2,\"probe_ms\":209.1,\"total_ms\":1612.0},\"transcript_segments\":0},\"ts\":\"2026-12-16T18:16:37.062988600-06:00\",\"schema_version\":\"2.0\",\"job_id\":\"4049e13c-7b1b-4c07-8d0d-1879edecc3e7\",\"event_id\":15}",
+          "wall_ms": 1690.6
+        },
+        {
+          "exit_code": 0,
+          "peak_working_set_mb": 18.2,
+          "status": "ok",
+          "stderr_tail": "",
+          "stdout_tail": "\":\"cd777a06-1ec5-473f-ad71-8fe989f444ae\",\"event_id\":14}\n{\"event\":\"done\",\"data\":{\"cached\":false,\"coverage_percent\":97.5,\"duration_ms\":1492.4,\"raw_frames\":5,\"timings\":{\"decode_select_ms\":1291.7,\"inference_ms\":0.4,\"probe_ms\":191.2,\"total_ms\":1491.8},\"transcript_segments\":0},\"ts\":\"2026-12-16T18:16:38.617868400-06:00\",\"schema_version\":\"2.0\",\"job_id\":\"cd777a06-1ec5-473f-ad71-8fe989f444ae\",\"event_id\":15}",
+          "wall_ms": 1559.8
+        },
+        {
+          "exit_code": 0,
+          "peak_working_set_mb": 18.0,
+          "status": "ok",
+          "stderr_tail": "",
+          "stdout_tail": "\":\"6b320f4f-dd73-4477-a3a6-6875d7fbfbb0\",\"event_id\":14}\n{\"event\":\"done\",\"data\":{\"cached\":false,\"coverage_percent\":97.5,\"duration_ms\":1763.7,\"raw_frames\":5,\"timings\":{\"decode_select_ms\":1586.4,\"inference_ms\":0.4,\"probe_ms\":170.4,\"total_ms\":1762.7},\"transcript_segments\":0},\"ts\":\"2026-12-16T18:16:40.425910500-06:00\",\"schema_version\":\"2.0\",\"job_id\":\"6b320f4f-dd73-4477-a3a6-6875d7fbfbb0\",\"event_id\":15}",
+          "wall_ms": 1786.4
+        }
+      ],
+      "wall_ms": {
+        "max": 1786.4,
+        "mean": 1678.9,
+        "median": 1690.6,
+        "min": 1559.8,
+        "n": 3,
+        "p95": 1786.4,
+        "stddev": 92.9
+      }
+    },
+    {
+      "args": [
+        "benchmark",
+        "--scenario",
+        "screen-recording",
+        "--repeats",
+        "1",
+        "--json"
+      ],
+      "bin": "target\\release\\opensense.exe",
+      "failures": 0,
+      "id": "benchmark-screen-recording",
+      "note": null,
+      "peak_working_set_mb": {
+        "max": 17.9,
+        "mean": 17.9,
+        "median": 17.9,
+        "min": 17.9,
+        "n": 3,
+        "p95": 17.9,
+        "stddev": 0.0
+      },
+      "quality": {
+        "checks": [
+          {
+            "actual": 5.0,
+            "expected": 1.0,
+            "kind": "min",
+            "matched": true
+          }
+        ],
+        "field": "metrics.frames_selected",
+        "passed": true,
+        "value": [
+          5
+        ]
+      },
+      "repeats": 3,
+      "runs": [
+        {
+          "exit_code": 0,
+          "metrics": {},
+          "output": {
+            "environment": {
+              "arch": "x86_64",
+              "available_ram_mb": 2264,
+              "gpus": [
+                {
+                  "backend": "cuda",
+                  "memory_mb": 6141,
+                  "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+                  "state": "detected (execution not validated by doctor)"
+                }
+              ],
+              "logical_cores": 22,
+              "opensense_version": "2.0.0",
+              "os": "windows",
+              "python_required": false,
+              "tools": [
+                {
+                  "found": true,
+                  "name": "ffmpeg",
+                  "path": "C:\\Users\\michi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg.Essentials_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0.1-essentials_build\\bin\\ffmpeg.exe",
+                  "version": "ffmpeg version 9.0.1-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
+                },
+                {
+                  "found": true,
+                  "name": "ffprobe",
+                  "path": "C:\\Users\\michi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg.Essentials_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0.1-essentials_build\\bin\\ffprobe.exe",
+                  "version": "ffprobe version 9.0.1-essentials_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers"
+                }
+              ]
+            },
+            "fixture": {
+              "codec": "h264",
+              "duration_seconds": 20.0,
+              "fps": 30.0,
+              "height": 720,
+              "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\screen_recording.mp4",
+              "size_bytes": 183280,
+              "width": 1280
+            },
+            "generated_at": "2026-12-17T00:16:43.002706300+00:00",
+            "metrics": {
+              "coverage_percent": [
+                97.5
+              ],
+              "decode_select_ms": [
+                1319.1
+              ],
+              "frames_observed": [
+                40
+              ],
+              "frames_selected": [
+                5
+              ],
+              "median_decode_select_ms": 1319.1,
+              "median_probe_ms": 129.6,
+              "median_total_ms": 1456.4,
+              "p95_total_ms": 1456.4,
+              "probe_ms": [
+                129.6
+              ],
+              "repeats": 1,
+              "selected_frames_per_second": 3.43,
+              "total_ms": [
+                1456.4
+              ]
+            },
+            "mode": "balanced",
+            "notes": [
+              "All timings are wall-clock milliseconds measured in this process on the named fixture.",
+              "The benchmark path uses the raw-evidence backend, so model inference and transcription latency are not measured here.",
+              "GPU acceleration was not validated; decode ran on CPU via FFmpeg."
+            ],
+            "pipeline": "observe (raw-frames evidence; FFmpeg CPU decode; no VLM/STT calls)",
+            "schema_version": "2.0"
+          },
+          "peak_working_set_mb": 17.9,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 2608.3
+        },
+        {
+          "exit_code": 0,
+          "metrics": {},
+          "output": {
+            "environment": {
+              "arch": "x86_64",
+              "available_ram_mb": 2289,
+              "gpus": [
+                {
+                  "backend": "cuda",
+                  "memory_mb": 6141,
+                  "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+                  "state": "detected (execution not validated by doctor)"
+                }
+              ],
+              "logical_cores": 22,
+              "opensense_version": "2.0.0",
+              "os": "windows",
+              "python_required": false,
+              "tools": [
+                {
+                  "found": true,
+                  "name": "ffmpeg",
+                  "path": "C:\\Users\\michi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg.Essentials_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0.1-essentials_build\\bin\\ffmpeg.exe",
+                  "version": "ffmpeg version 9.0.1-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
+                },
+                {
+                  "found": true,
+                  "name": "ffprobe",
+                  "path": "C:\\Users\\michi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg.Essentials_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0.1-essentials_build\\bin\\ffprobe.exe",
+                  "version": "ffprobe version 9.0.1-essentials_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers"
+                }
+              ]
+            },
+            "fixture": {
+              "codec": "h264",
+              "duration_seconds": 20.0,
+              "fps": 30.0,
+              "height": 720,
+              "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\screen_recording.mp4",
+              "size_bytes": 183280,
+              "width": 1280
+            },
+            "generated_at": "2026-12-17T00:16:45.981173500+00:00",
+            "metrics": {
+              "coverage_percent": [
+                97.5
+              ],
+              "decode_select_ms": [
+                1453.1
+              ],
+              "frames_observed": [
+                40
+              ],
+              "frames_selected": [
+                5
+              ],
+              "median_decode_select_ms": 1453.1,
+              "median_probe_ms": 258.1,
+              "median_total_ms": 1728.6,
+              "p95_total_ms": 1728.6,
+              "probe_ms": [
+                258.1
+              ],
+              "repeats": 1,
+              "selected_frames_per_second": 2.89,
+              "total_ms": [
+                1728.6
+              ]
+            },
+            "mode": "balanced",
+            "notes": [
+              "All timings are wall-clock milliseconds measured in this process on the named fixture.",
+              "The benchmark path uses the raw-evidence backend, so model inference and transcription latency are not measured here.",
+              "GPU acceleration was not validated; decode ran on CPU via FFmpeg."
+            ],
+            "pipeline": "observe (raw-frames evidence; FFmpeg CPU decode; no VLM/STT calls)",
+            "schema_version": "2.0"
+          },
+          "peak_working_set_mb": 17.9,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 2963.2
+        },
+        {
+          "exit_code": 0,
+          "metrics": {},
+          "output": {
+            "environment": {
+              "arch": "x86_64",
+              "available_ram_mb": 2297,
+              "gpus": [
+                {
+                  "backend": "cuda",
+                  "memory_mb": 6141,
+                  "name": "NVIDIA GeForce RTX 4050 Laptop GPU",
+                  "state": "detected (execution not validated by doctor)"
+                }
+              ],
+              "logical_cores": 22,
+              "opensense_version": "2.0.0",
+              "os": "windows",
+              "python_required": false,
+              "tools": [
+                {
+                  "found": true,
+                  "name": "ffmpeg",
+                  "path": "C:\\Users\\michi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg.Essentials_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0.1-essentials_build\\bin\\ffmpeg.exe",
+                  "version": "ffmpeg version 9.0.1-essentials_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers"
+                },
+                {
+                  "found": true,
+                  "name": "ffprobe",
+                  "path": "C:\\Users\\michi\\AppData\\Local\\Microsoft\\WinGet\\Packages\\Gyan.FFmpeg.Essentials_Microsoft.Winget.Source_8wekyb3d8bbwe\\ffmpeg-9.0.1-essentials_build\\bin\\ffprobe.exe",
+                  "version": "ffprobe version 9.0.1-essentials_build-www.gyan.dev Copyright (c) 2007-2026 the FFmpeg developers"
+                }
+              ]
+            },
+            "fixture": {
+              "codec": "h264",
+              "duration_seconds": 20.0,
+              "fps": 30.0,
+              "height": 720,
+              "path": "C:\\Users\\michi\\Desktop\\Command Center\\Projects OS\\openvision\\benchmarks\\fixtures\\screen_recording.mp4",
+              "size_bytes": 183280,
+              "width": 1280
+            },
+            "generated_at": "2026-12-17T00:16:48.707077200+00:00",
+            "metrics": {
+              "coverage_percent": [
+                97.5
+              ],
+              "decode_select_ms": [
+                1355.6
+              ],
+              "frames_observed": [
+                40
+              ],
+              "frames_selected": [
+                5
+              ],
+              "median_decode_select_ms": 1355.6,
+              "median_probe_ms": 252.2,
+              "median_total_ms": 1615.7,
+              "p95_total_ms": 1615.7,
+              "probe_ms": [
+                252.2
+              ],
+              "repeats": 1,
+              "selected_frames_per_second": 3.09,
+              "total_ms": [
+                1615.7
+              ]
+            },
+            "mode": "balanced",
+            "notes": [
+              "All timings are wall-clock milliseconds measured in this process on the named fixture.",
+              "The benchmark path uses the raw-evidence backend, so model inference and transcription latency are not measured here.",
+              "GPU acceleration was not validated; decode ran on CPU via FFmpeg."
+            ],
+            "pipeline": "observe (raw-frames evidence; FFmpeg CPU decode; no VLM/STT calls)",
+            "schema_version": "2.0"
+          },
+          "peak_working_set_mb": 17.9,
+          "status": "ok",
+          "stderr_tail": "",
+          "wall_ms": 2732.4
+        }
+      ],
+      "wall_ms": {
+        "max": 2963.2,
+        "mean": 2768.0,
+        "median": 2732.4,
+        "min": 2608.3,
+        "n": 3,
+        "p95": 2963.2,
+        "stddev": 147.1
+      }
+    }
+  ],
+  "generated_at": "2026-12-17T00:16:48.737435900+00:00",
+  "repeats": 3,
+  "suite": "pilot-synthetic",
+  "suite_path": "benchmarks/suites/pilot.json"
+}
