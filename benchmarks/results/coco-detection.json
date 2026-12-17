@@ -1,0 +1,476 @@
+{
+  "classes_evaluated": 76,
+  "dataset": "COCO val2017 (deterministic subset)",
+  "detector_failures": 0,
+  "generated_at": "2026-12-17T00:36:10.832746200+00:00",
+  "map50": 0.5395,
+  "map50_95": 0.3933,
+  "model": "models\\yolo\\yolov8n.onnx",
+  "per_class": {
+    "airplane": {
+      "ap50": 0.7344,
+      "ap50_95": 0.6868,
+      "gt_instances": 6,
+      "predictions": 96
+    },
+    "apple": {
+      "ap50": 0.0,
+      "ap50_95": 0.0,
+      "gt_instances": 5,
+      "predictions": 151
+    },
+    "backpack": {
+      "ap50": 0.4961,
+      "ap50_95": 0.2741,
+      "gt_instances": 14,
+      "predictions": 270
+    },
+    "banana": {
+      "ap50": 0.3333,
+      "ap50_95": 0.2808,
+      "gt_instances": 11,
+      "predictions": 371
+    },
+    "baseball bat": {
+      "ap50": 0.0457,
+      "ap50_95": 0.0279,
+      "gt_instances": 8,
+      "predictions": 36
+    },
+    "baseball glove": {
+      "ap50": 0.5,
+      "ap50_95": 0.351,
+      "gt_instances": 3,
+      "predictions": 36
+    },
+    "bed": {
+      "ap50": 0.1309,
+      "ap50_95": 0.0796,
+      "gt_instances": 5,
+      "predictions": 70
+    },
+    "bench": {
+      "ap50": 0.4787,
+      "ap50_95": 0.2715,
+      "gt_instances": 10,
+      "predictions": 349
+    },
+    "bicycle": {
+      "ap50": 0.4505,
+      "ap50_95": 0.1608,
+      "gt_instances": 2,
+      "predictions": 86
+    },
+    "bird": {
+      "ap50": 0.5029,
+      "ap50_95": 0.3739,
+      "gt_instances": 8,
+      "predictions": 275
+    },
+    "boat": {
+      "ap50": 0.4092,
+      "ap50_95": 0.2426,
+      "gt_instances": 28,
+      "predictions": 598
+    },
+    "book": {
+      "ap50": 0.2275,
+      "ap50_95": 0.1079,
+      "gt_instances": 66,
+      "predictions": 1080
+    },
+    "bottle": {
+      "ap50": 0.4903,
+      "ap50_95": 0.3318,
+      "gt_instances": 72,
+      "predictions": 1110
+    },
+    "bowl": {
+      "ap50": 0.7,
+      "ap50_95": 0.5511,
+      "gt_instances": 51,
+      "predictions": 566
+    },
+    "broccoli": {
+      "ap50": 0.4947,
+      "ap50_95": 0.3585,
+      "gt_instances": 11,
+      "predictions": 527
+    },
+    "bus": {
+      "ap50": 0.7914,
+      "ap50_95": 0.6401,
+      "gt_instances": 11,
+      "predictions": 77
+    },
+    "cake": {
+      "ap50": 0.3124,
+      "ap50_95": 0.1965,
+      "gt_instances": 4,
+      "predictions": 168
+    },
+    "car": {
+      "ap50": 0.5362,
+      "ap50_95": 0.3459,
+      "gt_instances": 46,
+      "predictions": 728
+    },
+    "carrot": {
+      "ap50": 0.2016,
+      "ap50_95": 0.13,
+      "gt_instances": 10,
+      "predictions": 335
+    },
+    "cat": {
+      "ap50": 0.9062,
+      "ap50_95": 0.7951,
+      "gt_instances": 17,
+      "predictions": 45
+    },
+    "cell phone": {
+      "ap50": 0.2316,
+      "ap50_95": 0.1419,
+      "gt_instances": 14,
+      "predictions": 267
+    },
+    "chair": {
+      "ap50": 0.4517,
+      "ap50_95": 0.2853,
+      "gt_instances": 57,
+      "predictions": 1344
+    },
+    "clock": {
+      "ap50": 0.8509,
+      "ap50_95": 0.5824,
+      "gt_instances": 17,
+      "predictions": 148
+    },
+    "couch": {
+      "ap50": 0.5759,
+      "ap50_95": 0.4812,
+      "gt_instances": 9,
+      "predictions": 103
+    },
+    "cow": {
+      "ap50": 0.4291,
+      "ap50_95": 0.3921,
+      "gt_instances": 9,
+      "predictions": 99
+    },
+    "cup": {
+      "ap50": 0.4935,
+      "ap50_95": 0.3317,
+      "gt_instances": 59,
+      "predictions": 728
+    },
+    "dining table": {
+      "ap50": 0.3257,
+      "ap50_95": 0.2383,
+      "gt_instances": 33,
+      "predictions": 529
+    },
+    "dog": {
+      "ap50": 0.5825,
+      "ap50_95": 0.4778,
+      "gt_instances": 8,
+      "predictions": 50
+    },
+    "donut": {
+      "ap50": 0.8173,
+      "ap50_95": 0.6704,
+      "gt_instances": 20,
+      "predictions": 128
+    },
+    "elephant": {
+      "ap50": 0.9505,
+      "ap50_95": 0.6545,
+      "gt_instances": 4,
+      "predictions": 18
+    },
+    "fire hydrant": {
+      "ap50": 0.8625,
+      "ap50_95": 0.5545,
+      "gt_instances": 4,
+      "predictions": 21
+    },
+    "fork": {
+      "ap50": 0.4723,
+      "ap50_95": 0.3373,
+      "gt_instances": 10,
+      "predictions": 226
+    },
+    "frisbee": {
+      "ap50": 1.0,
+      "ap50_95": 0.8505,
+      "gt_instances": 2,
+      "predictions": 28
+    },
+    "giraffe": {
+      "ap50": 0.7967,
+      "ap50_95": 0.6424,
+      "gt_instances": 20,
+      "predictions": 153
+    },
+    "handbag": {
+      "ap50": 0.252,
+      "ap50_95": 0.1441,
+      "gt_instances": 22,
+      "predictions": 528
+    },
+    "horse": {
+      "ap50": 0.6668,
+      "ap50_95": 0.4226,
+      "gt_instances": 27,
+      "predictions": 156
+    },
+    "hot dog": {
+      "ap50": 0.4455,
+      "ap50_95": 0.3574,
+      "gt_instances": 5,
+      "predictions": 30
+    },
+    "keyboard": {
+      "ap50": 0.6877,
+      "ap50_95": 0.433,
+      "gt_instances": 9,
+      "predictions": 103
+    },
+    "kite": {
+      "ap50": 0.7723,
+      "ap50_95": 0.6603,
+      "gt_instances": 9,
+      "predictions": 79
+    },
+    "knife": {
+      "ap50": 0.0422,
+      "ap50_95": 0.0193,
+      "gt_instances": 33,
+      "predictions": 271
+    },
+    "laptop": {
+      "ap50": 0.7799,
+      "ap50_95": 0.638,
+      "gt_instances": 10,
+      "predictions": 88
+    },
+    "microwave": {
+      "ap50": 0.595,
+      "ap50_95": 0.33,
+      "gt_instances": 2,
+      "predictions": 28
+    },
+    "motorcycle": {
+      "ap50": 0.505,
+      "ap50_95": 0.505,
+      "gt_instances": 2,
+      "predictions": 21
+    },
+    "mouse": {
+      "ap50": 0.8515,
+      "ap50_95": 0.7416,
+      "gt_instances": 7,
+      "predictions": 74
+    },
+    "orange": {
+      "ap50": 0.0909,
+      "ap50_95": 0.0455,
+      "gt_instances": 1,
+      "predictions": 81
+    },
+    "oven": {
+      "ap50": 0.9158,
+      "ap50_95": 0.7822,
+      "gt_instances": 3,
+      "predictions": 113
+    },
+    "parking meter": {
+      "ap50": 0.7525,
+      "ap50_95": 0.6188,
+      "gt_instances": 8,
+      "predictions": 43
+    },
+    "person": {
+      "ap50": 0.723,
+      "ap50_95": 0.4627,
+      "gt_instances": 389,
+      "predictions": 3439
+    },
+    "pizza": {
+      "ap50": 0.5926,
+      "ap50_95": 0.4426,
+      "gt_instances": 11,
+      "predictions": 94
+    },
+    "potted plant": {
+      "ap50": 0.3983,
+      "ap50_95": 0.2664,
+      "gt_instances": 18,
+      "predictions": 368
+    },
+    "refrigerator": {
+      "ap50": 0.703,
+      "ap50_95": 0.5842,
+      "gt_instances": 5,
+      "predictions": 73
+    },
+    "remote": {
+      "ap50": 0.2461,
+      "ap50_95": 0.1886,
+      "gt_instances": 13,
+      "predictions": 184
+    },
+    "sandwich": {
+      "ap50": 0.453,
+      "ap50_95": 0.384,
+      "gt_instances": 7,
+      "predictions": 90
+    },
+    "sheep": {
+      "ap50": 0.7244,
+      "ap50_95": 0.4789,
+      "gt_instances": 25,
+      "predictions": 133
+    },
+    "sink": {
+      "ap50": 0.4795,
+      "ap50_95": 0.2025,
+      "gt_instances": 11,
+      "predictions": 173
+    },
+    "skateboard": {
+      "ap50": 0.6634,
+      "ap50_95": 0.4644,
+      "gt_instances": 3,
+      "predictions": 58
+    },
+    "skis": {
+      "ap50": 0.256,
+      "ap50_95": 0.095,
+      "gt_instances": 8,
+      "predictions": 158
+    },
+    "snowboard": {
+      "ap50": 0.0,
+      "ap50_95": 0.0,
+      "gt_instances": 4,
+      "predictions": 14
+    },
+    "spoon": {
+      "ap50": 0.1279,
+      "ap50_95": 0.0754,
+      "gt_instances": 19,
+      "predictions": 386
+    },
+    "sports ball": {
+      "ap50": 0.6733,
+      "ap50_95": 0.4578,
+      "gt_instances": 7,
+      "predictions": 84
+    },
+    "stop sign": {
+      "ap50": 0.871,
+      "ap50_95": 0.6972,
+      "gt_instances": 6,
+      "predictions": 31
+    },
+    "suitcase": {
+      "ap50": 0.7082,
+      "ap50_95": 0.4393,
+      "gt_instances": 6,
+      "predictions": 102
+    },
+    "surfboard": {
+      "ap50": 0.2529,
+      "ap50_95": 0.2098,
+      "gt_instances": 7,
+      "predictions": 129
+    },
+    "teddy bear": {
+      "ap50": 0.505,
+      "ap50_95": 0.4599,
+      "gt_instances": 10,
+      "predictions": 54
+    },
+    "tennis racket": {
+      "ap50": 0.3564,
+      "ap50_95": 0.301,
+      "gt_instances": 4,
+      "predictions": 63
+    },
+    "tie": {
+      "ap50": 0.8124,
+      "ap50_95": 0.603,
+      "gt_instances": 5,
+      "predictions": 152
+    },
+    "toilet": {
+      "ap50": 0.8515,
+      "ap50_95": 0.7876,
+      "gt_instances": 7,
+      "predictions": 40
+    },
+    "toothbrush": {
+      "ap50": 0.1,
+      "ap50_95": 0.02,
+      "gt_instances": 1,
+      "predictions": 73
+    },
+    "traffic light": {
+      "ap50": 0.4959,
+      "ap50_95": 0.2656,
+      "gt_instances": 18,
+      "predictions": 387
+    },
+    "train": {
+      "ap50": 0.9505,
+      "ap50_95": 0.8026,
+      "gt_instances": 4,
+      "predictions": 66
+    },
+    "truck": {
+      "ap50": 0.4689,
+      "ap50_95": 0.3259,
+      "gt_instances": 8,
+      "predictions": 161
+    },
+    "tv": {
+      "ap50": 0.9282,
+      "ap50_95": 0.7263,
+      "gt_instances": 15,
+      "predictions": 118
+    },
+    "umbrella": {
+      "ap50": 0.6089,
+      "ap50_95": 0.3506,
+      "gt_instances": 11,
+      "predictions": 150
+    },
+    "vase": {
+      "ap50": 0.7055,
+      "ap50_95": 0.4206,
+      "gt_instances": 9,
+      "predictions": 146
+    },
+    "wine glass": {
+      "ap50": 0.4785,
+      "ap50_95": 0.2612,
+      "gt_instances": 41,
+      "predictions": 383
+    },
+    "zebra": {
+      "ap50": 0.9314,
+      "ap50_95": 0.5719,
+      "gt_instances": 27,
+      "predictions": 142
+    }
+  },
+  "published_baseline": {
+    "note": "Published full-val numbers; this subset is smaller and not directly comparable.",
+    "source": "Ultralytics YOLOv8 documentation (COCO val2017, 640)",
+    "yolov8n_map50": 50.2,
+    "yolov8n_map50_95": 37.3
+  },
+  "score_threshold": 0.0010000000474974513,
+  "subset_gt_instances": 1491,
+  "subset_images": 200
+}

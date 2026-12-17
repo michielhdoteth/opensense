@@ -67,6 +67,9 @@ verify_*.py
 # SAM 3 repo (cloned separately)
 sam3/
 
+# Downloaded evaluation datasets (COCO, DAVIS, ...)
+benchmarks/data/
+
 # Local launch-video renders and working files
 brag-output*/
 .agents/skills/brag/

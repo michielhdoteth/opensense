@@ -44,7 +44,7 @@ dataset cached is `Salesforce/wikitext`).
 | LongVideoBench | Long-video understanding | No | Very large, gated |
 | EgoSchema | Temporal reasoning | No | Large, gated |
 | LibriSpeech | Transcription accuracy | No | ~60 GB |
-| COCO | Object detection | Feasible | ~1 GB val2017 images + annotations |
+| COCO | Object detection | Yes (downloaded) | val2017 images + annotations under `benchmarks/data/coco/` (gitignored) |
 | DAVIS | Segmentation / tracking | Feasible | Under 1 GB |
 | AMI Meeting Corpus | Speaker diarization | No | Very large, gated |
 
@@ -79,6 +79,37 @@ All 8 cases passed their quality assertions (non-empty frame selection,
 20 s duration within 0.1 s, audio detected). With 3 repeats the p95 equals the
 maximum; treat spread as indicative only.
 
+## COCO object detection (real dataset)
+
+The in-process ONNX detector (`observe --dnn-model`) was evaluated on COCO
+val2017 with the COCO-trained `models/yolo/yolov8n.onnx` weights, 640 input,
+score threshold 0.001, COCO 101-point AP, crowd regions ignored.
+
+Command:
+
+```
+cargo run --release --locked --features onnx --example evaluate_coco -- \
+  --instances benchmarks/data/coco/annotations/instances_val2017.json \
+  --images benchmarks/data/coco/val2017 --model models/yolo/yolov8n.onnx \
+  --max-images 1000 --output benchmarks/results/coco-detection-1000.json
+```
+
+| Subset | mAP@[.5:.95] | mAP50 | Classes |
+|---|---|---|---|
+| 200 images | 0.3933 | 0.5395 | 76 |
+| 1000 images | 0.3818 | 0.5348 | 80 |
+| Published YOLOv8n (Ultralytics, full val2017) | 0.373 | 0.502 | 80 |
+
+The published numbers are the reference implementation's; ours come from our
+own decoding, NMS and box mapping in Rust. Agreement within subset noise
+indicates the native detector integration matches the reference - it is not a
+claim that OpenSense is better than YOLO, because the weights are YOLOv8n's.
+
+Not yet measured for COCO: instance segmentation (the SAM path is point-
+prompted, not box-prompted, so COCO mask AP is out of reach without new
+prompting support), and latency/throughput on the full set (the 1000-image run
+took about 2 minutes wall time on this machine).
+
 ## Persistent perception (process once, query many times)
 
 Not measured yet. The harness does not yet model multi-step cases
@@ -112,6 +143,9 @@ GPUs and Linux/macOS real-model runs are unvalidated here.
 
 ## Failure analysis
 
+- The first COCO run scored mAP50-95 0.0668 because predictions were mapped to
+  COCO category ids as `class_index + 1`; COCO's 80 classes have non-contiguous
+  ids (1..90). Mapping through the class name fixed it to 0.3933 (200 images).
 - The two initial pilot "failures" were assertion-shape bugs in the harness
   (boolean `has_audio`, array `frames_selected`), fixed before the table above.
 - `benchmark` reports `available_ram_mb: 1643` in its environment block; that
@@ -135,9 +169,10 @@ command's JSON output (`timings.*`, `sampling.*`, `tokens.total_tokens`,
 
 ## Limitations
 
-- Synthetic fixtures only; no real-world or long-video corpus was measured.
+- Only COCO val2017 is present locally; the other datasets listed in the audit
+  were not downloaded.
 - One machine, one OS, CPU-only in-process inference.
 - No paid API baseline was run: VideoDB and Gemini comparisons require
   authorized credits.
-- VideoIndex and the conventional local pipeline are audited but not yet
-  measured against OpenSense.
+- VideoIndex and the conventional local pipeline are audited but not measured
+  against OpenSense.
