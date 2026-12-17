@@ -1,19 +1,19 @@
-//! Word-error-rate evaluation on a LibriSpeech split through the OpenSense CLI.
+//! Word-error-rate evaluation on a LibriSpeech split through either pipeline:
 //!
-//! For each deterministically sampled utterance it runs
-//! `opensense transcribe <flac> --json` against the configured STT backend
-//! (for example a local whisper.cpp server via OPENSENSE_STT_URL), measures
-//! wall time and audio duration, and computes word error rate with
-//! substitution/insertion/deletion counts plus the real-time factor.
+//! - `--pipeline opensense` (default): `opensense transcribe <flac> --json`,
+//!   i.e. the full product path (decode, scheduler, STT, memory persistence).
+//! - `--pipeline conventional`: FFmpeg decode with the same arguments
+//!   OpenSense uses, then a direct multipart POST to the whisper.cpp
+//!   `/inference` endpoint - the standard local script pipeline, no product.
+//!
+//! Both pipelines use the same model server, hardware and media, and the
+//! same WER code, so the comparison isolates orchestration and persistence.
 //!
 //! Usage:
 //!   cargo run --release --locked --example evaluate_librispeech -- \
 //!     --split-dir benchmarks/data/librispeech/LibriSpeech/test-clean \
-//!     --max-utterances 50 \
-//!     --output benchmarks/results/librispeech-test-clean.json
-//!
-//! The STT backend is whatever the CLI is configured with; the model name is
-//! read from OPENSENSE_STT_MODEL for the report.
+//!     --max-utterances 50 --pipeline conventional \
+//!     --output benchmarks/results/librispeech-test-clean-conventional.json
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -85,12 +85,63 @@ fn audio_duration(path: &Path) -> Option<f64> {
     String::from_utf8_lossy(&out.stdout).trim().parse().ok()
 }
 
+/// Decode to mono 16 kHz PCM WAV using the same FFmpeg arguments OpenSense uses.
+async fn decode_wav(path: &Path) -> Result<Vec<u8>, String> {
+    let output = tokio::process::Command::new("ffmpeg")
+        .args(["-hide_banner", "-loglevel", "error", "-nostats", "-i"])
+        .arg(path)
+        .args([
+            "-vn", "-sn", "-dn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-f", "wav",
+            "pipe:1",
+        ])
+        .output()
+        .await
+        .map_err(|e| format!("ffmpeg: {e}"))?;
+    if !output.status.success() {
+        return Err(format!(
+            "ffmpeg failed: {}",
+            String::from_utf8_lossy(&output.stderr).chars().take(200).collect::<String>()
+        ));
+    }
+    Ok(output.stdout)
+}
+
+/// Direct multipart POST to whisper.cpp `/inference`, as a shell script would.
+async fn post_whisper(
+    client: &reqwest::Client,
+    base_url: &str,
+    wav: Vec<u8>,
+) -> Result<String, String> {
+    let part = reqwest::multipart::Part::bytes(wav)
+        .file_name("audio.wav")
+        .mime_str("audio/wav")
+        .map_err(|e| e.to_string())?;
+    let form = reqwest::multipart::Form::new()
+        .part("file", part)
+        .text("response_format", "verbose_json")
+        .text("temperature", "0.0");
+    let response = client
+        .post(format!("{}/inference", base_url.trim_end_matches('/')))
+        .multipart(form)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    let status = response.status();
+    let body = response.text().await.unwrap_or_default();
+    if !status.is_success() {
+        return Err(format!("STT endpoint returned {status}: {}", body.chars().take(200).collect::<String>()));
+    }
+    let value: Value = serde_json::from_str(&body).map_err(|e| e.to_string())?;
+    Ok(value["text"].as_str().unwrap_or_default().to_string())
+}
+
 fn round(value: f64, digits: i32) -> f64 {
     let factor = 10f64.powi(digits);
     (value * factor).round() / factor
 }
 
-fn main() {
+#[tokio::main]
+async fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let split_dir = arg_value(&args, "--split-dir")
         .unwrap_or_else(|| "benchmarks/data/librispeech/LibriSpeech/test-clean".into());
@@ -137,6 +188,9 @@ fn main() {
         split_dir, selected.len(), utterances.len()
     );
 
+    let pipeline = arg_value(&args, "--pipeline").unwrap_or_else(|| "opensense".into());
+    let stt_url = std::env::var("OPENSENSE_STT_URL").unwrap_or_else(|_| "http://127.0.0.1:8082".into());
+    let client = reqwest::Client::new();
     let mut per_utterance = Vec::new();
     let (mut errors, mut ref_words, mut sub_total, mut del_total, mut ins_total) = (0usize, 0usize, 0usize, 0usize, 0usize);
     let (mut audio_seconds, mut process_seconds) = (0.0f64, 0.0f64);
@@ -144,36 +198,54 @@ fn main() {
     for (index, (id, reference, flac)) in selected.iter().enumerate() {
         let duration = audio_duration(flac).unwrap_or(0.0);
         let started = Instant::now();
-        let out = Command::new(&bin)
-            .arg("transcribe")
-            .arg(flac)
-            .arg("--json")
-            .output();
-        let wall = started.elapsed().as_secs_f64();
-        let out = match out {
-            Ok(out) if out.status.success() => out,
-            Ok(out) => {
-                failures += 1;
-                eprintln!("{id}: exit {:?}: {}", out.status.code(), String::from_utf8_lossy(&out.stderr).chars().take(160).collect::<String>());
-                continue;
+        let hypothesis = if pipeline == "conventional" {
+            match decode_wav(flac).await {
+                Ok(wav) => match post_whisper(&client, &stt_url, wav).await {
+                    Ok(text) => text,
+                    Err(e) => {
+                        failures += 1;
+                        eprintln!("{id}: {e}");
+                        continue;
+                    }
+                },
+                Err(e) => {
+                    failures += 1;
+                    eprintln!("{id}: {e}");
+                    continue;
+                }
             }
-            Err(e) => {
-                failures += 1;
-                eprintln!("{id}: could not run {bin}: {e}");
-                continue;
-            }
+        } else {
+            let out = Command::new(&bin)
+                .arg("transcribe")
+                .arg(flac)
+                .arg("--json")
+                .output();
+            let out = match out {
+                Ok(out) if out.status.success() => out,
+                Ok(out) => {
+                    failures += 1;
+                    eprintln!("{id}: exit {:?}: {}", out.status.code(), String::from_utf8_lossy(&out.stderr).chars().take(160).collect::<String>());
+                    continue;
+                }
+                Err(e) => {
+                    failures += 1;
+                    eprintln!("{id}: could not run {bin}: {e}");
+                    continue;
+                }
+            };
+            let parsed: Value = serde_json::from_slice(&out.stdout).unwrap_or(Value::Null);
+            parsed["segments"]
+                .as_array()
+                .map(|segments| {
+                    segments
+                        .iter()
+                        .filter_map(|s| s["text"].as_str())
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                })
+                .unwrap_or_default()
         };
-        let parsed: Value = serde_json::from_slice(&out.stdout).unwrap_or(Value::Null);
-        let hypothesis: String = parsed["segments"]
-            .as_array()
-            .map(|segments| {
-                segments
-                    .iter()
-                    .filter_map(|s| s["text"].as_str())
-                    .collect::<Vec<_>>()
-                    .join(" ")
-            })
-            .unwrap_or_default();
+        let wall = started.elapsed().as_secs_f64();
         let reference_words = normalize(reference);
         let hypothesis_words = normalize(&hypothesis);
         let (sub, del, ins) = edit_counts(&reference_words, &hypothesis_words);
@@ -210,6 +282,7 @@ fn main() {
     let report = json!({
         "dataset": "LibriSpeech",
         "split_dir": split_dir,
+        "pipeline": pipeline,
         "model": std::env::var("OPENSENSE_STT_MODEL").unwrap_or_else(|_| "configured STT backend".into()),
         "stt_url": std::env::var("OPENSENSE_STT_URL").unwrap_or_else(|_| "default".into()),
         "utterances": per_utterance.len(),
