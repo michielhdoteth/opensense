@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenSense - Perceive once. Query repeatedly. Run locally.</title>
+<meta name="description" content="OpenSense is a local-first perception CLI for AI agents: timestamped frames, transcripts and searchable memory from video, images and URLs as JSON, JSONL and files.">
+<style>
+  :root {
+    --bg: #0b0e13; --panel: #121722; --border: #1f2836; --text: #dbe4f0;
+    --muted: #8b98ab; --accent: #6ea8fe; --green: #59d18c; --amber: #e3b341;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+  nav { display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 0; border-bottom: 1px solid var(--border); }
+  nav .brand { font-weight: 700; letter-spacing: .2px; }
+  nav .links { display: flex; gap: 20px; font-size: 14px; }
+  header { padding: 72px 0 40px; }
+  h1 { font-size: 44px; line-height: 1.15; margin: 0 0 18px; letter-spacing: -0.5px; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); font-size: 19px; max-width: 720px; margin: 0 0 28px; }
+  .cta { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-block; padding: 10px 18px; border-radius: 8px;
+    border: 1px solid var(--border); font-weight: 600; font-size: 15px; }
+  .btn.primary { background: var(--accent); color: #06101f; border-color: var(--accent); }
+  .btn.ghost:hover { border-color: var(--accent); text-decoration: none; }
+  pre { background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+    padding: 18px 20px; overflow-x: auto; font-size: 14px; line-height: 1.7; }
+  code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  .prompt { color: var(--green); }
+  .comment { color: var(--muted); }
+  section { padding: 44px 0; border-top: 1px solid var(--border); }
+  h2 { font-size: 26px; margin: 0 0 10px; letter-spacing: -0.2px; }
+  .lead { color: var(--muted); max-width: 760px; margin: 0 0 26px; }
+  .grid { display: grid; gap: 16px; }
+  .cols-3 { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+  .card h3 { margin: 0 0 8px; font-size: 17px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .metric { font-size: 30px; font-weight: 700; margin: 0 0 2px; }
+  .metric small { font-size: 14px; font-weight: 500; color: var(--muted); }
+  .footnote { color: var(--muted); font-size: 13px; margin-top: 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  ul.checks { list-style: none; padding: 0; margin: 0; }
+  ul.checks li { padding: 6px 0 6px 24px; position: relative; color: var(--muted); }
+  ul.checks li::before { content: ""; position: absolute; left: 4px; top: 15px;
+    width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  footer { padding: 30px 0 50px; color: var(--muted); font-size: 14px;
+    border-top: 1px solid var(--border); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav>
+  <div class="brand">OpenSense</div>
+  <div class="links">
+    <a href="#benchmarks">Benchmarks</a>
+    <a href="#use-cases">Use cases</a>
+    <a href="https://github.com/michielhdoteth/opensense">GitHub</a>
+  </div>
+</nav>
+
+<header>
+  <h1>Perceive once.<br>Query repeatedly.<br><span>Run locally.</span></h1>
+  <p class="sub">OpenSense turns video, images and media URLs into timestamped, machine-readable evidence
+    for AI agents - frames, transcripts, speaker labels, detections and a searchable memory index -
+    as JSON, JSONL and files. No uploads, no API keys for local providers.</p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/michielhdoteth/opensense">Get it on GitHub</a>
+    <a class="btn ghost" href="#benchmarks">See the benchmarks</a>
+  </div>
+</header>
+
+<section>
+  <h2>What it looks like</h2>
+<pre><code><span class="prompt">$</span> opensense observe lecture.mp4 --memory
+<span class="prompt">$</span> opensense memory search "when is the red box shown?" --video lecture.mp4
+<span class="prompt">$</span> opensense ask lecture.mp4 "is there a dog?" --decision noul
+<span class="prompt">$</span> opensense transcribe lecture.mp4 --diarize
+<span class="prompt">$</span> opensense segment lecture.mp4 "person"
+<span class="prompt">$</span> opensense observe "https://youtube.com/watch?v=..." --jsonl</code></pre>
+  <p class="footnote">Every command speaks JSON or JSONL with <code>schema_version: "2.0"</code>.</p>
+</section>
+
+<section>
+  <h2>Why agents use it</h2>
+  <div class="grid cols-3">
+    <div class="card">
+      <h3>Evidence, not vibes</h3>
+      <p>Every answer carries timestamps, frame paths and a stable JSON schema, so downstream tools can verify instead of trusting.</p>
+    </div>
+    <div class="card">
+      <h3>Persistent memory</h3>
+      <p>Successful observations are indexed in SQLite/FTS5 with a whole-video, section and window hierarchy. Ingest once, query for weeks.</p>
+    </div>
+    <div class="card">
+      <h3>Local-first</h3>
+      <p>Media, models and the index stay on your machine. Works with llama.cpp, LM Studio, vLLM, whisper.cpp or managed loopback sidecars.</p>
+    </div>
+    <div class="card">
+      <h3>Agent-native</h3>
+      <p>A CLI contract plus a stdio MCP adapter: probe, observe, transcribe, ask, memory, inspection, job status and cancellation.</p>
+    </div>
+    <div class="card">
+      <h3>One binary, many jobs</h3>
+      <p>Probe, observe, ask, transcribe, diarize, segment, track, ground, remember, serve and speak MCP.</p>
+    </div>
+    <div class="card">
+      <h3>Long recordings</h3>
+      <p>Adaptive frame selection with coverage reporting instead of fixed-fps sampling, so hours of video stay searchable.</p>
+    </div>
+  </div>
+</section>
+
+<section id="benchmarks">
+  <h2>Measured, not marketed</h2>
+  <p class="lead">Real datasets where we could run them (COCO val2017, LibriSpeech), synthetic fixtures elsewhere,
+    with negative results kept. Full methodology and limitations: <a href="https://github.com/michielhdoteth/opensense/blob/main/BENCHMARKS.md">BENCHMARKS.md</a>.</p>
+  <div class="grid cols-3">
+    <div class="card">
+      <p class="metric">~70 ms <small>per query</small></p>
+      <p>Cached query latency after one ingest, versus 4.44 s for repeated processing.</p>
+    </div>
+    <div class="card">
+      <p class="metric">2x <small>at 3 queries</small></p>
+      <p>Repeated-query speedup including ingestion time. The gap grows with query count.</p>
+    </div>
+    <div class="card">
+      <p class="metric">80% <small>less wall time</small></p>
+      <p>Observation cache hit versus a forced recompute.</p>
+    </div>
+    <div class="card">
+      <p class="metric">0.358 <small>mAP@[.5:.95]</small></p>
+      <p>COCO val2017 detection, full set, versus 0.373 published for the same YOLOv8n weights.</p>
+    </div>
+    <div class="card">
+      <p class="metric">5.21% <small>WER</small></p>
+      <p>LibriSpeech test-clean with whisper base.en q5_1 (published 4.70%); 9.72% on test-other (published 10.49%).</p>
+    </div>
+    <div class="card">
+      <p class="metric">111 <small>tests</small></p>
+      <p>96 unit + 15 integration, green on Linux, Windows and macOS CI.</p>
+    </div>
+  </div>
+  <p class="footnote">Measured on one Windows laptop (RTX 4050, 15.5 GB RAM). Subsets are deterministic samples; wall times are load-sensitive.
+    One-shot transcription is <em>slower</em> than a bare script pipeline (RTF 0.977 vs 0.834) - the win is persistent, repeated access.</p>
+</section>
+
+<section>
+  <h2>Cost at archive scale (modeled)</h2>
+  <p class="lead">10,000 video hours, published cloud rates versus measured local wall time. Modeling, not a quality-equivalent head-to-head.</p>
+  <table>
+    <tr><th>Component</th><th class="num">VideoDB (published rates)</th><th class="num">OpenSense local (modeled)</th></tr>
+    <tr><td>Upload / ingest</td><td class="num">$900</td><td class="num">$0</td></tr>
+    <tr><td>Transcription</td><td class="num">$6,000</td><td class="num">$0 (local model)</td></tr>
+    <tr><td>Scene processing</td><td class="num">$3,600</td><td class="num">$0 (local model)</td></tr>
+    <tr><td>Search (10 per hour)</td><td class="num">$150</td><td class="num">~70 ms each</td></tr>
+    <tr><td>Storage (one month)</td><td class="num">$600</td><td class="num">$150-700</td></tr>
+    <tr><td>Electricity</td><td class="num">-</td><td class="num">$31</td></tr>
+    <tr><td>Hardware amortization</td><td class="num">-</td><td class="num">$187</td></tr>
+    <tr><td><strong>Total</strong></td><td class="num"><strong>$11,250</strong></td><td class="num"><strong>$368-918</strong></td></tr>
+  </table>
+  <p class="footnote">Assumptions: 1 GB per 720p video hour, 120 scenes/hour, 0.41 measured real-time factor, 45 W, $0.17/kWh, $1,200 machine over 3 years.
+    Cloud total excludes VLM token charges. Local processing needs ~4,100 wall hours on one laptop; the cloud parallelizes.</p>
+</section>
+
+<section id="use-cases">
+  <h2>Where it fits</h2>
+  <div class="grid cols-3">
+    <div class="card"><h3>Agent memory</h3><p>Agents that need audiovisual context to persist across sessions.</p></div>
+    <div class="card"><h3>Video archives</h3><p>Searchable libraries of lectures, meetings, calls and recordings.</p></div>
+    <div class="card"><h3>Continuous perception</h3><p>Always-on systems watching screens or cameras and querying the history.</p></div>
+    <div class="card"><h3>Knowledge systems</h3><p>Enterprise repositories where video is a first-class source.</p></div>
+    <div class="card"><h3>Shared media</h3><p>Several agents interrogating the same footage without re-processing it.</p></div>
+    <div class="card"><h3>Not for</h3><p>One-shot transcription - a plain script pipeline is faster there, and the benchmarks say so.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>Install</h2>
+<pre><code><span class="comment"># FFmpeg and FFprobe on PATH; models optional</span>
+cargo install --path .
+opensense status
+opensense observe your_video.mp4</code></pre>
+  <ul class="checks">
+    <li>MIT licensed, single binary, no account required.</li>
+    <li>Prebuilt archives for linux-x64, windows-x64 and macos-arm64 on the releases page.</li>
+    <li>Works with any agent that can run a command and read stdout.</li>
+  </ul>
+  <p class="footnote">Need OpenSense deployed for a team or a video archive?
+    <a href="https://github.com/michielhdoteth/opensense/issues">Open an issue</a> to discuss a commercial deployment.</p>
+</section>
+
+<footer>
+  <span>OpenSense - MIT licensed</span>
+  <span><a href="https://github.com/michielhdoteth/opensense">github.com/michielhdoteth/opensense</a></span>
+</footer>
+
+</div>
+</body>
+</html>
