@@ -98,17 +98,20 @@ cargo run --release --locked --features onnx --example evaluate_coco -- \
 |---|---|---|---|
 | 200 images | 0.3933 | 0.5395 | 76 |
 | 1000 images | 0.3818 | 0.5348 | 80 |
+| 4952 images (full val2017) | 0.3583 | 0.5180 | 80 |
 | Published YOLOv8n (Ultralytics, full val2017) | 0.373 | 0.502 | 80 |
 
 The published numbers are the reference implementation's; ours come from our
-own decoding, NMS and box mapping in Rust. Agreement within subset noise
-indicates the native detector integration matches the reference - it is not a
-claim that OpenSense is better than YOLO, because the weights are YOLOv8n's.
+own decoding, NMS and box mapping in Rust. On the full set our AP is 0.0147
+lower and AP50 0.016 higher than published - within about 4% relative AP,
+consistent with export/NMS differences. This validates the native detector
+integration against the reference; it is not a claim that OpenSense is better
+than YOLO, because the weights are YOLOv8n's.
 
 Not yet measured for COCO: instance segmentation (the SAM path is point-
 prompted, not box-prompted, so COCO mask AP is out of reach without new
-prompting support), and latency/throughput on the full set (the 1000-image run
-took about 2 minutes wall time on this machine).
+prompting support). Wall time: about 2 minutes for 1000 images on this
+machine.
 
 ## Persistent perception (process once, query many times)
 
