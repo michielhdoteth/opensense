@@ -63,12 +63,23 @@ fn average_precision(preds: &[(f64, [f64; 4], i64)], gts: &[GroundTruth], iou_th
     if gts.is_empty() {
         return f64::NAN;
     }
+    // Official COCO keeps at most 100 detections per image and category.
+    let mut per_image: HashMap<i64, Vec<(f64, [f64; 4], i64)>> = HashMap::new();
+    for pred in preds {
+        per_image.entry(pred.2).or_default().push(*pred);
+    }
+    let mut capped: Vec<(f64, [f64; 4], i64)> = Vec::new();
+    for (_, mut items) in per_image {
+        items.sort_by(|a, b| b.0.total_cmp(&a.0));
+        items.truncate(100);
+        capped.extend(items);
+    }
     let mut by_image: HashMap<i64, Vec<usize>> = HashMap::new();
     for (index, gt) in gts.iter().enumerate() {
         by_image.entry(gt.image_id).or_default().push(index);
     }
     let mut matched = vec![false; gts.len()];
-    let mut ordered: Vec<&(f64, [f64; 4], i64)> = preds.iter().collect();
+    let mut ordered: Vec<&(f64, [f64; 4], i64)> = capped.iter().collect();
     ordered.sort_by(|a, b| b.0.total_cmp(&a.0));
     // true = TP, false = FP, in descending score order.
     let mut outcomes: Vec<bool> = Vec::new();
@@ -195,6 +206,8 @@ async fn main() {
     let model_path = PathBuf::from(&model);
     let mut predictions: Vec<(i64, f64, [f64; 4], i64)> = Vec::new();
     let mut failures = 0usize;
+    let mut inference_ms: Vec<f64> = Vec::new();
+    let wall_started = std::time::Instant::now();
     for (index, image_id) in selected.iter().enumerate() {
         let Some(file_name) = file_names.get(image_id) else { continue };
         let path = Path::new(&images_dir).join(file_name);
@@ -206,7 +219,10 @@ async fn main() {
                 continue;
             }
         };
-        match detect_image(&backend, &model_path, &image, score_threshold, "cpu").await {
+        let started = std::time::Instant::now();
+        let result = detect_image(&backend, &model_path, &image, score_threshold, "cpu").await;
+        inference_ms.push(started.elapsed().as_secs_f64() * 1000.0);
+        match result {
             Ok(detections) => {
                 for detection in detections {
                     // The model's 0..80 output index maps to the COCO class
@@ -292,6 +308,23 @@ async fn main() {
             values.iter().sum::<f64>() / values.len() as f64
         }
     };
+    // Cold = first inference (includes ONNX session and model load);
+    // warm = every later image.
+    let cold_ms = inference_ms.first().copied().unwrap_or(0.0);
+    let warm: Vec<f64> = inference_ms.iter().skip(1).copied().collect();
+    let warm_mean = mean(&warm);
+    let timing = json!({
+        "total_wall_seconds": round1(wall_started.elapsed().as_secs_f64()),
+        "images_timed": inference_ms.len(),
+        "cold_ms": round1(cold_ms),
+        "warm_median_ms": round1(percentile(&warm, 0.5)),
+        "warm_p95_ms": round1(percentile(&warm, 0.95)),
+        "warm_mean_ms": round1(warm_mean),
+        "images_per_second_warm": if warm_mean > 0.0 { round1(1000.0 / warm_mean) } else { 0.0 },
+        "peak_working_set_mb": peak_working_set().map(|bytes| round1(bytes as f64 / 1_048_576.0)),
+        "vram_mb": Value::Null,
+        "vram_note": "CPU execution provider was used; no VRAM is consumed by this evaluation"
+    });
     let report = json!({
         "dataset": "COCO val2017 (deterministic subset)",
         "subset_images": selected.len(),
@@ -299,6 +332,7 @@ async fn main() {
         "model": model,
         "score_threshold": score_threshold,
         "detector_failures": failures,
+        "timing": timing,
         "map50_95": round4(mean(&ap_values)),
         "map50": round4(mean(&ap50_values)),
         "classes_evaluated": ap_values.len(),
@@ -327,4 +361,39 @@ async fn main() {
 
 fn round4(value: f64) -> f64 {
     (value * 10000.0).round() / 10000.0
+}
+
+fn round1(value: f64) -> f64 {
+    (value * 10.0).round() / 10.0
+}
+
+fn percentile(values: &[f64], p: f64) -> f64 {
+    if values.is_empty() {
+        return 0.0;
+    }
+    let mut sorted = values.to_vec();
+    sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let index = ((sorted.len() as f64 - 1.0) * p).round() as usize;
+    sorted[index]
+}
+
+#[cfg(windows)]
+fn peak_working_set() -> Option<u64> {
+    use windows_sys::Win32::System::ProcessStatus::{GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS};
+    use windows_sys::Win32::System::Threading::GetCurrentProcess;
+    unsafe {
+        let mut counters: PROCESS_MEMORY_COUNTERS = std::mem::zeroed();
+        counters.cb = std::mem::size_of::<PROCESS_MEMORY_COUNTERS>() as u32;
+        let ok = GetProcessMemoryInfo(GetCurrentProcess(), &mut counters, counters.cb);
+        if ok == 0 {
+            None
+        } else {
+            Some(counters.PeakWorkingSetSize as u64)
+        }
+    }
+}
+
+#[cfg(not(windows))]
+fn peak_working_set() -> Option<u64> {
+    None
 }

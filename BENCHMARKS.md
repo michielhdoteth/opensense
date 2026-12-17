@@ -22,35 +22,31 @@ builds and smoke tests, not by real-model runs.
 
 ## Baseline and competitor audit
 
-Verified on 2026-12-16 before any comparison. A baseline that cannot be run is
-listed as unavailable instead of being estimated.
+Verified on 2026-12-16. Per the revised scope no competitor software was
+installed, no API credits were purchased and no additional inference framework
+was introduced. A baseline that cannot be run is listed as unavailable instead
+of being estimated.
 
 | Baseline | Verified | Runnable here | Why |
 |---|---|---|---|
-| VideoDB | Yes - commercial video perception/indexing API. Pricing published (free $20 credits, then file uploads $0.09/GB, transcription $0.01/min, scene processing $0.003/scene, search $1.50/1k queries, VLM tokens $0.0016-$0.00875/1k) | No | Needs an API key and paid credits; purchasing credits is not authorized |
+| VideoDB | Yes - commercial video perception/indexing API. Published pricing: $20 free credits, then file uploads $0.09/GB, transcription $0.01/min, scene processing $0.003/scene, search $1.50/1k queries, VLM tokens $0.0016-$0.00875/1k | No | Needs an API key and paid credits; purchasing credits is not authorized |
 | Gemini (native video) | Yes - frontier native video understanding | No | Needs an API key and paid quota; no credits authorized |
-| VideoIndex | Yes - open-source (Apache-2.0) agentic video platform: Rust core, ONNX CPU/GPU, HTTP/SSE/MCP, Python/Node bindings. Published results: LVBench 84.1%, MINERVA 78.1% (vs Gemini agentic video 80.8% / 76.5%) | Not yet | Installable in principle; needs its own models, index build and GPU budget - not attempted in this pilot |
-| Conventional local pipeline | Yes - FFmpeg 9.0.1, whisper.cpp `whisper-server` b5907, `llama-server` 12211 with a local VLM, YOLOv8-style ONNX detector, MobileSAM ONNX | Yes | All components present locally |
+| VideoIndex | Yes - open-source (Apache-2.0) agentic video platform: Rust core, ONNX CPU/GPU, HTTP/SSE/MCP. Published results: LVBench 84.1%, MINERVA 78.1% (vs Gemini agentic video 80.8% / 76.5%) | No | Not installed, per the revised scope |
+| Conventional local pipeline | Yes - FFmpeg 9.0.1, whisper.cpp `whisper-server` b5907, `llama-server` 12211 with a local VLM, YOLOv8n ONNX, MobileSAM ONNX | Yes | All components present locally; not yet benchmarked head-to-head |
 | OpenSense legacy pipeline | Recorded reports only | No | The Python implementation was removed from the repository in 2.0.0; 35 recorded JSON reports remain under `benchmarks/reports/` |
 
 ## Dataset audit
 
-None of the requested datasets is present locally (the only Hugging Face
-dataset cached is `Salesforce/wikitext`).
-
-| Dataset | Evaluation | Practical here | Note |
-|---|---|---|---|
-| Video-MME | Audiovisual understanding | No | Tens of GB, gated on Hugging Face |
-| LongVideoBench | Long-video understanding | No | Very large, gated |
-| EgoSchema | Temporal reasoning | No | Large, gated |
-| LibriSpeech | Transcription accuracy | No | ~60 GB |
-| COCO | Object detection | Yes (downloaded) | val2017 images + annotations under `benchmarks/data/coco/` (gitignored) |
-| DAVIS | Segmentation / tracking | Feasible | Under 1 GB |
-| AMI Meeting Corpus | Speaker diarization | No | Very large, gated |
-
-The pilot below therefore uses only the synthetic fixtures committed under
-`benchmarks/fixtures/`. It is a harness validation, not a claim about
-Video-MME-class performance.
+| Dataset | Evaluation | Status here |
+|---|---|---|
+| COCO val2017 | Object detection | Downloaded (5000 images + instance annotations) under the gitignored `benchmarks/data/coco/` |
+| LibriSpeech test-clean / test-other | Transcription accuracy | Downloaded (2620 + 2939 utterances) under the gitignored `benchmarks/data/librispeech/` |
+| Video-MME | Audiovisual understanding | Not downloaded. HF `lmms-lab/Video-MME` is public and split into QA parquet + chunked video zips, so a selective subset is possible; needs a capable VLM to be meaningful |
+| EgoSchema | Temporal reasoning | Not downloaded. HF `lmms-lab/EgoSchema` is public with a `Subset` parquet and chunked video zips |
+| LongVideoBench | Long-video understanding | Not downloaded. HF `longvideobench/LongVideoBench` is gated (`gated=auto`) and split into tar parts |
+| MVBench | Temporal video understanding | Not downloaded. The Hugging Face id was not verified (guessed ids returned nothing) |
+| DAVIS | Segmentation / tracking | Deferred: the SAM path is point-prompted, not box-prompted, so a valid J&F evaluation needs prompting support (a feature change) |
+| AMI Meeting Corpus | Speaker diarization | Not downloaded (very large, gated) |
 
 ## Pilot: synthetic fixtures
 
@@ -75,15 +71,15 @@ is sampled every 25 ms on Windows. Raw data: `benchmarks/results/pilot/results.j
 | observe-jsonl-screen-recording | 1690.6 | 1690.6 | 18.0 | pass |
 | benchmark-screen-recording | 2732.4 | 2732.4 | 17.9 | pass |
 
-All 8 cases passed their quality assertions (non-empty frame selection,
-20 s duration within 0.1 s, audio detected). With 3 repeats the p95 equals the
-maximum; treat spread as indicative only.
+With 3 repeats the p95 equals the maximum; treat spread as indicative only.
 
 ## COCO object detection (real dataset)
 
 The in-process ONNX detector (`observe --dnn-model`) was evaluated on COCO
 val2017 with the COCO-trained `models/yolo/yolov8n.onnx` weights, 640 input,
-score threshold 0.001, COCO 101-point AP, crowd regions ignored.
+score threshold 0.001, COCO 101-point AP, crowd regions ignored, and the
+official cap of 100 detections per image and category. Category averaging
+covers all 80 classes that have ground truth in the evaluated set.
 
 Command:
 
@@ -91,51 +87,133 @@ Command:
 cargo run --release --locked --features onnx --example evaluate_coco -- \
   --instances benchmarks/data/coco/annotations/instances_val2017.json \
   --images benchmarks/data/coco/val2017 --model models/yolo/yolov8n.onnx \
-  --max-images 1000 --output benchmarks/results/coco-detection-1000.json
+  --max-images 5000 --output benchmarks/results/coco-detection-full.json
 ```
 
 | Subset | mAP@[.5:.95] | mAP50 | Classes |
 |---|---|---|---|
 | 200 images | 0.3933 | 0.5395 | 76 |
 | 1000 images | 0.3818 | 0.5348 | 80 |
-| 4952 images (full val2017) | 0.3583 | 0.5180 | 80 |
+| 4952 images (full val2017, max-100 cap) | 0.3582 | 0.5179 | 80 |
 | Published YOLOv8n (Ultralytics, full val2017) | 0.373 | 0.502 | 80 |
 
 The published numbers are the reference implementation's; ours come from our
-own decoding, NMS and box mapping in Rust. On the full set our AP is 0.0147
-lower and AP50 0.016 higher than published - within about 4% relative AP,
-consistent with export/NMS differences. This validates the native detector
+own preprocessing, decoding, NMS and box mapping. On the full set our AP is
+0.0148 lower and AP50 0.0159 higher than published - within about 4% relative
+AP, consistent with export/NMS differences. This validates the native detector
 integration against the reference; it is not a claim that OpenSense is better
 than YOLO, because the weights are YOLOv8n's.
 
-Not yet measured for COCO: instance segmentation (the SAM path is point-
-prompted, not box-prompted, so COCO mask AP is out of reach without new
-prompting support). Wall time: about 2 minutes for 1000 images on this
-machine.
+Resource profile of the full run (`benchmarks/results/coco-detection-full.json`):
+
+| Metric | Value |
+|---|---|
+| Cold inference (first image, includes model load) | 502.0 ms |
+| Warm inference median / mean / p95 | 104.9 / 116.7 / 174.4 ms |
+| Warm throughput | 8.6 images/s |
+| Peak working set | 251.4 MB |
+| VRAM | not applicable - CPU execution provider |
+| Total wall time | 636.3 s |
+
+## LibriSpeech transcription (real dataset)
+
+`whisper-server` b5907 with `ggml-base.en-q5_1.bin` (CPU, 4 threads) served as the
+STT backend through the OpenSense CLI. 50 utterances per split, deterministically
+spaced (step 52 of 2620 for test-clean, 58 of 2939 for test-other). WER uses a
+simple normalizer (uppercase, punctuation stripped, whitespace collapsed), not
+OpenAI's official English text normalizer, so small differences from published
+numbers are expected.
+
+Command:
+
+```
+$env:OPENSENSE_STT_URL='http://127.0.0.1:8082'
+$env:OPENSENSE_STT_MODEL='ggml-base.en-q5_1.bin'
+cargo run --release --locked --example evaluate_librispeech -- \
+  --split-dir benchmarks/data/librispeech/LibriSpeech/test-clean \
+  --max-utterances 50 --output benchmarks/results/librispeech-test-clean.json
+```
+
+| Split | WER (aggregate) | Mean utterance WER | RTF | Throughput | Failures |
+|---|---|---|---|---|---|
+| test-clean | 5.21% | 5.54% | 0.977 | 1.02x audio | 0/50 |
+| test-other | 9.72% | 12.58% | 1.079 | 0.93x audio | 0/50 |
+
+Published Whisper baselines for the same model family:
+
+| Source | test-clean | test-other |
+|---|---|---|
+| Whisper perf sheet, base.en (full precision) | 4.70% | 10.49% |
+| Hugging Face model card, base (multilingual) | 5.009% | - |
+| Picovoice benchmark, Whisper Base | 4.3% | 10.4% |
+| Apple M2 Pro on-device run, Whisper Base | 5.42% | 12.51% |
+
+Our 5.21% / 9.72% sits inside the spread of published base/base.en numbers: the
+clean split is slightly worse than the full-precision 4.70% (expected from
+q5_1 quantization) and the other split is slightly better than 10.49%
+(subset variance on 50 utterances). RTF includes per-utterance process
+startup and FFmpeg decode, so it is a conservative end-to-end figure; the
+whisper-server process itself used about 71 MB working set.
 
 ## Persistent perception (process once, query many times)
 
-Not measured yet. The harness does not yet model multi-step cases
-(index once, then 1/10/100/1000 queries), and the only queryable index path
-(memory) needs real media and a running VLM server. Recorded earlier runs do
-show the mechanism: a warm `serve` job reused pooled sidecars and dropped from
-6.98 s to 3.67 s (`docs/architecture/overview.md`).
+Multi-step support was added to the harness (`steps` in a suite case): the
+repeat's wall time is the sum of its steps and each step is recorded
+individually. Suite: `benchmarks/suites/persistent.json`; raw data:
+`benchmarks/results/persistent/results.json`.
 
-## Optimization ablation
+| Step | Wall (ms) |
+|---|---|
+| `transcribe spoken_slides.mp4` (ingest once) | 6653 |
+| `memory search "blue box"` | 88 |
+| `memory search "recording verifies"` | 63 |
+| `memory search "eleven seconds"` | 64 |
+| `observe ... --force` (recompute) | 1085 |
+| `observe ...` (observation cache hit) | 238 |
+| `observe ...` (observation cache hit) | 217 |
 
-Not measured yet. Implemented today and therefore ablatable: adaptive frame
-selection, concurrent VLM/STT stages, session pooling, SAM 3 image/text
-embedding caching, managed-sidecar reuse. Not implemented: hardware decode in
-the binary, zero-copy processing, SIMD transforms, quantization, true
-multi-image batching, persistent model residency across runs. These are marked
-unimplemented, not estimated.
+After one ingest, follow-up retrieval costs 60-90 ms per query (roughly 1% of
+the ingest) on this fixture. A cached observation costs about 20% of a forced
+one.
+
+## Optimization ablations
+
+Measured through the harness (`benchmarks/suites/ablations.json`, 3 repeats,
+raw data `benchmarks/results/ablations/results.json`) on
+`screen_recording.mp4` with raw-frame output:
+
+| Mode | Frames selected | Frames decoded | Dropped | Coverage | Wall median (ms) | Peak WS (MB) |
+|---|---|---|---|---|---|---|
+| fast | 4 | 20 | 16 | 95.0% | 1003.7 | 12.6 |
+| balanced | 5 | 40 | 35 | 97.5% | 1514.1 | 17.9 |
+| detailed | 6 | 80 | 74 | 98.8% | 1985.8 | 26.6 |
+
+Adaptive sampling is the largest ablatable factor here: `detailed` decodes 4x
+the frames of `fast` for 1.5 more selected frames and 98% more wall time.
+Observation-cache contribution is in the persistent table above (~80% wall
+reduction on a hit).
+
+Not ablated, with reasons:
+
+- **Concurrent VLM/STT stages** - needs a running VLM to overlap with; only the STT
+  side was available here.
+- **SAM 3 image/text embedding caching** - recorded earlier on `bus.jpg`:
+  prompts `person`, `bus`, `person` took 124.5 s (cold), 18.2 s (image reused),
+  8.9 s (image + text reused). Not re-run in this pass because each cold run
+  costs minutes.
+- **Session pooling / persistent model residency** - the CLI is one process per
+  command; within-process pooling is covered by unit tests, not by an
+  end-to-end ablation.
+- **Hardware decode, zero-copy, SIMD transforms, quantization, true multi-image
+  batching** - not implemented, so there is nothing to ablate. They are marked
+  unimplemented rather than estimated.
 
 ## Commercial economics
 
-Not computed yet: the only costed baseline (VideoDB) cannot be run without
+Not computed: the only costed baseline (VideoDB) cannot be run without
 authorized credits, and electricity/compute costs need a measured power draw
-that this laptop does not expose reliably. Local runs cost $0 in API charges
-by construction.
+this laptop does not expose reliably. Local runs cost $0 in API charges by
+construction.
 
 ## Hardware portability
 
@@ -149,31 +227,58 @@ GPUs and Linux/macOS real-model runs are unvalidated here.
 - The first COCO run scored mAP50-95 0.0668 because predictions were mapped to
   COCO category ids as `class_index + 1`; COCO's 80 classes have non-contiguous
   ids (1..90). Mapping through the class name fixed it to 0.3933 (200 images).
+- Adding the official max-100 detections cap changed full-set AP by 0.0001
+  (0.3583 -> 0.3582), so the earlier number was not materially wrong.
 - The two initial pilot "failures" were assertion-shape bugs in the harness
   (boolean `has_audio`, array `frames_selected`), fixed before the table above.
 - `benchmark` reports `available_ram_mb: 1643` in its environment block; that
   is system-reported available memory at run time and is not used to derive
   any result.
 - The SAM 3 text path is CPU-slow (~55 s image encoder, ~8 s decoder), so it is
-  excluded from the pilot and remains a documented limitation.
+  excluded from the pilots and remains a documented limitation.
 
 ## Reproduce
 
 ```
 cargo build --release --locked
+
+# synthetic pipeline pilot
 cargo run --release --locked --example run_benchmark_suite -- \
   --suite benchmarks/suites/pilot.json --output benchmarks/results/pilot
+
+# persistent workloads
+cargo run --release --locked --example run_benchmark_suite -- \
+  --suite benchmarks/suites/persistent.json --output benchmarks/results/persistent
+
+# sampling ablations
+cargo run --release --locked --example run_benchmark_suite -- \
+  --suite benchmarks/suites/ablations.json --output benchmarks/results/ablations
+
+# COCO detection (needs benchmarks/data/coco and ORT_DYLIB_PATH)
+cargo run --release --locked --features onnx --example evaluate_coco -- \
+  --instances benchmarks/data/coco/annotations/instances_val2017.json \
+  --images benchmarks/data/coco/val2017 --model models/yolo/yolov8n.onnx \
+  --max-images 5000 --output benchmarks/results/coco-detection-full.json
+
+# LibriSpeech WER (needs a running STT server)
+cargo run --release --locked --example evaluate_librispeech -- \
+  --split-dir benchmarks/data/librispeech/LibriSpeech/test-clean \
+  --max-utterances 50 --output benchmarks/results/librispeech-test-clean.json
 ```
 
-Suite format: JSON list of cases with `id`, optional `bin`, `args`,
+Suite format: JSON list of cases with `id`, optional `bin`, `args` or `steps`,
 `quality { field, contains[], min, max }`. Metrics are extracted from the
 command's JSON output (`timings.*`, `sampling.*`, `tokens.total_tokens`,
 `cached`). Any external CLI can be measured with `--bin`.
 
 ## Limitations
 
-- Only COCO val2017 is present locally; the other datasets listed in the audit
-  were not downloaded.
+- Real datasets were run for COCO detection and LibriSpeech ASR only; the
+  video QA benchmarks were not downloaded and no stronger VLM was introduced.
+- Subsets are deterministic samples (200/1000/4952 COCO images, 50 LibriSpeech
+  utterances per split), not the official full evaluation protocols for those
+  subsets; the full COCO val2017 set was run.
+- WER uses a simple normalizer, not OpenAI's official English normalizer.
 - One machine, one OS, CPU-only in-process inference.
 - No paid API baseline was run: VideoDB and Gemini comparisons require
   authorized credits.

@@ -2,9 +2,9 @@
   "classes_evaluated": 80,
   "dataset": "COCO val2017 (deterministic subset)",
   "detector_failures": 0,
-  "generated_at": "2026-12-17T00:55:26.619303400+00:00",
-  "map50": 0.518,
-  "map50_95": 0.3583,
+  "generated_at": "2026-12-17T01:09:51.073419800+00:00",
+  "map50": 0.5179,
+  "map50_95": 0.3582,
   "model": "models\\yolo\\yolov8n.onnx",
   "per_class": {
     "airplane": {
@@ -14,8 +14,8 @@
       "predictions": 1752
     },
     "apple": {
-      "ap50": 0.2287,
-      "ap50_95": 0.154,
+      "ap50": 0.228,
+      "ap50_95": 0.1539,
       "gt_instances": 236,
       "predictions": 4294
     },
@@ -26,8 +26,8 @@
       "predictions": 7266
     },
     "banana": {
-      "ap50": 0.3836,
-      "ap50_95": 0.2191,
+      "ap50": 0.3831,
+      "ap50_95": 0.2192,
       "gt_instances": 370,
       "predictions": 6484
     },
@@ -57,7 +57,7 @@
     },
     "bench": {
       "ap50": 0.3113,
-      "ap50_95": 0.1962,
+      "ap50_95": 0.1963,
       "gt_instances": 411,
       "predictions": 12552
     },
@@ -68,26 +68,26 @@
       "predictions": 4573
     },
     "bird": {
-      "ap50": 0.4228,
-      "ap50_95": 0.2702,
+      "ap50": 0.4203,
+      "ap50_95": 0.2695,
       "gt_instances": 427,
       "predictions": 6790
     },
     "boat": {
-      "ap50": 0.3969,
-      "ap50_95": 0.2025,
+      "ap50": 0.3964,
+      "ap50_95": 0.2024,
       "gt_instances": 424,
       "predictions": 7823
     },
     "book": {
-      "ap50": 0.2004,
-      "ap50_95": 0.0912,
+      "ap50": 0.2,
+      "ap50_95": 0.091,
       "gt_instances": 1129,
       "predictions": 22973
     },
     "bottle": {
       "ap50": 0.4588,
-      "ap50_95": 0.2897,
+      "ap50_95": 0.2898,
       "gt_instances": 1013,
       "predictions": 15678
     },
@@ -98,32 +98,32 @@
       "predictions": 9566
     },
     "broccoli": {
-      "ap50": 0.3807,
-      "ap50_95": 0.2042,
+      "ap50": 0.3803,
+      "ap50_95": 0.204,
       "gt_instances": 312,
       "predictions": 8086
     },
     "bus": {
-      "ap50": 0.7116,
-      "ap50_95": 0.5915,
+      "ap50": 0.7118,
+      "ap50_95": 0.5916,
       "gt_instances": 283,
       "predictions": 2327
     },
     "cake": {
-      "ap50": 0.44,
+      "ap50": 0.4392,
       "ap50_95": 0.2798,
       "gt_instances": 310,
       "predictions": 3315
     },
     "car": {
-      "ap50": 0.5632,
-      "ap50_95": 0.3511,
+      "ap50": 0.5634,
+      "ap50_95": 0.3512,
       "gt_instances": 1918,
       "predictions": 24961
     },
     "carrot": {
-      "ap50": 0.3109,
-      "ap50_95": 0.1857,
+      "ap50": 0.3105,
+      "ap50_95": 0.1856,
       "gt_instances": 365,
       "predictions": 8126
     },
@@ -140,7 +140,7 @@
       "predictions": 4970
     },
     "chair": {
-      "ap50": 0.4099,
+      "ap50": 0.4103,
       "ap50_95": 0.249,
       "gt_instances": 1771,
       "predictions": 40395
@@ -158,7 +158,7 @@
       "predictions": 2580
     },
     "cow": {
-      "ap50": 0.6288,
+      "ap50": 0.6289,
       "ap50_95": 0.4403,
       "gt_instances": 372,
       "predictions": 2454
@@ -182,8 +182,8 @@
       "predictions": 1045
     },
     "donut": {
-      "ap50": 0.5179,
-      "ap50_95": 0.4108,
+      "ap50": 0.5184,
+      "ap50_95": 0.4113,
       "gt_instances": 328,
       "predictions": 2796
     },
@@ -248,8 +248,8 @@
       "predictions": 1961
     },
     "kite": {
-      "ap50": 0.5439,
-      "ap50_95": 0.3624,
+      "ap50": 0.5434,
+      "ap50_95": 0.3625,
       "gt_instances": 327,
       "predictions": 4301
     },
@@ -272,8 +272,8 @@
       "predictions": 799
     },
     "motorcycle": {
-      "ap50": 0.6532,
-      "ap50_95": 0.3903,
+      "ap50": 0.6533,
+      "ap50_95": 0.3902,
       "gt_instances": 367,
       "predictions": 3047
     },
@@ -285,7 +285,7 @@
     },
     "orange": {
       "ap50": 0.3622,
-      "ap50_95": 0.2691,
+      "ap50_95": 0.269,
       "gt_instances": 285,
       "predictions": 3385
     },
@@ -392,7 +392,7 @@
       "predictions": 822
     },
     "suitcase": {
-      "ap50": 0.4897,
+      "ap50": 0.4898,
       "ap50_95": 0.3285,
       "gt_instances": 299,
       "predictions": 3414
@@ -404,7 +404,7 @@
       "predictions": 2962
     },
     "teddy bear": {
-      "ap50": 0.6007,
+      "ap50": 0.6008,
       "ap50_95": 0.3933,
       "gt_instances": 190,
       "predictions": 2129
@@ -416,8 +416,8 @@
       "predictions": 2832
     },
     "tie": {
-      "ap50": 0.437,
-      "ap50_95": 0.2577,
+      "ap50": 0.4366,
+      "ap50_95": 0.2576,
       "gt_instances": 252,
       "predictions": 4651
     },
@@ -464,14 +464,14 @@
       "predictions": 3569
     },
     "umbrella": {
-      "ap50": 0.5522,
-      "ap50_95": 0.3487,
+      "ap50": 0.5523,
+      "ap50_95": 0.3488,
       "gt_instances": 407,
       "predictions": 5378
     },
     "vase": {
-      "ap50": 0.4699,
-      "ap50_95": 0.3241,
+      "ap50": 0.4694,
+      "ap50_95": 0.3239,
       "gt_instances": 274,
       "predictions": 4055
     },
@@ -496,5 +496,17 @@
   },
   "score_threshold": 0.0010000000474974513,
   "subset_gt_instances": 36335,
-  "subset_images": 4952
+  "subset_images": 4952,
+  "timing": {
+    "cold_ms": 502.0,
+    "images_per_second_warm": 8.6,
+    "images_timed": 4952,
+    "peak_working_set_mb": 251.4,
+    "total_wall_seconds": 636.3,
+    "vram_mb": null,
+    "vram_note": "CPU execution provider was used; no VRAM is consumed by this evaluation",
+    "warm_mean_ms": 116.7,
+    "warm_median_ms": 104.9,
+    "warm_p95_ms": 174.4
+  }
 }

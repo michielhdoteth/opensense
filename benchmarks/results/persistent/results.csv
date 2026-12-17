@@ -1,0 +1,3 @@
+case,status,wall_median_ms,wall_p95_ms,peak_median_mb,quality
+transcribe-once-search-thrice,pass,6867.8,6867.8,12.5,pass
+observe-force-then-cached-twice,pass,1540.2,1540.2,16.0,pass

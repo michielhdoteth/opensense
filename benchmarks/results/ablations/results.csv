@@ -1,0 +1,4 @@
+case,status,wall_median_ms,wall_p95_ms,peak_median_mb,quality
+observe-mode-fast,pass,1003.7,1030.5,12.6,pass
+observe-mode-balanced,pass,1514.1,1543.7,17.9,pass
+observe-mode-detailed,pass,1985.8,2108.0,26.6,pass

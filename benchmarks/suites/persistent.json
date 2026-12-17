@@ -1,0 +1,26 @@
+{
+  "name": "persistent-perception",
+  "repeats": 1,
+  "cases": [
+    {
+      "id": "transcribe-once-search-thrice",
+      "note": "Ingest speech once, then three retrieval queries over the persisted index",
+      "steps": [
+        { "args": ["transcribe", "benchmarks/fixtures/spoken_slides.mp4", "--json"] },
+        { "args": ["memory", "search", "blue box", "--json"] },
+        { "args": ["memory", "search", "recording verifies", "--json"] },
+        { "args": ["memory", "search", "eleven seconds", "--json"] }
+      ]
+    },
+    {
+      "id": "observe-force-then-cached-twice",
+      "note": "First observe recomputes, the next two must hit the observation cache",
+      "steps": [
+        { "args": ["observe", "benchmarks/fixtures/static_slide.mp4", "--raw-frames", "--no-transcribe", "--json", "--force"] },
+        { "args": ["observe", "benchmarks/fixtures/static_slide.mp4", "--raw-frames", "--no-transcribe", "--json"] },
+        { "args": ["observe", "benchmarks/fixtures/static_slide.mp4", "--raw-frames", "--no-transcribe", "--json"] }
+      ],
+      "quality": { "field": "cached", "contains": ["true"] }
+    }
+  ]
+}

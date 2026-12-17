@@ -36,13 +36,23 @@ struct Case {
     /// Executable to run. Defaults to `--bin` (or the release OpenSense binary).
     #[serde(default)]
     bin: Option<String>,
+    #[serde(default)]
     args: Vec<String>,
+    /// Multi-step workload: each step runs in order and the repeat's wall time
+    /// is the sum of its steps. Takes precedence over `args`.
+    #[serde(default)]
+    steps: Vec<Step>,
     /// Optional human note recorded with the result.
     #[serde(default)]
     note: Option<String>,
     /// Optional quality assertion over the parsed JSON output.
     #[serde(default)]
     quality: Option<Quality>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Step {
+    args: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -312,7 +322,42 @@ fn main() {
         let bin = resolve_bin(case.bin.as_deref(), bin_override.as_deref());
         let mut runs = Vec::new();
         for _ in 0..repeats {
-            runs.push(run_once(&bin, &case.args));
+            if case.steps.is_empty() {
+                runs.push(run_once(&bin, &case.args));
+            } else {
+                let started = Instant::now();
+                let mut steps = Vec::new();
+                let mut step_failures = 0usize;
+                for step in &case.steps {
+                    let record = run_once(&bin, &step.args);
+                    if record.get("status").and_then(Value::as_str) != Some("ok") {
+                        step_failures += 1;
+                    }
+                    steps.push(record);
+                }
+                let mut record = json!({
+                    "status": if step_failures == 0 { "ok" } else { "exit_error" },
+                    "wall_ms": ms(started.elapsed()),
+                    "steps": steps,
+                });
+                if let Some(last) = record["steps"].as_array().and_then(|s| s.last()).cloned() {
+                    record["output"] = last.get("output").cloned().unwrap_or(Value::Null);
+                    record["metrics"] = last.get("metrics").cloned().unwrap_or(Value::Null);
+                }
+                let peak = record["steps"]
+                    .as_array()
+                    .map(|steps| {
+                        steps
+                            .iter()
+                            .filter_map(|s| s.get("peak_working_set_mb").and_then(Value::as_f64))
+                            .fold(0.0f64, f64::max)
+                    })
+                    .unwrap_or(0.0);
+                if peak > 0.0 {
+                    record["peak_working_set_mb"] = json!(peak);
+                }
+                runs.push(record);
+            }
         }
         let wall: Vec<f64> = runs
             .iter()
